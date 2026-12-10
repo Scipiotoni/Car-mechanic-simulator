@@ -1,14 +1,18 @@
-# Render blueprint for the online server (the game itself stays on GitHub Pages).
+# Render settings for the online server (the game itself stays on GitHub Pages).
+# The live service "blueprint-garage-online" (Frankfurt, free plan) uses these settings, except that its health check path is unset.
+# Render deploys it again whenever main changes, which restarts it: races in progress end and their stakes are refunded.
 services:
   - type: web
     name: blueprint-garage-online
     runtime: node
-    rootDir: server
+    region: frankfurt
     plan: free
-    buildCommand: "true"
-    startCommand: node server.js
+    buildCommand: echo "no build step"
+    startCommand: node server/server.js
     healthCheckPath: /health
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: GAME_URL
         value: https://scipiotoni.github.io/Car-mechanic-simulator/
       - key: ORIGINS

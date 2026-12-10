@@ -23,11 +23,14 @@ node test.js          # starts its own copy on a spare port and runs the checks
 
 ## Deploying
 
-`render.yaml` in the repository root sets the server up on Render (free plan). Once it runs, its address
-(`wss://<name>.onrender.com`) must match `MP_DEFAULT` near the top of the online code in `index.html`. Players can also
+The server runs on Render as the web service `blueprint-garage-online` (Frankfurt, free plan), at
+`wss://blueprint-garage-online.onrender.com`. That address is `MP_DEFAULT` near the top of the online code in
+`index.html`. `render.yaml` in the repository root holds the same settings, for setting it up again. Players can also
 type another server address under *Server address* in the Online window, and `?mp=wss://…` in the game's URL does the same.
 
-On the free plan the server goes to sleep when nobody has used it for a while. The first player to connect waits up to a
-minute while it starts; the game says so while it waits. A restart ends rooms and races in progress, and nothing
-else is lost. Bets are settled the next time each player connects: a player who was in a race the server no longer
-knows about gets their stake back.
+Render deploys the server again whenever `main` changes, even when only the game changed. That restarts it: rooms and
+races in progress end. Nothing else is lost: bets are settled the next time each player connects, and a player who
+was in a race the server no longer knows about gets their stake back.
+
+On the free plan the server goes to sleep when nobody has used it for a while. The first player to connect waits up to
+a minute while it starts, and the game says so while it waits.
