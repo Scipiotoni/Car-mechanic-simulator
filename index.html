@@ -23,7 +23,7 @@ button{font:inherit;color:inherit}
 kbd{font:600 12px/1 "IBM Plex Mono",monospace;border:1px solid currentColor;padding:2px 4px;margin-left:6px;opacity:.75}
 @media (max-width:820px),(pointer:coarse){kbd{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.saverow{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0}.saverow .btn{flex:none}
+.warnc{color:var(--warn)}.saverow{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0}.saverow .btn{flex:none}
 .dim{color:var(--ink2)}.small{font-size:13px}
 .sheet{background:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px) 0 0/22px 22px,var(--sheet);border:1.5px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 </style>
@@ -611,6 +611,15 @@ T.turbo = { n: 'Turbocharger', cat: 'engine', opt: 1, life: 150000, rep: 1, d: '
 T.wing = { n: 'Rear spoiler', cat: 'body', opt: 1, life: 1e8, d: 'Presses the tail down at speed: more cornering grip for a little more drag.', tiers: [{ n: 'Lip spoiler', p: 140, cda: 0.01, lat: 1.02, lv: 2, cls: 'street' }, { n: 'Ducktail', p: 320, cda: 0.025, lat: 1.04, lv: 4, cls: 'sport' }, { n: 'GT wing', p: 780, cda: 0.06, lat: 1.08, lv: 6, cls: 'race' }] };
 T.icool = { n: 'Intercooler', cat: 'engine', opt: 1, life: 1e7, rep: 1, d: 'Cools the hot, squeezed air from the turbo on its way into the engine. Cooler air is denser: more power, and the engine is less likely to knock. It does nothing without a turbo.', tiers: [{ n: 'Street intercooler', p: 380, gain: 1.07, kt: 0.12, lv: 3, cls: 'street' }, { n: 'Sport intercooler', p: 720, gain: 1.13, kt: 0.22, lv: 5, cls: 'sport' }, { n: 'Race intercooler', p: 1250, gain: 1.18, kt: 0.32, lv: 7, cls: 'race' }] };
 T.crate = { n: 'Crate engine', cat: 'engine', noslot: 1, life: 1e9, d: 'A complete new engine, everything bolted on, ready to drop into an empty engine bay.', tiers: [{ n: 'Complete engine', p: 0 }] };
+// ----- body kits and compatibility kits (all optional: a car without them is just as it left the factory) -----
+// lip / skirt / diff: aero areas (m², − presses that end down) · flare: extra tyre width the arches take (mm) and how far
+// the wheels move out on spacers (mm a side) · swap: engine sizes the bay takes beyond stock · lift: body raised (mm)
+T.lip = { n: 'Front lip', cat: 'body', opt: 1, life: 1e8, rep: 1, d: 'A spoiler under the front bumper. Less air rushes under the car, so the nose lifts less at speed and the front grips better in fast corners.', tiers: [{ n: 'Street front lip', p: 160, w: 2, clF: -0.03, cda: 0.003, lv: 2, cls: 'street' }, { n: 'Sport air dam', p: 340, w: 4, clF: -0.06, cda: 0.006, lv: 3, cls: 'sport' }, { n: 'Carbon race splitter', p: 720, w: 2, clF: -0.11, cda: 0.01, mat: 'carbon', lv: 5, cls: 'race' }] };
+T.skirt = { n: 'Side skirts', cat: 'body', opt: 1, life: 1e8, rep: 1, d: 'Panels along both sills. They stop air spilling in under the car from the sides: a little less lift and drag.', tiers: [{ n: 'Street side skirts', p: 180, w: 4, cl: -0.015, cda: -0.004, lv: 2, cls: 'street' }, { n: 'Sport side skirts', p: 320, w: 5, cl: -0.03, cda: -0.006, lv: 3, cls: 'sport' }, { n: 'Carbon side skirts', p: 640, w: 2, cl: -0.045, cda: -0.008, mat: 'carbon', lv: 5, cls: 'race' }] };
+T.diff = { n: 'Rear diffuser', cat: 'body', opt: 1, life: 1e8, rep: 1, d: 'Shapes the air leaving from under the car so it pulls the tail down: more grip at the back in fast corners.', tiers: [{ n: 'Rear valance', p: 150, w: 2, clR: -0.02, lv: 2, cls: 'street' }, { n: 'Sport diffuser', p: 380, w: 4, clR: -0.06, cda: 0.003, lv: 4, cls: 'sport' }, { n: 'Carbon race diffuser', p: 820, w: 3, clR: -0.12, cda: 0.006, mat: 'carbon', lv: 6, cls: 'race' }] };
+T.flare = { n: 'Wide arches', cat: 'body', opt: 1, life: 1e8, rep: 1, d: 'Wider wheel arches over a pair of wheels. Much wider tyres fit under them, and the wheels sit further out on spacers for a wider track. They catch a little more air.', tiers: [{ n: 'Bolt-on arch flares', p: 260, w: 3, wide: 40, sp: 20, cda: 0.008, lv: 2, cls: 'street' }, { n: 'Widebody arches', p: 760, w: 6, wide: 80, sp: 40, cda: 0.012, lv: 4, cls: 'sport' }] };
+T.swap = { n: 'Engine swap kit', cat: 'engine', opt: 1, life: 1e8, d: 'Custom engine mounts, a gearbox adapter plate, a matching driveshaft and a bigger radiator: the engine bay takes engines bigger than the factory ever fitted. It bolts in with the engine out.', tiers: [{ n: 'Engine swap kit (+1 size)', p: 1400, w: 8, bay: 1, lv: 3, cls: 'street' }, { n: 'Big-block swap kit (+2 sizes)', p: 3200, w: 14, bay: 2, lv: 5, cls: 'sport' }] };
+T.lift = { n: 'Lift kit', cat: 'chassis', opt: 1, life: 1e8, d: 'Taller springs, spacers and longer dampers raise the body, so taller tyres fit under the arches. Better on grass and gravel, worse in fast corners. The springs come off to fit it.', tiers: [{ n: 'Lift kit · 50 mm', p: 600, w: 6, lift: 50, lv: 2, cls: 'street' }, { n: 'Lift kit · 100 mm', p: 1300, w: 12, lift: 100, lv: 4, cls: 'sport' }] };
 // ----- tuning: every tier has a class (stock · street · sport · race); race parts appended (tier numbers never change) -----
 const ADDT = {
   head: [{ n: 'Race head (big valves)', p: 1400, flow: 1.14, lv: 6, cls: 'race' }],
@@ -634,6 +643,7 @@ const ADDT = {
   pads: [{ n: 'Race pads', p: 85, mu: 0.56, life: 0.5, lv: 5, cls: 'race' }],
   shoes: [{ n: 'Sport shoes', p: 40, mu: 0.42, lv: 2, cls: 'sport' }],
   rim: [{ n: 'Magnesium race wheel', p: 480, w: -5, sty: 3, lv: 6, cls: 'race' }],
+  tire: [{ n: 'All-terrain tyre', p: 95, mu: 0.92, lat: 0.88, rr: 0.0125, life: 1.3, ofr: 1, lv: 2, cls: 'street' }],
   hood: [{ n: 'Fibreglass bonnet', p: 260, w: -9, lv: 3, cls: 'sport' }, { n: 'Carbon bonnet', p: 620, w: -12, mat: 'carbon', lv: 6, cls: 'race' }],
   trunk: [{ n: 'Fibreglass boot lid', p: 220, w: -8, lv: 3, cls: 'sport' }, { n: 'Carbon boot lid', p: 520, w: -10, mat: 'carbon', lv: 6, cls: 'race' }],
   elid: [{ n: 'Fibreglass engine lid', p: 220, w: -7, lv: 3, cls: 'sport' }, { n: 'Carbon engine lid', p: 520, w: -9, mat: 'carbon', lv: 6, cls: 'race' }],
@@ -720,7 +730,8 @@ const INFO = {
   hood: 'The lid over the front compartment.', trunk: 'The lid over the boot.', tgate: 'The rear hatch with its window.', elid: 'The lid over the engine at the back.',
   door: 'A hinged door with its window, lock and handle.', fender: 'The bolted-on panel over a front wheel.', bumper: 'The bar across the front or back that takes knocks.',
   grille: 'The slatted panel that lets air through to the radiator.', hl: 'A front lamp.', tl: 'A rear lamp with brake light and indicator.', wshield: 'The front glass.', rglass: 'The rear glass.', mirror: 'A door mirror.',
-  wing: 'A spoiler or wing on the tail.', crate: 'A complete engine on a stand, every part already fitted.'
+  wing: 'A spoiler or wing on the tail.', lip: 'A low spoiler under the front bumper.', skirt: 'Panels along the bottom of both sides, between the wheels.', diff: 'Shaped panels under the rear bumper where the air leaves the underside.',
+  flare: 'Wider arches over a pair of wheels, so wider tyres fit.', swap: 'Mounts and adapters that let a bigger engine go in.', lift: 'Taller springs and spacers that raise the body.', crate: 'A complete engine on a stand, every part already fitted.'
 };
 for (const [id, t] of Object.entries(T)) t.i = INFO[id] || '';
 // parts that fit any place of their kind (any cylinder, any corner) instead of one spot
@@ -731,6 +742,20 @@ const tireSizes = mid => [-20, 0, 20, 40, 60].map(d => tireBase(mid) + d);
 const tireStock = (mid, w) => { const M = MB[mid], back = ['MR', 'RR', 'MA'].includes(M.lay); return tireBase(mid) + (w[0] === 'R' && M.sport ? (M.price > 100000 ? 40 : back ? 20 : 0) : 0); };
 const tireMM = (car, k) => { const p = car.parts[k]; return p && p.mm ? p.mm : tireStock(car.m, k.split('_')[1]); };
 const tirePF = mm => mm ? clamp(1 + (mm - 185) / 220, 0.85, 1.6) : 1; // wider costs more
+// compatibility kits: wide arches take wider tyres (per axle), a lift kit takes taller ones, a swap kit a bigger engine.
+// p.hi on a tyre: 50 mm taller a step (25 mm more radius) · p.in on a wheel: 1 inch bigger a step, with a lower-profile tyre on it
+const TALLMM = [0, 50, 100, 150], RIMIN = [0, 1, 2, 3];
+const partTier = (car, k) => { const p = car && car.parts && car.parts[k]; return p ? tierOf(p) : null; };
+const liftOf = car => (partTier(car, 'lift') || {}).lift || 0;
+const swapBay = car => (partTier(car, 'swap') || {}).bay || 0;
+const tallNeed = hi => hi >= 3 ? 100 : hi === 2 ? 50 : 0; // the lift (mm) a tyre this tall needs
+function tireSizesAt(car, w) { // widths that fit at this corner: the factory range, more under wide arches
+  const b = tireSizes(car.m), f = partTier(car, 'flare_' + w[0]); if (!f) return b;
+  const out = b.slice(); for (let v = b[b.length - 1] + 20; v <= b[b.length - 1] + f.wide; v += 20) out.push(v); return out;
+}
+const tireWhy = (car, q) => tallNeed(q.hi || 0) > liftOf(car) ? 'are too tall — fit a ' + tallNeed(q.hi) + ' mm lift kit first' : q.mm && !WHEELS.some(w => tireSizesAt(car, w).includes(q.mm)) ? 'are too wide — fit ' + (q.mm - tireSizes(car.m).slice(-1)[0] > 40 ? 'a widebody kit' : 'wide arches') + ' first' : '';
+const tireFitsAt = (car, w, q) => (!q.mm || tireSizesAt(car, w).includes(q.mm)) && tallNeed(q.hi || 0) <= liftOf(car);
+const tallTxt = hi => hi ? ' · ' + TALLMM[hi] + ' mm taller' : '', rimTxt = n => n ? ' · +' + n + ' in' : '';
 const CATS = [['body', 'Body'], ['chassis', 'Chassis'], ['engine', 'Engine']];
 
 // ===================== engines (fictional) =====================
@@ -817,10 +842,10 @@ function specFor(mid, eid) {
 }
 const carEng = car => car.eng || MB[car.m].eng;
 const specOf = car => specFor(car.m, carEng(car));
-function engFits(eid, mid) { // can this engine go into this model?
-  const E = ENG[eid], M = MB[mid];
+function engFits(eid, mid, car) { // can this engine go into this model (and this car, with its swap kit)?
+  const E = ENG[eid], M = MB[mid], bay = Math.min(5, M.bay + swapBay(car));
   if (!E.mt.includes(M.mount)) return 'can’t be mounted ' + MOUNTN[M.mount];
-  if (E.sz > M.bay) return 'too big for the engine bay';
+  if (E.sz > bay) return E.sz - M.bay <= 2 ? 'too big for the engine bay — fit ' + (E.sz - M.bay === 1 && !swapBay(car) ? 'an engine swap kit' : 'a big-block swap kit') + ' first' : 'too big for the engine bay';
   return '';
 }
 const WHEELS = ['FL', 'FR', 'RL', 'RR'];
@@ -843,6 +868,11 @@ function slotsFor(M) {
   if (tail) S(tail, tail, T[tail].n);
   if (back) S('elid', 'elid', 'Engine lid');
   S('wing', 'wing', 'Rear spoiler', [], [tail || 'elid'], { opt: 1 });
+  S('lip', 'lip', 'Front lip', [], ['bumper_F'], { opt: 1 });
+  S('skirts', 'skirt', 'Side skirts', [], [], { opt: 1 });
+  S('diff', 'diff', 'Rear diffuser', [], ['bumper_R'], { opt: 1 });
+  S('flare_F', 'flare', 'Front wide arches', [], ['fender_L', 'fender_R'], { opt: 1, ax: 'F' });
+  S('flare_R', 'flare', 'Rear wide arches', [], [], { opt: 1, ax: 'R' });
   const doors = M.doors === 4 ? ['FL', 'FR', 'RL', 'RR'] : ['FL', 'FR'];
   for (const d of doors) S('door_' + d, 'door', (M.doors === 4 ? WN[d] : d === 'FL' ? 'Left' : 'Right') + ' door', [], [], { side: d });
   S('mirror_L', 'mirror', 'Left mirror', [], ['door_FL']); S('mirror_R', 'mirror', 'Right mirror', [], ['door_FR']);
@@ -887,6 +917,7 @@ function slotsFor(M) {
   S('man', 'man', 'Exhaust manifold', [lid], ['head']);
   const tc = M.E.tc || M.E.turbo !== undefined;
   if (tc) { S('turbo', 'turbo', M.cfg === 'I' ? 'Turbocharger' : M.cyl >= 16 ? 'Turbochargers (×4)' : 'Turbochargers (×2)', [lid], ['man'], { opt: 1 }); S('icool', 'icool', 'Intercooler', back ? [lid] : ['bumper_F'], ['turbo'], { opt: 1 }); }
+  S('swap', 'swap', 'Engine swap kit', ['block'], [], { opt: 1 });
   S('fly', 'fly', 'Flywheel', [], ['crank']);
   S('clutch', 'clutch', 'Clutch', [], ['fly']);
   S('gbox', 'gbox', 'Gearbox', ['shaft', 'starter'], ['block']);
@@ -910,6 +941,7 @@ function slotsFor(M) {
     S('shock_' + w, 'shock', WN[w] + ' shock absorber', ['rim_' + w], ['arm_' + w], { w });
     S('spring_' + w, 'spring', WN[w] + ' spring', ['shock_' + w, 'rim_' + w], ['arm_' + w], { w });
   }
+  S('lift', 'lift', 'Lift kit', WHEELS.map(w => 'spring_' + w), [], { opt: 1 });
   // gearbox, head and cam must be cleared of the parts bolted to them
   const by = Object.fromEntries(out.map(s => [s.k, s]));
   by.head.cov.push('cam', 'intake', 'man', ...plugs);
@@ -952,12 +984,12 @@ function stdTier(mid, e, t) { // what the factory fits: model extras, then the e
   return v ?? (T[t].opt ? undefined : 0);
 }
 function fits(p, car) {
-  if (p.t === 'crate') return !engFits(p.e, car.m);
-  if (p.t === 'tire' && p.mm && !tireSizes(car.m).includes(p.mm)) return false; // too narrow or too wide for this car
-  if (ESPEC.has(p.t)) return p.t === 'block' && !car.parts.block ? !engFits(p.e, car.m) : p.e === carEng(car);
+  if (p.t === 'crate') return !engFits(p.e, car.m, car);
+  if (p.t === 'tire' && !WHEELS.some(w => tireFitsAt(car, w, p))) return false; // too narrow, too wide or too tall for this car
+  if (ESPEC.has(p.t)) return p.t === 'block' && !car.parts.block ? !engFits(p.e, car.m, car) : p.e === carEng(car);
   return !p.m || p.m === car.m;
 }
-function partName(p) { return (p.t === 'crate' ? 'Crate engine' : tierOf(p).n) + (p.t === 'tire' && p.mm ? ' · ' + p.mm + ' mm' : '') + (p.e ? ' · ' + ENG[p.e].n : p.m ? ' (' + MB[p.m].n + ')' : ''); }
+function partName(p) { return (p.t === 'crate' ? 'Crate engine' : tierOf(p).n) + (p.t === 'tire' && p.mm ? ' · ' + p.mm + ' mm' : '') + (p.t === 'tire' ? tallTxt(p.hi) : p.t === 'rim' ? rimTxt(p.in) : '') + (p.e ? ' · ' + ENG[p.e].n : p.m ? ' (' + MB[p.m].n + ')' : ''); }
 // prices: engine parts cost more for bigger engines
 const priceOf = (t, tier, e) => t === 'block' ? ENG[e || 'i4_12'].p : Math.round(T[t].tiers[tier].p * (ESPEC.has(t) && e ? ENG[e].pf : 1));
 const CRATE_T = ['block', 'head', 'gasket', 'piston', 'crank', 'cam', 'tchain', 'tcover', 'vcover', 'intake', 'man', 'oilpan', 'opump', 'carb', 'afh', 'afilt', 'plug', 'wires', 'dist', 'fpump', 'thermo', 'wpump', 'fan', 'fbelt', 'alt', 'ofilt', 'fly', 'clutch', 'coil']; // the starter stays off: it bolts on over the gearbox
@@ -979,9 +1011,18 @@ const KITS = [
   { id: 'wheel2', g: 'chassis', n: 'Sport wheels & tyres', d: 'Four sport alloys with sport tyres.', items: [['rim', 'sport'], ['tire', 'sport']] },
   { id: 'wheel3', g: 'chassis', n: 'Race wheels & slicks', d: 'Four magnesium race wheels with racing slicks. Huge grip, short life.', items: [['rim', 'race'], ['tire', 'race']] },
   { id: 'light', g: 'body', n: 'Fibreglass body kit', d: 'Fibreglass bonnet, lids, doors and lightweight bumpers, plus a lip spoiler.', items: [['hood', 'sport'], ['trunk', 'sport'], ['elid', 'sport'], ['tgate', 'sport'], ['door', 'sport'], ['bumper', 'sport'], ['wing', 'street']] },
-  { id: 'carbon', g: 'body', n: 'Carbon body kit', d: 'Carbon bonnet, lids and doors with a GT wing.', items: [['hood', 'race'], ['trunk', 'race'], ['elid', 'race'], ['door', 'race'], ['wing', 'race']] }
+  { id: 'carbon', g: 'body', n: 'Carbon body kit', d: 'Carbon bonnet, lids and doors with a GT wing.', items: [['hood', 'race'], ['trunk', 'race'], ['elid', 'race'], ['door', 'race'], ['wing', 'race']] },
+  { id: 'aero1', g: 'body', n: 'Street body kit', d: 'Front lip, side skirts, rear valance and a lip spoiler, painted to match. Sharper looks and a nose that lifts less at speed.', items: [['lip', 'street'], ['skirt', 'street'], ['diff', 'street'], ['wing', 'street']] },
+  { id: 'aero2', g: 'body', n: 'Sport aero kit', d: 'A deep air dam, sport skirts, a diffuser and a ducktail: the car stays planted in fast corners.', items: [['lip', 'sport'], ['skirt', 'sport'], ['diff', 'sport'], ['wing', 'sport']] },
+  { id: 'aero3', g: 'body', n: 'Race aero kit', d: 'Carbon splitter, skirts and diffuser with a GT wing. Real downforce for a little more drag.', items: [['lip', 'race'], ['skirt', 'race'], ['diff', 'race'], ['wing', 'race']] },
+  { id: 'wide1', g: 'fit', n: 'Arch flare kit', d: 'Bolt-on flares over all four wheels. Tyres up to 100 mm wider than stock fit, and the wheels sit 20 mm further out on each side.', items: [['flare', 'street']] },
+  { id: 'wide2', g: 'fit', n: 'Widebody kit', d: 'Painted wide arches front and back, with side skirts to match. Tyres up to 140 mm wider than stock fit, and the track grows 40 mm a side.', items: [['flare', 'sport'], ['skirt', 'sport']] },
+  { id: 'swap1', g: 'fit', n: 'Engine swap kit', d: 'Mounts, adapter plate, driveshaft and radiator for an engine one size bigger than the bay takes. Pull the engine, bolt the kit in, then drop in the new engine.', items: [['swap', 'street']] },
+  { id: 'swap2', g: 'fit', n: 'Big-block swap kit', d: 'Everything to fit an engine two sizes bigger than the bay takes — a V8 in a small car. The engine still has to sit the same way round.', items: [['swap', 'sport']] },
+  { id: 'lift1', g: 'fit', n: 'Lift kit · 50 mm', d: 'Raises the body 50 mm: tyres up to 100 mm taller fit. Better on grass and gravel.', items: [['lift', 'street']] },
+  { id: 'lift2', g: 'fit', n: 'Lift kit · 100 mm', d: 'Raises the body 100 mm: tyres up to 150 mm taller fit. Built for rough ground, not for fast corners.', items: [['lift', 'sport']] }
 ];
-const KITG = { turbo: 'Turbo kits', engine: 'Engine tuning kits', chassis: 'Chassis kits', body: 'Body kits' };
+const KITG = { turbo: 'Turbo kits', engine: 'Engine tuning kits', chassis: 'Chassis kits', body: 'Body kits', fit: 'Compatibility kits' };
 function pickTier(t, cls) { let best = -1; T[t].tiers.forEach((x, i) => { if (x.cls === cls && (best < 0 || x.p > T[t].tiers[best].p)) best = i; }); return best < 0 ? null : best; }
 function kitFor(car, K) { // the parts this kit would put on this car (skips what's already there)
   const e = carEng(car), out = [];
@@ -998,7 +1039,8 @@ function kitFor(car, K) { // the parts this kit would put on this car (skips wha
   return { items: out, price: Math.round(sum * 0.85 / 10) * 10, full: sum, lv: Math.max(1, ...out.map(x => T[x.t].tiers[x.tier].lv || 1)) };
 }
 const engKitCost = e => Math.round(crateCost(e) * 0.8 / 10) * 10;
-const pPrice = p => p.t === 'crate' ? crateCost(p.e) : Math.round(priceOf(p.t, p.tier, p.e) * (p.t === 'tire' ? tirePF(p.mm) : 1));
+const sizePF = (t, mm, hi, n) => t === 'tire' ? tirePF(mm) * (1 + 0.3 * (hi || 0)) : t === 'rim' ? 1 + 0.35 * (n || 0) : 1; // wider, taller, bigger cost more
+const pPrice = p => p.t === 'crate' ? crateCost(p.e) : Math.round(priceOf(p.t, p.tier, p.e) * sizePF(p.t, p.mm, p.hi, p.in));
 
 const NAMES_F = ['Xisco', 'Marga', 'Toni', 'Aina', 'Biel', 'Joana', 'Pere', 'Catalina', 'Miquel', 'Francina', 'Jaume', 'Llucia', 'Rafel', 'Bel', 'Guillem', 'Neus', 'Tomeu', 'Maria', 'Iván', 'Olga', 'Pavel', 'Nina'];
 const NAMES_L = ['Ferrer', 'Pons', 'Vidal', 'Bauzà', 'Oliver', 'Sastre', 'Mas', 'Coll', 'Riera', 'Ramis', 'Font', 'Garau', 'Petrov', 'Novak'];
@@ -1227,39 +1269,45 @@ function analyze(car) {
   // ---------- wheels & suspension ----------
   const tread = x => x > 0.25 ? 0.94 + 0.06 * x : 0.6 + 0.34 * x / 0.25;
   const steerF = has('steer') ? hl(c('steer'), 0.35, 0.85) : 0.8, rodF = Math.min(hl(c('tierod_L'), 0.3, 0.85), hl(c('tierod_R'), 0.3, 0.85));
-  A.mu = {}; A.lat = {}; A.tw = {}; let rrSum = 0, tyreKg = 0;
+  A.mu = {}; A.lat = {}; A.tw = {}; let rrSum = 0, tyreKg = 0, rSum = 0, ofrN = 0;
   for (const w of WHEELS) {
     const ti = P['tire_' + w], rm = P['rim_' + w], sh = P['shock_' + w], sp = P['spring_' + w], ar = P['arm_' + w];
     if (!ti || !rm) A.noDrive.push('wheel:' + w);
     if (!sp || !ar) A.noDrive.push('susp:' + w);
-    const tr = ti ? tread(ti.c) : 0, ws = ti ? (tireMM(car, 'tire_' + w) - tireBase(car.m)) / 20 : 0, wf = 1 + 0.045 * ws; // wider tyre: more grip, more drag, more weight
+    const tr = ti ? tread(ti.c) : 0, ws = ti ? (tireMM(car, 'tire_' + w) - tireBase(car.m)) / 20 : 0, wf = 1 + 0.045 * Math.min(ws, 3) + 0.025 * Math.max(0, ws - 3); // wider tyre: more grip (less for each step past +60 mm), more drag, more weight
     A.tw[w] = ti ? tireMM(car, 'tire_' + w) : 0; tyreKg += ws * 1.5;
+    const hi = ti && ti.hi || 0, inch = rm && rm.in || 0; // taller tyres: heavier, softer sidewalls · bigger wheels: heavier, stiffer low-profile tyres
+    tyreKg += hi * 2.5 + inch * 1.6; rSum += M.tr + hi * 0.025; if (ti && tierOf(ti).ofr) ofrN++;
+    const szF = (1 - 0.02 * hi) * (1 + 0.015 * inch);
     const shF = sh ? tierOf(sh).grip * hl(sh.c, 0.4, 0.72) : 0.62;
     const spF = sp ? tierOf(sp).grip * (sp.c < 0.12 ? 0.86 : 1) : 0.5;
     const arF = ar ? tierOf(ar).grip * (ar.c < 0.25 ? 0.9 : 1) : 0.5;
     A.mu[w] = ti ? tierOf(ti).mu * wf * tr * (rm && rm.c < 0.3 ? 0.97 : 1) * (0.94 + 0.06 * Math.min(1, shF)) : 0.3;
-    A.lat[w] = ti ? tierOf(ti).lat * wf * tr * shF * spF * arF : 0.3;
-    rrSum += ti ? tierOf(ti).rr * (1 + 0.03 * ws) : 0.03;
+    A.lat[w] = ti ? tierOf(ti).lat * wf * tr * shF * spF * arF * szF : 0.3;
+    rrSum += ti ? tierOf(ti).rr * (1 + 0.03 * ws) * (1 + 0.04 * hi) : 0.03;
   }
-  const drop = car.drop || 0;
-  A.cgH = M.H * 0.36 - drop / 1000;
+  const lift = liftOf(car), rise = (rSum / 4 - M.tr) * 1000, drop = (car.drop || 0) - lift - rise; // ride height in mm below stock (negative: higher)
+  A.lift = lift; A.cgH = M.H * 0.36 - drop / 1000;
   // each axle has its own grip; the car corners only as hard as the weaker one, and that end lets go first
   const axl = (l, r) => (A.lat[l] + A.lat[r]) / 2 * (Math.abs(A.lat[l] - A.lat[r]) / Math.max(A.lat[l], A.lat[r], 0.01) > 0.08 ? 0.97 : 1);
   A.latF = axl('FL', 'FR'); A.latR = axl('RL', 'RR'); A.bal = A.latR / Math.max(0.01, A.latF); // < 1: the rear lets go first (oversteer)
   A.balN = A.bal < 0.97 ? 'oversteer' : A.bal > 1.04 ? 'understeer' : 'neutral';
-  A.latG = Math.min(A.latF, A.latR) * 0.93 * (1 + drop * 0.0011) * (0.9 + 0.1 * car.al) * (A.lsd ? 1.02 : 1) * tv('sway', 'grip', 0.95) * steerF * rodF;
+  const spT = ((partTier(car, 'flare_F') || {}).sp || 0) + ((partTier(car, 'flare_R') || {}).sp || 0); // a wider track leans less
+  A.latG = Math.min(A.latF, A.latR) * 0.93 * (1 + drop * (drop > 0 ? 0.0011 : 0.0008)) * (1 + spT * 0.0002) * (0.9 + 0.1 * car.al) * (A.lsd ? 1.02 : 1) * tv('sway', 'grip', 0.95) * steerF * rodF;
   const ax = (l, r) => A.lsd ? (A.mu[l] + A.mu[r]) / 2 * 1.02 : Math.min(A.mu[l], A.mu[r]) * 0.65 + (A.mu[l] + A.mu[r]) / 2 * 0.35;
   A.muF = ax('FL', 'FR'); A.muR = ax('RL', 'RR');
   A.muBrake = WHEELS.reduce((s, w) => s + A.mu[w], 0) / 4;
 
   // ---------- mass & aero ----------
   let kg = M.kg;
-  for (const s of carSlots(car)) { const t = T[s.t], p = P[s.k]; if (!p && t.w) kg -= t.w; if (p) kg += tierOf(p).w || 0; if (p && s.opt) kg += s.t === 'turbo' ? 14 * (M.cfg === 'I' ? 1 : M.cyl >= 16 ? 3 : 2) : s.t === 'icool' ? 12 : 6; }
+  for (const s of carSlots(car)) { const t = T[s.t], p = P[s.k]; if (!p && t.w) kg -= t.w; if (p) kg += tierOf(p).w || 0; if (p && s.opt) kg += s.t === 'turbo' ? 14 * (M.cfg === 'I' ? 1 : M.cyl >= 16 ? 3 : 2) : s.t === 'icool' ? 12 : s.t === 'wing' ? 6 : 0; }
   const eShift = (M.E.kg - ENG[MB[car.m].eng].kg) / 1000; // a heavier engine moves weight towards its end of the car
-  kg += tyreKg; A.kg = kg; A.fb = clamp(({ FF: 0.62, FR: 0.53, RR: 0.4, MR: 0.43, AWD: 0.56, MA: 0.42 })[M.lay] + (M.mount === 'F' || M.mount === 'T' ? eShift : -eShift) * 0.4, 0.3, 0.7); A.wb = M.wb; A.r = M.tr;
+  kg += tyreKg; A.kg = kg; A.fb = clamp(({ FF: 0.62, FR: 0.53, RR: 0.4, MR: 0.43, AWD: 0.56, MA: 0.42 })[M.lay] + (M.mount === 'F' || M.mount === 'T' ? eShift : -eShift) * 0.4, 0.3, 0.7); A.wb = M.wb; A.r = rSum / 4 || M.tr;
   A.rr = rrSum / 4 * (1 + (1 - car.al) * 0.6);
   const openBits = (has('hood') ? 0 : 0.04) + (has('wshield') ? 0 : 0.08) + carSlots(car).filter(s => s.t === 'door' && !P[s.k]).length * 0.03;
-  A.cda = M.cda * (1 - drop * 0.0008) * (1 + openBits) + (P.wing ? tierOf(P.wing).cda : 0);
+  const kitT = ['lip', 'skirts', 'diff', 'flare_F', 'flare_R'].map(k => P[k] && { x: tierOf(P[k]), f: P[k].c < 0.3 ? 0.5 : 1 }).filter(Boolean); // body kit aero, half as good when smashed
+  A.cda = M.cda * (1 - drop * 0.0008) * (1 + openBits) + (P.wing ? tierOf(P.wing).cda : 0) + kitT.reduce((a, o) => a + (o.x.cda || 0), 0);
+  A.ofr = clamp(ofrN / 4 * 0.55 + lift / 100 * 0.25 + Math.max(0, rise) / 75 * 0.1, 0, 0.8); // how well it copes with grass and gravel
   A.latG0 = A.latG; // grip without the wing: on a circuit the wing's downforce is worked out from the speed instead
   if (P.wing) A.latG *= tierOf(P.wing).lat;
   // aerodynamics: lift on each axle as an area (m²; + lifts the car, − presses it down), from the body shape,
@@ -1270,7 +1318,8 @@ function analyze(car) {
   for (const [k, p] of Object.entries(P)) if (p && p.dents) for (const d of p.dents) { const sv = d.k * d.r * d.r * 12; /* about the dented area × depth */ if (k === 'wing') dW += sv; else if (d.c[0] > 0) dF += sv; else dR += sv; dS += sv * Math.sign(d.c[2]); }
   const wg = P.wing, wingDF = wg ? tierOf(wg).cda * 7 * hl(wg.c, 0.3, 0.5) * Math.max(0.15, 1 - dW * 1.4) : 0; // a GT wing: about 0.4 m² of downforce for 0.06 m² of drag
   A.cda += (dF + dR) * 0.02; // crumpled panels disturb the flow
-  A.clF = liftF + dF * 0.03; A.clR = liftR + dR * 0.02 - wingDF; A.wingDF = wingDF;
+  const kitF = kitT.reduce((a, o) => a + ((o.x.clF || 0) + (o.x.cl || 0) / 2) * o.f, 0), kitR = kitT.reduce((a, o) => a + ((o.x.clR || 0) + (o.x.cl || 0) / 2) * o.f, 0);
+  A.clF = liftF + dF * 0.03 + kitF; A.clR = liftR + dR * 0.02 - wingDF + kitR; A.wingDF = wingDF; A.kitDF = -(kitF + kitR);
   A.aeroYaw = clamp(dS, -2, 2) * 0.05; A.dentSev = dF + dR + dW; // dents down one side make the car wander at speed
 
   // ---------- brakes ----------
@@ -1850,6 +1899,12 @@ function carGeom(car) {
   g.zEx = g.ff ? 0.25 : g.back ? 0.22 : -0.28;
   g.fy = x => Math.max(g.hy(x), arch(g, x) + 0.05); // wing line: bonnet line, bulging over the wheels
   const cp = carbPos(g), ct = g.E(cp[0], cp[1] + 0.21, cp[2]); g.eTop = ct; // highest point of the engine (air filter)
+  // compatibility kits: a taller tyre raises its hub, the lift kit raises the body more, wide arches push the wheels out on spacers.
+  // The body (and the engine on it) is built as stock and sits g.up higher; the chassis parts under it rise with the hubs (g.rise).
+  const P = car.parts || {};
+  g.Rw = {}; g.rimIn = {}; for (const w of WHEELS) { const t = P['tire_' + w], rm = P['rim_' + w]; g.Rw[w] = r + (t && t.hi ? t.hi * 0.025 : 0); g.rimIn[w] = rm && rm.in || 0; }
+  g.R = (g.Rw.FL + g.Rw.FR + g.Rw.RL + g.Rw.RR) / 4; g.rise = g.R - r; g.lift = liftOf(car) / 1000; g.up = g.rise + g.lift;
+  g.sp = { F: ((partTier(car, 'flare_F') || {}).sp || 0) / 1000, R: ((partTier(car, 'flare_R') || {}).sp || 0) / 1000 };
   return g;
 }
 function arch(g, x) { // bottom edge of a side panel at x
@@ -1908,7 +1963,7 @@ PB.shell = (g, grp, car, m) => {
   gBox(grp, paint, g.xF - 0.09, g.xF - 0.05, g.ys + 0.02, g.r + 0.02, -W2 + 0.14, W2 - 0.14);
   interior(g, grp, car, m);
   // hubs (not separate parts)
-  for (const w of WHEELS) { const xa = w[0] === 'F' ? g.xfA : g.xrA, sz = w[1] === 'L' ? 1 : -1; gCyl(grp, m.p(MS.iron), 0.07, 0.1, 'z', xa, g.r, sz * (g.tw - 0.12), 10); }
+  for (const w of WHEELS) { const xa = w[0] === 'F' ? g.xfA : g.xrA, sz = w[1] === 'L' ? 1 : -1; gCyl(grp, m.p(MS.iron), 0.07, 0.1, 'z', xa, g.Rw ? g.Rw[w] - g.up : g.r, sz * (g.tw - 0.12), 10); }
   return { out: [0, 0, 0] };
 };
 const panel = (m, p) => p && tierOf(p).mat === 'carbon' ? m.p(MS.carbon) : m.paint();
@@ -2000,6 +2055,67 @@ PB.wing = (g, grp, car, m, k, p) => { // rear spoiler: lip · ducktail · GT win
   else { for (const sz of [1, -1]) gBox(grp, m.p(MS.dark), x + 0.08, x + 0.14, y, y + 0.27, sz * (W2 - 0.3), sz * (W2 - 0.27)); gSlab(grp, mt, [x + 0.26, y + 0.27], [x - 0.02, y + 0.3], -W2 + 0.04, W2 - 0.04, 0.025); for (const sz of [1, -1]) gBox(grp, mt, x - 0.03, x + 0.28, y + 0.2, y + 0.34, sz * (W2 - 0.05), sz * (W2 - 0.03)); }
   return { out: [-0.5, 0.8, 0] };
 };
+// ----- body kits: front lip, side skirts, rear diffuser, wide arches (painted, or carbon on race parts) -----
+PB.lip = (g, grp, car, m, k, p) => {
+  const W2 = g.W / 2, tier = p ? p.tier : 0, mt = panel(m, p), bk = m.p(MS.black), x = g.xF, y = g.ys + 0.01, zw = W2 - 0.07;
+  if (tier === 0) { gBox(grp, mt, x - 0.2, x + 0.015, y - 0.03, y, -zw, zw); gBox(grp, mt, x - 0.02, x + 0.015, y - 0.03, y + 0.05, -zw, zw); }
+  else if (tier === 1) { // a deep air dam with two black intakes and wrap-round ends
+    gBox(grp, mt, x - 0.03, x + 0.02, y - 0.06, y + 0.07, -zw, zw); gBox(grp, mt, x - 0.24, x + 0.02, y - 0.06, y - 0.035, -zw, zw);
+    for (const sd of [1, -1]) { gBox(grp, bk, x + 0.02, x + 0.024, y - 0.03, y + 0.04, sd * 0.16, sd * (zw - 0.12)); gBox(grp, mt, x - 0.32, x - 0.02, y - 0.06, y + 0.05, sd * (zw - 0.03), sd * (W2 + 0.006)); }
+  } else { // a flat carbon splitter that sticks out, with an air dam above it and end plates
+    gBox(grp, mt, x - 0.36, x + 0.09, y - 0.075, y - 0.06, -zw - 0.02, zw + 0.02);
+    gBox(grp, bk, x - 0.03, x + 0.01, y - 0.06, y + 0.06, -zw, zw);
+    for (const sd of [1, -1]) { gBox(grp, mt, x - 0.08, x + 0.09, y - 0.06, y - 0.005, sd * (zw + 0.005), sd * (zw + 0.02)); gSlab(grp, mt, [x - 0.06, y + 0.06], [x + 0.06, y + 0.02], sd * (zw - 0.2), sd * (zw - 0.02), 0.012); } // end plates, canards
+  }
+  return { out: [0.9, -0.2, 0] };
+};
+PB.skirt = (g, grp, car, m, k, p) => {
+  const W2 = g.W / 2, tier = p ? p.tier : 0, mt = panel(m, p), out = Math.max(g.sp ? g.sp.F : 0, g.sp ? g.sp.R : 0), x0 = g.xrA + g.ar + 0.02, x1 = g.xfA - g.ar - 0.02, y = g.ys;
+  for (const sd of [1, -1]) {
+    const zo = sd * (W2 + 0.014 + out * 0.8), th = 0.03 + out * 0.8;
+    gSide(grp, mt, [[x0, y + 0.07], [x1, y + 0.07], [x1, y - 0.035 - tier * 0.01], [x0, y - 0.035 - tier * 0.01]], zo, th);
+    if (tier === 1) for (const xe of [x0, x1 - 0.12]) gSide(grp, mt, [[xe, y + 0.1], [xe + 0.12, y + 0.1], [xe + 0.12, y + 0.06], [xe, y + 0.06]], zo, 0.02); // kick-ups at the arches
+    if (tier === 2) gBox(grp, mt, x0, x1, y - 0.05, y - 0.04, sd * (W2 + out * 0.8 - 0.02), sd * (W2 + out * 0.8 + 0.05)); // a carbon blade along the bottom
+  }
+  return { out: [0, -0.3, 0.9] };
+};
+PB.diff = (g, grp, car, m, k, p) => {
+  const W2 = g.W / 2, tier = p ? p.tier : 0, mt = panel(m, p), dk = tier === 2 ? mt : m.p(MS.dark), x = g.xR, y = g.ys + 0.01, zw = W2 - 0.1;
+  gBox(grp, tier ? dk : mt, x - 0.015, x + 0.03, y - 0.03, y + 0.07, -zw, zw); // valance
+  if (tier) {
+    const L = tier === 1 ? 0.35 : 0.5, n = tier === 1 ? 4 : 6;
+    gSlab(grp, dk, [x + L, y - 0.035], [x - 0.01, y + 0.03 + tier * 0.02], -zw + 0.05, zw - 0.05, 0.012); // the ramp the air leaves along
+    for (let i = 0; i < n; i++) { const z = -zw + 0.12 + i * (2 * zw - 0.24) / (n - 1); gSide(grp, dk, [[x - 0.01, y + 0.04 + tier * 0.02], [x + L, y - 0.03], [x + L, y - 0.05], [x - 0.01, y - 0.05]], z + 0.006, 0.012); }
+    if (tier === 2) gBox(grp, m.p(MS.tail), x - 0.02, x + 0.0, y - 0.02, y + 0.02, -0.05, 0.05); // rain light
+  }
+  return { out: [-0.9, -0.2, 0] };
+};
+PB.flare = (g, grp, car, m, k, p) => { // a pair of wide arches: black bolt-on flares with rivets, or painted widebody arches
+  const W2 = g.W / 2, tier = p ? p.tier : 0, f = k.endsWith('F'), xa = f ? g.xfA : g.xrA, wb = tier === 1;
+  const mt = wb ? panel(m, p) : m.p(MS.black), band = wb ? 0.11 : 0.065, ext = ((p ? tierOf(p).sp : 20) || 20) / 1000 + (wb ? 0.04 : 0.03);
+  const Ri = g.ar - 0.004, Ro = g.ar + band, yb = g.ys + 0.02, N = 16;
+  const pts = [[xa + Ro, yb], [xa + Ro, g.r]];
+  for (let i = 1; i < N; i++) { const a = Math.PI * i / N; pts.push([xa + Math.cos(a) * Ro, g.r + Math.sin(a) * Ro]); }
+  pts.push([xa - Ro, g.r], [xa - Ro, yb], [xa - Ri, yb], [xa - Ri, g.r]);
+  for (let i = N - 1; i > 0; i--) { const a = Math.PI * i / N; pts.push([xa + Math.cos(a) * Ri, g.r + Math.sin(a) * Ri]); }
+  pts.push([xa + Ri, g.r], [xa + Ri, yb]);
+  for (const sd of [1, -1]) {
+    gSide(grp, mt, pts, sd * (W2 + ext - 0.012), ext);
+    if (!wb) for (let i = 1; i < 8; i++) { const a = Math.PI * i / 8, rr = g.ar + band * 0.55; gCyl(grp, m.p(MS.chrome), 0.007, 0.008, 'z', xa + Math.cos(a) * rr, g.r + Math.sin(a) * rr, sd * (W2 + ext - 0.008), 6); }
+  }
+  return { out: [0, 0.2, 0.9] };
+};
+// ----- compatibility kits: engine swap mounts (engine frame) and lift kit spacers (on each spring) -----
+PB.swap = (g, grp, car, m, k, p) => {
+  const w = g.bw / 2, red = m.p(MS.red), rb = m.p(MS.rubber);
+  for (const sd of [1, -1]) { gBox(grp, red, -0.07, 0.07, -0.06, 0.02, sd * (w + 0.02), sd * (w + 0.09)); gCyl(grp, rb, 0.03, 0.04, 'y', 0, -0.08, sd * (w + 0.055), 10); }
+  return { out: [0, -0.8, 0], eng: 1 };
+};
+PB.lift = (g, grp, car, m, k, p) => {
+  const L = (p ? tierOf(p).lift : 50) / 1000, mt = m.p(MS.blue);
+  for (const w of WHEELS) { const [x, y, z] = wpos(g, w), sz = Math.sign(z), zi = z - sz * (g.sp ? g.sp[w[0]] : 0), top = g.r + 0.26 - g.drop + (g.up || 0); gCyl(grp, mt, 0.07, L, 'y', x + 0.08, top + 0.04 - L / 2, zi - sz * 0.31, 14); }
+  return { out: [0, -0.6, 0] };
+};
 PB.grille = (g, grp, car, m) => {
   if (g.sleek) { const r = SLK.grille(g, grp, car, m); if (r) return r; }
   const W2 = g.W / 2, x = g.rear ? g.xR : g.xF, d = g.rear ? -1 : 1, ch = m.p(MS.chrome), bk = m.p(MS.black), gs = g.rear ? '' : g.st.gr;
@@ -2074,7 +2190,7 @@ Object.assign(MS, { carpet: { c: 0x1a1b1d, m: 0, r: 1, k: 'int' }, dashS: { c: 0
 const intOf = car => INTS[hashStr(car.m + (car.u || '')) % INTS.length];
 function cockpitAt(g) { // where the seats and the driver sit, in car space (+z is the driver's side)
   const sx = g.xws - (g.sleek ? 0 : g.rear ? 0.05 : 0), yc = g.ys + (g.sleek ? 0.17 : 0.27), zd = clamp(g.W * 0.21, 0.33, 0.42);
-  return { sx, yc, zd, eye: [sx - 1.0, g.open ? yc + 0.7 : Math.min(g.yr - 0.12, yc + 0.7), zd] };
+  return { sx, yc, zd, eye: [sx - 1.0, (g.open ? yc + 0.7 : Math.min(g.yr - 0.12, yc + 0.7)) + (g.up || 0), zd] };
 }
 function interior(g, grp, car, m) {
   const W2 = g.W / 2, { sx, yc, zd } = cockpitAt(g), yb = g.yb, trim = m.p(intOf(car)), dash = m.p(MS.dashS), bk = m.p(MS.black), ch = m.p(MS.chrome), sleek = g.sleek;
@@ -2227,7 +2343,7 @@ SLK.shell = (g, grp, car, m) => {
   gBox(grp, paint, g.xF - 0.1, g.xF - 0.055, g.r + 0.02, g.yn - 0.03, -W2 + 0.16, W2 - 0.16);
   gBox(grp, paint, g.xws - 0.02, g.xws + 0.05, g.yb - 0.03, g.yb + 0.005, -W2 + 0.12, W2 - 0.12);
   interior(g, grp, car, m);
-  for (const w of WHEELS) { const xa = w[0] === 'F' ? g.xfA : g.xrA, sz = w[1] === 'L' ? 1 : -1; gCyl(grp, m.p(MS.iron), 0.07, 0.1, 'z', xa, g.r, sz * (g.tw - 0.12), 10); }
+  for (const w of WHEELS) { const xa = w[0] === 'F' ? g.xfA : g.xrA, sz = w[1] === 'L' ? 1 : -1; gCyl(grp, m.p(MS.iron), 0.07, 0.1, 'z', xa, g.Rw ? g.Rw[w] - g.up : g.r, sz * (g.tw - 0.12), 10); }
   return { out: [0, 0, 0] };
 };
 SLK.door = (g, grp, car, m, k, p) => {
@@ -2354,9 +2470,9 @@ SLK.tl = (g, grp, car, m, k) => {
 };
 
 // ----- wheels & chassis -----
-const wpos = (g, w) => [w[0] === 'F' ? g.xfA : g.xrA, g.r, (w[1] === 'L' ? 1 : -1) * g.tw];
+const wpos = (g, w) => [w[0] === 'F' ? g.xfA : g.xrA, g.Rw ? g.Rw[w] : g.r, (w[1] === 'L' ? 1 : -1) * (g.tw + (g.sp ? g.sp[w[0]] : 0))];
 const tyreW = (car, w) => 0.17 * tireMM(car, 'tire_' + w) / tireBase(car.m); // tread width in metres
-const rimR = g => g.r * (g.e60 ? 0.66 : g.M.sport || g.sleek ? 0.74 : 0.63); // low-profile tyres on sports cars
+const rimR = (g, w) => Math.min((g.Rw && w ? g.Rw[w] : g.r) - 0.035, g.r * (g.e60 ? 0.66 : g.M.sport || g.sleek ? 0.74 : 0.63) + (g.rimIn && w ? g.rimIn[w] : 0) * 0.0127); // low-profile tyres on sports cars and on bigger wheels
 MS.tyre = { c: 0x070708, m: 0, r: 0.88, k: 'rubber', ds: 1 };
 const RIMF = { // wheel finishes you can order in Paint & tuning
   silver: { n: 'Silver', c: 0xc3c7cb, m: 0.75, r: 0.32 }, black: { n: 'Gloss black', c: 0x17181a, m: 0.5, r: 0.25 }, gunmetal: { n: 'Gunmetal', c: 0x4a4f55, m: 0.75, r: 0.35 },
@@ -2365,18 +2481,19 @@ const RIMF = { // wheel finishes you can order in Paint & tuning
 const RIMSPEC = {}; for (const [id, f] of Object.entries(RIMF)) { RIMSPEC[id] = { c: f.c, m: f.m, r: f.r, k: id === 'chrome' ? 'chrome' : 'metal' }; RIMSPEC[id + 'D'] = { ...RIMSPEC[id], ds: 1 }; }
 const RIMSTY = [{ c: 0x3b3e42, m: 0.5, r: 0.5, k: 'metal' }, MS.alu, { c: 0xc9a23a, m: 0.7, r: 0.35, k: 'metal' }].map(s => [s, { ...s, ds: 1 }]);
 PB.tire = (g, grp, car, m, k) => {
-  const w = k.split('_')[1], [x, y, z] = wpos(g, w), tw = tyreW(car, w), sz = Math.sign(z), rb = m.p(MS.tyre), R0 = rimR(g) - 0.004;
-  const tr = new THREE.CylinderGeometry(g.r, g.r, tw * 0.92, 30, 1, true); tr.rotateX(Math.PI / 2); const t = new THREE.Mesh(tr, rb); t.position.set(x, y, z); grp.add(t);
+  const w = k.split('_')[1], [x, y, z] = wpos(g, w), tw = tyreW(car, w), sz = Math.sign(z), rb = m.p(MS.tyre), R0 = rimR(g, w) - 0.004, TR = y; // the hub sits one tyre radius up
+  const tr = new THREE.CylinderGeometry(TR, TR, tw * 0.92, 30, 1, true); tr.rotateX(Math.PI / 2); const t = new THREE.Mesh(tr, rb); t.position.set(x, y, z); grp.add(t);
   for (const o of [-1, 1]) {
-    const sh = new THREE.CylinderGeometry(g.r * 0.965, g.r, tw * 0.04, 30, 1, true); sh.rotateX(o * Math.PI / 2); const s2 = new THREE.Mesh(sh, rb); s2.position.set(x, y, z + o * tw * 0.48); grp.add(s2); // rounded shoulder
-    const sw = new THREE.Mesh(new THREE.RingGeometry(R0, g.r * 0.965, 30, 1), rb); sw.position.set(x, y, z + o * tw / 2); grp.add(sw); // sidewall
-    const gr = new THREE.CylinderGeometry(g.r + 0.0015, g.r + 0.0015, 0.012, 30, 1, true); gr.rotateX(Math.PI / 2); const gm = new THREE.Mesh(gr, m.p(MS.dark)); gm.position.set(x, y, z + o * tw * 0.22); grp.add(gm); // tread groove
+    const sh = new THREE.CylinderGeometry(TR * 0.965, TR, tw * 0.04, 30, 1, true); sh.rotateX(o * Math.PI / 2); const s2 = new THREE.Mesh(sh, rb); s2.position.set(x, y, z + o * tw * 0.48); grp.add(s2); // rounded shoulder
+    const sw = new THREE.Mesh(new THREE.RingGeometry(R0, TR * 0.965, 30, 1), rb); sw.position.set(x, y, z + o * tw / 2); grp.add(sw); // sidewall
+    const gr = new THREE.CylinderGeometry(TR + 0.0015, TR + 0.0015, 0.012, 30, 1, true); gr.rotateX(Math.PI / 2); const gm = new THREE.Mesh(gr, m.p(MS.dark)); gm.position.set(x, y, z + o * tw * 0.22); grp.add(gm); // tread groove
   }
+  const tp = car.parts[k]; if (tp && tierOf(tp).ofr) for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; for (const o of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.018, tw * 0.3), rb); b.position.set(x + Math.cos(a + o * 0.09) * TR, y + Math.sin(a + o * 0.09) * TR, z + o * tw * 0.22); b.rotation.z = a + o * 0.09; grp.add(b); } } // chunky all-terrain tread blocks
   return { out: [0, 0, sz * 0.9] };
 };
 PB.rim = (g, grp, car, m, k, p) => {
   const w = k.split('_')[1], [x, y, z] = wpos(g, w), sz = Math.sign(z), sty = p ? tierOf(p).sty || 0 : 0, fin = RIMSPEC[car.rimf] ? car.rimf : null;
-  const st2 = sty === 0 && (g.M.sport || g.sleek) ? 1 : sty, R = rimR(g), rw = tyreW(car, w) + 0.006, face = z + sz * rw / 2, rm = m.p(fin ? RIMSPEC[fin] : RIMSTY[st2][0]), rmD = m.p(fin ? RIMSPEC[fin + 'D'] : RIMSTY[st2][1]);
+  const st2 = sty === 0 && (g.M.sport || g.sleek) ? 1 : sty, R = rimR(g, w), rw = tyreW(car, w) + 0.006, face = z + sz * rw / 2, rm = m.p(fin ? RIMSPEC[fin] : RIMSTY[st2][0]), rmD = m.p(fin ? RIMSPEC[fin + 'D'] : RIMSTY[st2][1]);
   if (st2 === 0 && !fin) { // pressed steel wheel with a chrome hubcap
     gCyl(grp, rm, R, rw, 'z', x, y, z, 18);
     gCyl(grp, m.p(MS.chrome), R * 0.6, 0.02, 'z', x, y, face, 16); gCyl(grp, m.p(MS.chrome), 0.04, 0.03, 'z', x, y, face + sz * 0.012, 8);
@@ -2406,8 +2523,8 @@ PB.arm = (g, grp, car, m, k) => {
   else gBeam(grp, mt, [x, y - 0.03, z - sz * 0.18], [x + 0.52, y + 0.04, z - sz * 0.32], 0.028);
   return { out: [0, -0.7, 0] };
 };
-PB.shock = (g, grp, car, m, k, p) => { const w = k.split('_')[1], [x, y, z] = wpos(g, w), sz = Math.sign(z); gBeam(grp, m.p(p && p.tier ? MS.yellow : MS.black), [x - 0.07, y - 0.05, z - sz * 0.24], [x - 0.11, y + 0.36 - g.drop, z - sz * 0.31], 0.027, 8); return { out: [0, 0.4, sz * 0.5] }; };
-PB.spring = (g, grp, car, m, k, p) => { const w = k.split('_')[1], [x, y, z] = wpos(g, w), sz = Math.sign(z); gHelix(grp, m.p(p && p.tier ? MS.red : MS.dark), [x + 0.08, y - 0.04, z - sz * 0.31], 0.3 - g.drop, 0.06, 5.5, 0.009); return { out: [0, 0.5, sz * 0.4] }; };
+PB.shock = (g, grp, car, m, k, p) => { const w = k.split('_')[1], [x, y, z] = wpos(g, w), sz = Math.sign(z), zi = z - sz * (g.sp ? g.sp[w[0]] : 0); gBeam(grp, m.p(p && p.tier ? MS.yellow : MS.black), [x - 0.07, y - 0.05, zi - sz * 0.24], [x - 0.11, g.r + 0.36 - g.drop + (g.up || 0), zi - sz * 0.31], 0.027, 8); return { out: [0, 0.4, sz * 0.5] }; };
+PB.spring = (g, grp, car, m, k, p) => { const w = k.split('_')[1], [x, y, z] = wpos(g, w), sz = Math.sign(z), zi = z - sz * (g.sp ? g.sp[w[0]] : 0); gHelix(grp, m.p(p && p.tier ? MS.red : MS.dark), [x + 0.08, y - 0.04, zi - sz * 0.31], 0.3 - g.drop + (g.up || 0) - (y - g.r), 0.06, 5.5, 0.009); return { out: [0, 0.5, sz * 0.4] }; };
 PB.tierod = (g, grp, car, m, k) => { const sz = side(k); gBeam(grp, m.p(MS.dark), [g.xfA + 0.13, g.r + 0.02, sz * 0.28], [g.xfA + 0.11, g.r + 0.01, sz * (g.tw - 0.15)], 0.013); return { out: [0, -0.5, sz * 0.3] }; };
 PB.steer = (g, grp, car, m) => {
   const mt = m.p(MS.dark); gBeam(grp, mt, [g.xfA + 0.13, g.r + 0.02, -0.3], [g.xfA + 0.13, g.r + 0.02, 0.3], 0.032, 8);
@@ -3032,17 +3149,19 @@ function dentPose(pr, p) {
   DVc.copy(pr.ctr).multiply(pr.g.scale).applyQuaternion(pr.g.quaternion); pr.g.position.add(pr.ctr).sub(DVc);
   if (pr.out) pr.g.position.addScaledVector(DVc.copy(pr.out).normalize(), -0.035 * d);
 }
+const AT_HUB = new Set(['tire', 'rim', 'disc', 'cal', 'pads', 'drum', 'shoes', 'arm', 'shock', 'spring', 'lift']); // built at each wheel's own hub
 function buildCar(car, opt = {}) {
   const g = carGeom(car), M = g.M;
   const root = new THREE.Group(), eng = new THREE.Group();
   root.scale.z = -1; // model space has +z on the car's left; mirror so it lands on the left in the world
   const sprung = new THREE.Group(); root.add(sprung); // the body and the engine sit on the springs (worn ones let a corner sag)
+  sprung.position.y = g.up || 0; const chas = new THREE.Group(); chas.position.y = g.rise || 0; root.add(chas); // tall tyres and a lift kit raise them
   eng.position.set(g.ex, g.ey, g.ez); eng.rotation.y = g.eAng; sprung.add(eng);
   const parts = {};
   for (const s of carSlots(car)) {
     const b = buildSlot(g, car, s, car.parts[s.k], opt); if (!b) continue;
     const { grp, mats, info } = b;
-    (info.eng ? eng : T[s.t].cat === 'body' ? sprung : root).add(grp);
+    (info.eng ? eng : T[s.t].cat === 'body' ? sprung : AT_HUB.has(s.t) ? root : chas).add(grp);
     const out = new THREE.Vector3(...(info.out || [0, 0.5, 0]));
     if (info.eng) out.applyAxisAngle(new THREE.Vector3(0, 1, 0), -g.eAng);
     parts[s.k] = { g: grp, mats, out, home: grp.position.clone(), eng: !!info.eng, ctr: b.ctr, bb: b.bb };
@@ -3194,10 +3313,10 @@ function applySag(v, car) {
   const sp = v.sprung; if (!sp) return; const P = car.parts, g = v.g;
   const sag = w => { const a = P['spring_' + w], d = P['shock_' + w]; return (a && a.c < 0.3 ? (0.3 - a.c) / 0.3 * 0.05 : 0) + (d && d.c < 0.12 ? 0.012 : 0); };
   const fl = sag('FL'), fr = sag('FR'), rl = sag('RL'), rr = sag('RR'), avg = (fl + fr + rl + rr) / 4;
-  sp.rotation.set(0, 0, 0); sp.position.set(0, 0, 0); if (!avg) return;
+  const up = g.up || 0; sp.rotation.set(0, 0, 0); sp.position.set(0, up, 0); if (!avg) return;
   const xm = (g.xfA + g.xrA) / 2, wb = Math.max(0.5, g.xfA - g.xrA), tr = Math.max(0.5, 2 * g.tw);
   sp.rotation.set(((fl + rl) - (fr + rr)) / 2 / tr, 0, -((fl + fr) - (rl + rr)) / 2 / wb);
-  SGV.set(xm, 0, 0).applyEuler(sp.rotation); sp.position.set(xm - SGV.x, -SGV.y - avg, -SGV.z);
+  SGV.set(xm, 0, 0).applyEuler(sp.rotation); sp.position.set(xm - SGV.x, -SGV.y - avg + up, -SGV.z);
 }
 // leaks: oil and coolant drip onto the garage floor under the car
 function puddleMesh(col, seed) {
@@ -3608,7 +3727,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-10', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+const BUILD = '2026-12-10.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
 let saveOff = false, saveWarned = false, loadNote = '';
 let G = null;
 const LV = [0, 120, 300, 550, 900, 1400, 2000, 2800, 3800, 5000, 6500, 8200];
@@ -3751,7 +3870,7 @@ function swapEngine(car, e) { // only ever called with the engine bay empty
   car.parts = np; bump(car);
 }
 function installCrate(car, q) {
-  const e = q.e, why = engFits(e, car.m); if (why) { toast('That engine ' + why, 'bad'); return false; }
+  const e = q.e, why = engFits(e, car.m, car); if (why) { toast('That engine ' + why, 'bad'); return false; }
   const busy = carSlots(car).filter(s => (CRATE_T.includes(s.t) || s.t === 'turbo') && car.parts[s.k]);
   if (busy.length) { flashParts(busy.map(s => s.k)); toast('Empty the engine bay first — still in: ' + busy.slice(0, 4).map(s => s.lab).join(', ') + (busy.length > 4 ? ' +' + (busy.length - 4) + ' more' : ''), 'bad'); return false; }
   const i = car.box.indexOf(q); if (i >= 0) car.box.splice(i, 1);
@@ -3765,7 +3884,7 @@ function installCrate(car, q) {
 }
 function fitPart(car, k, p, from) {
   if (p.t === 'block' && k === 'block' && !car.parts.block && p.e !== carEng(car)) {
-    const why = engFits(p.e, car.m); if (why) { toast('That engine ' + why, 'bad'); return false; }
+    const why = engFits(p.e, car.m, car); if (why) { toast('That engine ' + why, 'bad'); return false; }
     swapEngine(car, p.e); toast('Engine bay set up for the ' + ENG[p.e].n + ' — now build it up', 'good');
   }
   const s = slotOf(car, k);
@@ -3823,7 +3942,7 @@ function buyKit(car, kid) {
 function buyEngineKit(car, e) { // every part of an engine, unassembled
   if (ENG[e].lv > level()) { toast('Needs level ' + ENG[e].lv, 'bad'); return false; }
   const cost = engKitCost(e); if (G.money < cost) { toast('Not enough cash', 'bad'); return false; }
-  const into = car && !engFits(e, car.m) ? car : null, mid = into ? into.m : MODELS.find(mm => !engFits(e, mm.id)).id;
+  const into = car && !engFits(e, car.m, car) ? car : null, mid = into ? into.m : MODELS.find(mm => !engFits(e, mm.id)).id;
   book(-cost, 'part', null, 'Engine kit · ' + ENG[e].n); const cs = crateSlots(mid, e);
   for (const s of cs) { const p = newPart(s.t, crateTier(e, s.t), 1, mid, e); p.k = true; p.kit = e; p.pp = Math.round(cost / cs.length); if (into) { p.for = s.k; into.box.push(p); } else G.inv.push(p); }
   toast('Engine kit · ' + ENG[e].n + (into ? ' — every part is in the hotbar. Pull the old engine, fit the block, then Fit all' : ' — it’s in the stock room'), 'good'); save(); return true;
@@ -3866,7 +3985,7 @@ const COMPLAINTS = [
   { txt: 'The front tyres are worn out — please fit new ones.', make: c => { for (const w of ['FL', 'FR']) c.parts['tire_' + w].c = rnd(0.02, 0.1); return ['tire_FL', 'tire_FR']; } },
   { txt: 'Blue smoke and it has lost power. Compression is down.', lv: 4, make: c => { const i = ri(1, MB[c.m].cyl); c.parts['piston' + i].c = rnd(0.05, 0.2); return ['piston' + i]; } }
 ];
-const TUNES = [['muff', 1, 'a sport muffler', 2], ['cam', 1, 'a sport camshaft', 2], ['carb', 1, 'a twin-choke carburettor', 2], ['afh', 1, 'an open sport air filter', 2], ['dist', 1, 'electronic ignition', 2], ['man', 1, 'tubular headers', 3], ['clutch', 1, 'a sport clutch', 3], ['rim', 1, 'alloy wheels', 2], ['tire', 2, 'sport tyres', 3], ['shock', 1, 'gas sport dampers', 2]];
+const TUNES = [['muff', 1, 'a sport muffler', 2], ['cam', 1, 'a sport camshaft', 2], ['carb', 1, 'a twin-choke carburettor', 2], ['afh', 1, 'an open sport air filter', 2], ['dist', 1, 'electronic ignition', 2], ['man', 1, 'tubular headers', 3], ['clutch', 1, 'a sport clutch', 3], ['rim', 1, 'alloy wheels', 2], ['tire', 2, 'sport tyres', 3], ['shock', 1, 'gas sport dampers', 2], ['lip', 0, 'a front lip', 2], ['skirt', 0, 'side skirts', 2], ['diff', 1, 'a sport diffuser', 4]];
 function scatter(car, n) { // take a car apart from the outside in
   const box = []; let guard = 0;
   while (box.length < n && guard++ < 400) {
@@ -4231,13 +4350,14 @@ function bayEmpty(car) { return !carSlots(car).some(s => (CRATE_T.includes(s.t) 
 // handed parts (doors, lamps, calipers…) only go back where they belong
 function canGo(car, q, k) {
   const s = slotOf(car, k); if (!s || s.t !== q.t || !fits(q, car)) return false;
+  if (q.t === 'tire' && !tireFitsAt(car, s.w, q)) return false;
   if (T[q.t].any) return true;
   const own = q.from || q.for; return !own || own === k || !slotOf(car, own) || carSlots(car).filter(x => x.t === q.t).length < 2;
 }
 function hbTarget(car, q) {
   if (q.t === 'crate') return fits(q, car) ? 'block' : null;
-  if (q.t === 'block' && q.e !== carEng(car)) return engFits(q.e, car.m) ? 'block' : null;
-  const sl = carSlots(car).filter(s => s.t === q.t); if (!sl.length || !fits(q, car)) return null;
+  if (q.t === 'block' && q.e !== carEng(car)) return engFits(q.e, car.m, car) ? 'block' : null;
+  const sl = carSlots(car).filter(s => s.t === q.t && (q.t !== 'tire' || tireFitsAt(car, s.w, q))); if (!sl.length || !fits(q, car)) return null;
   const own = [q.from, q.for].find(k => k && sl.some(s => s.k === k));
   if (!T[q.t].any) return own || (sl.find(s => !car.parts[s.k] && !canFit(car, s.k)) || sl.find(s => !car.parts[s.k]) || sl[0]).k;
   if (own && !car.parts[own]) return own;
@@ -4286,7 +4406,7 @@ function whyBlocked(car, k) {
   return false;
 }
 function installQ(car, q, k = hbTarget(car, q)) { // fit a hotbar part, swapping out whatever is there
-  if (!k) { toast(q.e && (q.t === 'crate' || q.t === 'block') && engFits(q.e, car.m) ? 'That engine ' + engFits(q.e, car.m) : 'That part doesn’t fit the ' + MB[car.m].n + (q.e ? ' (it’s for the ' + ENG[q.e].n + ')' : ''), 'bad'); return false; }
+  if (!k) { toast(q.e && (q.t === 'crate' || q.t === 'block') && engFits(q.e, car.m, car) ? 'That engine ' + engFits(q.e, car.m, car) : q.t === 'tire' && tireWhy(car, q) ? 'Those tyres ' + tireWhy(car, q) : 'That part doesn’t fit the ' + MB[car.m].n + (q.e ? ' (it’s for the ' + ENG[q.e].n + ')' : ''), 'bad'); return false; }
   if (q.t === 'crate') { if (SC.edit && SC.layer !== 'engine') setLayer('engine'); if (!installCrate(car, q)) return false; toast('The ' + ENG[q.e].n + ' is in, oil included — fit the rest (Fit all) and top up the coolant in Service', 'good'); renderSide(); renderCard(); return true; }
   const s = slotOf(car, k); if (SC.edit && s.cat !== SC.layer) setLayer(s.cat);
   if (car.parts[k]) {
@@ -4460,7 +4580,7 @@ function renderCard() {
       if (b.length) { const path = pathTo(car, k); if (path) h += `<div class="bigacts"><button class="btn big" data-act="clearpath" data-k="${k}">Remove ${path.length === 1 ? 'it' : 'all ' + path.length}</button></div>`; }
     } else if (best) h += `<div class="bigacts"><button class="btn pri big" data-act="fit" data-k="${k}" data-u="${best.u}">Fit ${best.from === k ? 'the original' : esc(tierOf(best).n.toLowerCase())} · ${pct(best.c)}</button></div>`;
     const own = cand.filter(q => q !== best || why), inv = G.inv.filter(q => canGo(car, q, k));
-    const row = (q, src) => `<div class="buy">${PV.fail ? '' : pvBtn(partSpec(q, car, k))}<div>${esc(tierOf(q).n)}${q.t === 'tire' ? ' · ' + (q.mm || tireMM(car, k)) + ' mm' : ''}<small>${src} · ${pct(q.c)}</small></div><button class="btn" data-act="fit" data-k="${k}" data-u="${q.u}" ${why ? 'disabled' : ''}>Fit</button></div>`;
+    const row = (q, src) => `<div class="buy">${PV.fail ? '' : pvBtn(partSpec(q, car, k))}<div>${esc(tierOf(q).n)}${q.t === 'tire' ? ' · ' + (q.mm || tireMM(car, k)) + ' mm' + tallTxt(q.hi) : q.t === 'rim' ? rimTxt(q.in) : ''}<small>${src} · ${pct(q.c)}</small></div><button class="btn" data-act="fit" data-k="${k}" data-u="${q.u}" ${why ? 'disabled' : ''}>Fit</button></div>`;
     if (own.length || inv.length) h += `<h4>Fit a part you have</h4><div class="buys">${own.map(q => row(q, q.from === k ? 'original · hotbar' : q.from && T[q.t].any ? 'hotbar · from ' + (slotOf(car, q.from) || { lab: 'another car' }).lab.toLowerCase() : 'hotbar')).join('')}${inv.map(q => row(q, 'stock')).join('')}</div>`;
   }
   if (p && p.k) { const e = effectText(car, A, k); if (e) h += `<p class="eff">${e}</p>`; }
@@ -4468,12 +4588,16 @@ function renderCard() {
   if (!t.fixed) {
     if (UI.buyOpen === undefined) UI.buyOpen = !isPhone();
     const e = carEng(car), idx = t.tiers.map((x, i) => i).sort((a, b2) => CLSR[t.tiers[a].cls] - CLSR[t.tiers[b2].cls] || t.tiers[a].p - t.tiers[b2].p);
-    const tg = buyTargets(car, k), n = tg.length, mm = s.t === 'tire' ? buySize(car, k) : 0;
+    const tg = buyTargets(car, k), n = tg.length, mm = s.t === 'tire' ? buySize(car, k) : 0, hi = s.t === 'tire' ? buyHi(car, k) : 0, inch = s.t === 'rim' ? buyIn(car, k) : 0;
     h += `<details class="more" id="buyd" ${UI.buyOpen ? 'open' : ''}><summary>${p ? 'Buy a replacement' : 'Buy new'}${t.tiers.length > 1 ? ' · tune it' : ''}</summary>`;
     if (s.w && t.any) { const opts = buyOpts(car, k); if (opts.length > 1) h += `<div class="seg" role="group" aria-label="Buy for">${opts.map(([v, lab]) => `<button class="chip${(UI.buyFor || 'one') === v ? ' on' : ''}" data-act="buyfor" data-v="${v}" aria-pressed="${(UI.buyFor || 'one') === v}">${lab}</button>`).join('')}</div>`; }
-    if (s.t === 'tire') h += `<div class="seg" role="group" aria-label="Tyre width"><span class="small">Width</span>${tireSizes(car.m).map(v => `<button class="chip${v === mm ? ' on' : ''}" data-act="tsize" data-v="${v}" aria-pressed="${v === mm}">${v}${v === tireStock(car.m, s.w) ? '<small> stock</small>' : ''}</button>`).join('')}</div><p class="small dim">Wider grips harder but adds drag and weight. The car corners only as well as its weaker axle: weaker rear tyres make it oversteer, weaker fronts make it understeer.</p>`;
+    if (s.t === 'tire') { const top = tireSizes(car.m).slice(-1)[0]; h += `<div class="seg" role="group" aria-label="Tyre width"><span class="small">Width</span>${tireSizesAt(car, s.w).map(v => `<button class="chip${v === mm ? ' on' : ''}" data-act="tsize" data-v="${v}" aria-pressed="${v === mm}">${v}${v === tireStock(car.m, s.w) ? '<small> stock</small>' : v > top ? '<small> wide</small>' : ''}</button>`).join('')}</div>`
+      + `<div class="seg" role="group" aria-label="Tyre height"><span class="small">Height</span>${TALLMM.map((v, i) => `<button class="chip${i === hi ? ' on' : ''}" data-act="thi" data-v="${i}" aria-pressed="${i === hi}">${v ? '+' + v + ' mm' : 'stock'}${tallNeed(i) > liftOf(car) ? '<small> lift ' + tallNeed(i) + '</small>' : ''}</button>`).join('')}</div>`
+      + (!partTier(car, 'flare_' + s.w[0]) ? '<p class="small dim">Wider still: fit wide arches over these wheels (Kits tab: compatibility kits).</p>' : '') + (tallNeed(hi) > liftOf(car) ? `<p class="small warnc">Tyres this tall need a ${tallNeed(hi)} mm lift kit before they fit.</p>` : ''); }
+    if (s.t === 'rim') h += `<div class="seg" role="group" aria-label="Wheel size"><span class="small">Size</span>${RIMIN.map(v => `<button class="chip${v === inch ? ' on' : ''}" data-act="rin" data-v="${v}" aria-pressed="${v === inch}">${v ? '+' + v + ' in' : 'stock'}</button>`).join('')}</div><p class="small dim">Bigger wheels take lower-profile tyres: sharper in corners, a little heavier.</p>`;
+    if (s.t === 'tire') h += `<p class="small dim">Wider grips harder but adds drag and weight. The car corners only as well as its weaker axle: weaker rear tyres make it oversteer, weaker fronts make it understeer.</p>`;
     h += '<div class="buys">' + idx.map(i => {
-      const tt = t.tiers[i], lock = tt.lv && level() < tt.lv, pr = Math.round(priceOf(s.t, i, e) * (mm ? tirePF(mm) : 1)) * n;
+      const tt = t.tiers[i], lock = tt.lv && level() < tt.lv, pr = Math.round(priceOf(s.t, i, e) * sizePF(s.t, mm, hi, inch)) * n;
       return `<div class="buy">${PV.fail ? '' : pvBtn(tierSpec(s.t, i, car, k), '', 'Look at the ' + tt.n + ' in 3D')}<div>${badge(tt.cls)} ${esc(tt.n)}${p && p.tier === i ? ' <small class="dim">(fitted)</small>' : ''}<small>${esc(tierInfo(s.t, i)) || '&nbsp;'}</small>${lock ? `<span class="lock">level ${tt.lv}</span>` : ''}</div><button class="btn${p && p.tier === i ? ' pri' : ''}" data-act="buy" data-k="${k}" data-tier="${i}" ${lock || G.money < pr ? 'disabled' : ''}>${n > 1 ? n + ' × · ' : ''}${money(pr)}</button></div>`;
     }).join('') + `</div><p class="dim small">New parts go to this car’s hotbar — click one there to fit it.</p></details>`;
   }
@@ -4483,15 +4607,15 @@ function renderCard() {
 function engineSection(car) {
   const e = carEng(car), E = ENG[e], M = MB[car.m];
   let h = `<h4>Engine</h4><p class="small"><b>${esc(E.n)}</b> · ${E.hp} hp new · ${E.cyl} cylinders · ${E.kg} kg${e !== M.eng ? ' · <span class="cls c-race">swapped</span>' : ''}</p>`;
-  h += `<details class="more" id="swapd" ${UI.swapOpen ? 'open' : ''}><summary>Engine swap</summary><p class="dim small">The ${esc(M.n)} takes ${MOUNTN[M.mount]} engines up to ${SZN[M.bay]} size. Pull the old engine, then drop in a complete <b>crate engine</b>, or fit a <b>bare block</b> and build it up part by part.</p>`;
+  h += `<details class="more" id="swapd" ${UI.swapOpen ? 'open' : ''}><summary>Engine swap</summary><p class="dim small">The ${esc(M.n)} takes ${MOUNTN[M.mount]} engines up to ${SZN[M.bay]} size${swapBay(car) ? `, and with its swap kit up to ${SZN[Math.min(5, M.bay + swapBay(car))]}` : M.bay < 5 ? ' (an engine swap kit from the Kits tab takes bigger ones)' : ''}. Pull the old engine, then drop in a complete <b>crate engine</b>, or fit a <b>bare block</b> and build it up part by part.</p>`;
   const pl = bayEmpty(car) ? null : pullList(car);
   const waiting = car.box.find(q => (q.t === 'crate' || (q.t === 'block' && q.e !== e)) && hbTarget(car, q));
   if (pl) h += `<div class="bigacts"><button class="btn ${waiting ? 'pri ' : ''}big" data-act="pulleng">Pull the engine · ${pl.length} parts</button></div>${waiting ? `<p class="small">Your ${waiting.t === 'crate' ? 'crate engine' : 'new block'} (${esc(ENG[waiting.e].n)}) is waiting in the hotbar.</p>` : ''}`;
   else if (bayEmpty(car)) h += waiting ? `<div class="bigacts"><button class="btn pri big" data-act="hbfit" data-u="${waiting.u}">Fit the ${waiting.t === 'crate' ? 'crate engine' : 'new block'} · ${esc(ENG[waiting.e].n)}</button></div>` : '<p class="small"><b>The engine bay is empty.</b> Buy an engine below — it lands in the hotbar.</p>';
   h += '<div class="buys">';
   for (const E2 of Object.values(ENG).sort((a, b) => a.hp - b.hp)) {
-    const why = engFits(E2.id, car.m), lock = E2.lv > level(), cc = crateCost(E2.id);
-    h += `<div class="buy eng${why ? ' no' : ''}"><div>${esc(E2.n)}${E2.id === e ? ' <small class="dim">(fitted)</small>' : ''}<small>${E2.hp} hp · ${E2.kg} kg${why ? ' · ' + why : ''}</small>${lock && !why ? `<span class="lock">level ${E2.lv}</span>` : ''}</div>${why ? '' : `<span class="bb"><button class="btn" data-act="buyeng" data-e="${E2.id}" data-crate="0" ${lock || G.money < E2.p ? 'disabled' : ''} title="Bare block — build it up yourself">Block ${money(E2.p)}</button><button class="btn" data-act="buyeng" data-e="${E2.id}" data-crate="1" ${lock || G.money < cc ? 'disabled' : ''} title="Pre-built crate engine, ready to drop in">Crate ${money(cc)}</button><button class="btn" data-act="engkit" data-e="${E2.id}" ${lock || G.money < engKitCost(E2.id) ? 'disabled' : ''} title="Every part in a box — you build it">Kit ${money(engKitCost(E2.id))}</button></span>`}</div>`;
+    const why0 = engFits(E2.id, car.m, car), soft = /swap kit/.test(why0), why = soft ? '' : why0, lock = E2.lv > level(), cc = crateCost(E2.id);
+    h += `<div class="buy eng${why ? ' no' : ''}"><div>${esc(E2.n)}${E2.id === e ? ' <small class="dim">(fitted)</small>' : ''}<small>${E2.hp} hp · ${E2.kg} kg${why ? ' · ' + why : soft ? ' · needs ' + (E2.sz - M.bay > 1 ? 'a big-block' : 'an engine') + ' swap kit' : ''}</small>${lock && !why ? `<span class="lock">level ${E2.lv}</span>` : ''}</div>${why ? '' : `<span class="bb"><button class="btn" data-act="buyeng" data-e="${E2.id}" data-crate="0" ${lock || G.money < E2.p ? 'disabled' : ''} title="Bare block — build it up yourself">Block ${money(E2.p)}</button><button class="btn" data-act="buyeng" data-e="${E2.id}" data-crate="1" ${lock || G.money < cc ? 'disabled' : ''} title="Pre-built crate engine, ready to drop in">Crate ${money(cc)}</button><button class="btn" data-act="engkit" data-e="${E2.id}" ${lock || G.money < engKitCost(E2.id) ? 'disabled' : ''} title="Every part in a box — you build it">Kit ${money(engKitCost(E2.id))}</button></span>`}</div>`;
   }
   return h + '</div></details>';
 }
@@ -4627,15 +4751,19 @@ function buyTargets(car, k) {
   const sl = carSlots(car).filter(x => x.t === s.t), pick2 = v === 'front' ? sl.filter(x => x.w[0] === 'F') : v === 'rear' ? sl.filter(x => x.w[0] === 'R') : sl;
   return pick2.length ? pick2.map(x => x.k) : [k];
 }
-const buySize = (car, k) => UI.tmm && tireSizes(car.m).includes(UI.tmm) ? UI.tmm : tireMM(car, k);
+const buySize = (car, k) => UI.tmm && tireSizesAt(car, slotOf(car, k).w).includes(UI.tmm) ? UI.tmm : tireMM(car, k);
+const buyHi = (car, k) => UI.thi !== undefined && UI.thiK === k ? UI.thi : (car.parts[k] && car.parts[k].hi) || 0;
+const buyIn = (car, k) => UI.rin !== undefined && UI.rinK === k ? UI.rin : (car.parts[k] && car.parts[k].in) || 0;
 ACT.buyfor = d => { UI.buyFor = d.v; renderCard(); };
 ACT.tsize = d => { UI.tmm = +d.v; renderCard(); };
+ACT.thi = d => { UI.thi = +d.v; UI.thiK = SC.sel; renderCard(); };
+ACT.rin = d => { UI.rin = +d.v; UI.rinK = SC.sel; renderCard(); };
 ACT.buy = d => { // new parts go to the car's hotbar; you fit them from there
   const car = liftCar(), s = slotOf(car, d.k), tg = buyTargets(car, d.k), mm = s.t === 'tire' ? buySize(car, d.k) : 0, e = carEng(car), base = priceOf(s.t, +d.tier, e);
-  const each = Math.round(base * (mm ? tirePF(mm) : 1));
+  const hi = s.t === 'tire' ? buyHi(car, d.k) : 0, inch = s.t === 'rim' ? buyIn(car, d.k) : 0, each = Math.round(base * sizePF(s.t, mm, hi, inch));
   if (G.money < each * tg.length) { toast('Not enough cash', 'bad'); return; }
   let last = null;
-  for (const k of tg) { const p = buyPart(s.t, +d.tier, car.m, e); if (!p) break; if (mm) { book(-(each - base), 'part', null, 'Tyre size ' + mm); p.mm = mm; p.pp = each; } p.for = k; car.box.push(p); last = p; }
+  for (const k of tg) { const p = buyPart(s.t, +d.tier, car.m, e); if (!p) break; if (each !== base) { book(-(each - base), 'part', null, s.t === 'tire' ? 'Tyre size ' + mm + tallTxt(hi) : 'Wheel size' + rimTxt(inch)); p.pp = each; } if (mm) p.mm = mm; if (hi) p.hi = hi; if (inch) p.in = inch; p.for = k; car.box.push(p); last = p; }
   if (!last) return; UI.hbNew = last.u;
   toast('Bought ' + (tg.length > 1 ? tg.length + ' × ' : '') + partName(last) + ' · ' + money(each * tg.length) + ' — in the hotbar' + (tg.some(k => car.parts[k]) ? '. Take the old ' + (tg.length > 1 ? 'ones' : 'one') + ' off, then Fit all' : tg.length > 1 ? '. Fit all puts them on' : ''), 'good'); refresh();
 };
@@ -4859,13 +4987,13 @@ function openWin(w, keep) {
             const kit = kitFor(fitCar, K), lk = kit.lv > level(), names = {};
             for (const x of kit.items) { const nm = T[x.t].tiers[x.tier].n; names[nm] = (names[nm] || 0) + 1; }
             const kpv = []; for (const x of kit.items) if (kpv.length < 6 && !kpv.some(y => y.t === x.t && y.tier === x.tier)) kpv.push(x);
-            b += `<div class="card2 kitc"><h3 style="font-size:19px">${esc(K.n)}</h3><p class="small dim">${esc(K.d)}</p>${PV.fail || !kpv.length ? '' : `<div class="pvrow">${kpv.map(x => pvBtn(tierSpec(x.t, x.tier, fitCar, x.k), 'pvsm', 'Look at the ' + T[x.t].tiers[x.tier].n + ' in 3D')).join('')}</div>`}${kit.items.length ? `<ul>${Object.entries(names).map(([nm, c]) => `<li>${c > 1 ? c + ' × ' : ''}${esc(nm)}</li>`).join('')}</ul>` : '<p class="small">Already fitted.</p>'}${lk ? `<span class="lock">Unlocks at level ${kit.lv}</span>` : ''}${kit.items.length ? `<div class="buy"><div><span class="save">save ${money(kit.full - kit.price)}</span><small>${kit.items.length} parts · to the hotbar</small></div><button class="btn" data-act="kit" data-id="${K.id}" ${lk || G.money < kit.price ? 'disabled' : ''}>${money(kit.price)}</button></div>` : ''}</div>`;
+            b += `<div class="card2 kitc"><h3 style="font-size:19px">${esc(K.n)}</h3><p class="small dim">${esc(K.d)}</p>${PV.fail || !kpv.length ? '' : `<div class="pvrow">${kpv.map(x => pvBtn(tierSpec(x.t, x.tier, fitCar, x.k), 'pvsm', 'Look at the ' + T[x.t].tiers[x.tier].n + ' in 3D')).join('')}</div>`}${kit.items.length ? `<ul>${Object.entries(names).map(([nm, c]) => `<li>${c > 1 ? c + ' × ' : ''}${esc(nm)}</li>`).join('')}</ul>` : '<p class="small">Already fitted.</p>'}${lk ? `<span class="lock">Unlocks at level ${kit.lv}</span>` : ''}${kit.items.length ? `<div class="buy"><div><span class="save">save ${money(kit.full - kit.price)}</span><small>${kit.items.length} part${kit.items.length > 1 ? 's' : ''} · to the hotbar</small></div><button class="btn" data-act="kit" data-id="${K.id}" ${lk || G.money < kit.price ? 'disabled' : ''}>${money(kit.price)}</button></div>` : ''}</div>`;
           }
         }
       }
     } else if (cat === 'swap') {
       for (const E2 of Object.values(ENG).sort((a, c2) => a.hp - c2.hp)) {
-        const why = fitCar ? engFits(E2.id, fitCar.m) : '', lk = E2.lv > level(), cc = crateCost(E2.id);
+        const why = fitCar ? engFits(E2.id, fitCar.m, fitCar) : '', lk = E2.lv > level(), cc = crateCost(E2.id);
         b += `<div class="card2">${PV.fail ? '' : pvBtn({ kind: 'eng', e: E2.id, m: pvEngModel(E2.id, fitCar) }, 'pveng', 'Look at the ' + E2.n + ' in 3D')}<h3 style="font-size:19px">${esc(E2.n)}</h3><p class="small dim">${E2.hp} hp · ${E2.cyl} cylinders · ${E2.kg} kg · ${SZN[E2.sz]} · mounts ${E2.mt.split('').map(x => MOUNTN[x]).join(', ')}</p><p class="small">${E2.turbo !== undefined ? '<span class="cls c-race">factory turbo</span>' : E2.tc ? '<span class="cls c-street">turbo-ready</span>' : '<span class="cls c-stock">no turbo</span>'}</p>${fitCar ? `<p class="small">${why ? '✕ Not for the ' + esc(MB[fitCar.m].n) + ': ' + why : '✓ Fits the ' + esc(MB[fitCar.m].n)}${E2.id === e ? ' · fitted now' : ''}</p>` : ''}${lk ? `<span class="lock">Unlocks at level ${E2.lv}</span>` : ''}<div class="buy"><div>Bare block<small>build it up part by part</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="0" ${lk || G.money < E2.p ? 'disabled' : ''}>${money(E2.p)}</button></div><div class="buy"><div>Engine kit<small>every part in a box — you build it</small></div><button class="btn" data-act="shopkit" data-e="${E2.id}" ${lk || G.money < engKitCost(E2.id) ? 'disabled' : ''}>${money(engKitCost(E2.id))}</button></div><div class="buy"><div>Pre-built crate engine<small>complete, ready to drop in</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="1" ${lk || G.money < cc ? 'disabled' : ''}>${money(cc)}</button></div></div>`;
       }
     } else for (const t of Object.values(T)) {
@@ -4879,7 +5007,7 @@ function openWin(w, keep) {
   } else if (w === 'stock' || w === 'box') {
     const list = w === 'stock' ? G.inv : car ? car.box : [];
     b += w === 'box' ? `<p class="dim">Everything in the ${lift}’s hotbar: parts taken off it and parts bought for it. Repair worn ones on the bench, then fit them from the hotbar in edit mode.</p>` : `<p class="dim">Your shelf. Parts fit any car of the model shown in brackets; universal parts fit everything.</p>`;
-    b += list.length ? `<table class="tbl stack"><tbody>${list.map(q => `<tr>${PV.fail ? '' : `<td style="width:52px">${pvBtn(qSpec(q, car), 'pvsm', 'Look at it in 3D')}</td>`}<td>${esc(partName(q))}${q.from && car ? `<br><span class="small dim">from ${esc(slotLab(car, q.from))}</span>` : ''}</td><td style="width:120px">${bar(condOf(q))}</td><td class="n">${pct(condOf(q))}</td><td class="n">${T[q.t].rep && (q.c < 0.9 || (q.dents && q.dents.length)) ? `<button class="chip" data-act="repair" data-u="${q.u}" data-w="${w}" ${G.money < repairCost(q) ? 'disabled' : ''}>Repair · ${money(repairCost(q))}</button>` : ''} ${q.t === 'bat' && q.chg < 0.98 ? `<button class="chip" data-act="chargeq" data-u="${q.u}" data-w="${w}">Charge</button>` : ''} ${w === 'box' && car ? `<button class="chip" data-act="tostock" data-u="${q.u}">To stock</button>` : ''}${w === 'stock' && car && (hbTarget(car, q) || ((q.t === 'block' || q.t === 'crate') && !engFits(q.e, car.m))) ? `<button class="chip" data-act="tohot" data-u="${q.u}">To hotbar</button>` : ''} <button class="chip" data-act="sellq" data-u="${q.u}" data-w="${w}">Sell · ${money(sellVal(q))}</button></td></tr>`).join('')}</tbody></table>` : '<p class="dim">Empty.</p>';
+    b += list.length ? `<table class="tbl stack"><tbody>${list.map(q => `<tr>${PV.fail ? '' : `<td style="width:52px">${pvBtn(qSpec(q, car), 'pvsm', 'Look at it in 3D')}</td>`}<td>${esc(partName(q))}${q.from && car ? `<br><span class="small dim">from ${esc(slotLab(car, q.from))}</span>` : ''}</td><td style="width:120px">${bar(condOf(q))}</td><td class="n">${pct(condOf(q))}</td><td class="n">${T[q.t].rep && (q.c < 0.9 || (q.dents && q.dents.length)) ? `<button class="chip" data-act="repair" data-u="${q.u}" data-w="${w}" ${G.money < repairCost(q) ? 'disabled' : ''}>Repair · ${money(repairCost(q))}</button>` : ''} ${q.t === 'bat' && q.chg < 0.98 ? `<button class="chip" data-act="chargeq" data-u="${q.u}" data-w="${w}">Charge</button>` : ''} ${w === 'box' && car ? `<button class="chip" data-act="tostock" data-u="${q.u}">To stock</button>` : ''}${w === 'stock' && car && (hbTarget(car, q) || ((q.t === 'block' || q.t === 'crate') && !engFits(q.e, car.m, car))) ? `<button class="chip" data-act="tohot" data-u="${q.u}">To hotbar</button>` : ''} <button class="chip" data-act="sellq" data-u="${q.u}" data-w="${w}">Sell · ${money(sellVal(q))}</button></td></tr>`).join('')}</tbody></table>` : '<p class="dim">Empty.</p>';
     if (list.some(q => q.c < 0.25)) b += `<p><button class="btn" data-act="scrap" data-w="${w}">Scrap everything under 25%</button></p>`;
   } else if (w === 'paint') {
     if (!car) b += '<p>Put a car on the lift first.</p>';
@@ -4958,6 +5086,7 @@ function openWin(w, keep) {
     <h3>3D previews</h3><p>Every part and car in the shops, the hotbar, the stock room and on a part’s card has a picture. Click it to turn it round in 3D: drag or the arrow keys turn it, scroll or <b>+ −</b> zoom, <b>Space</b> stops it spinning, <b>Esc</b> closes. On a hotbar part it’s in the <b>⋯</b> menu.</p>
     <h3>Inspect</h3><p>Press <b>I</b> (or the Inspect button) to look at parts without taking them off: point at a part to see what it is, click it to see what it does, what it bolts onto and what bolts onto it. Everything else fades so you can see where it sits.</p>
     <h3>Turbos and kits</h3><p>Turbo-ready engines take a turbo and an intercooler; the others are built without one. Engines with a factory turbo still run with it removed — just slower. The <b>Kits</b> tab in the parts shop sells matched sets for the car on the lift (turbo kits, Stage 1–3 engine kits, suspension, brakes, wheels, body) for less than the parts one by one; they land in the hotbar, ready for <b>Fit all</b>. In <b>Engines</b> you can buy any engine pre-built (a crate engine), as a kit of every part to build yourself, or as a bare block.</p>
+    <h3>Body kits and compatibility kits</h3><p><b>Body kits</b> add a front lip, side skirts, a rear diffuser and a spoiler: street kits are mostly looks, race kits press the car onto the road in fast corners for a little more drag. <b>Compatibility kits</b> let parts in that the car was never built for. <b>Wide arches</b> take tyres wider than the factory sizes. A <b>lift kit</b> takes taller off-road tyres, and an all-terrain tyre with a lift is much better on grass and gravel. An <b>engine swap kit</b> takes an engine one size bigger than the bay, and a big-block kit two sizes; the engine still has to sit the same way round. A swap kit goes in with the engine out, and a lift kit with the springs off. Bigger wheels (+1 to +3 in) are a size option when you buy rims.</p>
     <h3>Engine swaps</h3><p>Every engine bay takes engines of a certain size and layout (front, crossways, rear or mid). On the engine block’s card, <b>Remove all … in the way</b> strips the engine; then take the block out and fit a new <b>bare block</b> (build it up part by part — <b>Buy missing</b> in the hotbar helps) or drop in a complete <b>crate engine</b>.</p>
     <h3>Taking a car apart</h3><p>Every part is a real piece of the 3D car. Parts only come off in the right order: to get to the pistons you take off the air filter, carburettor, plug leads, valve cover, timing chain, cylinder head, head gasket and the oil pan first; to reach the brake pads, the tyre, wheel and caliper. The part card shows what is in the way, and one button takes all of it off in the right order. <b>Refit all removed parts</b> in the parts list puts the originals back. A part’s condition shows once you can reach it.</p>
     <h3>Every part matters</h3><p>The engine, brakes and grip are simulated from every fitted part: a dead plug misfires its cylinder, a gummed carb starves the engine, a slipping clutch caps the torque, a sticking caliper pulls the car sideways, a broken fan belt overheats it and flattens the battery. Fluids drain when you remove the oil pan, radiator or gearbox — refill them in Service.</p>
@@ -5043,7 +5172,7 @@ ACT.expand = () => { const cost = 2500 * (G.cap - 3); if (G.money < cost) return
 ACT.shopcat = d => { UI.shopCat = d.c; openWin('shop', true); };
 ACT.shopeng = d => {
   const car = liftCar(), crate = d.crate === '1', p = buyPart(crate ? 'crate' : 'block', 0, car ? car.m : null, d.e); if (!p) return;
-  if (car && !engFits(d.e, car.m)) { car.box.push(p); UI.hbNew = p.u; toast('Bought — it’s in the ' + MB[car.m].n + '’s hotbar', 'good'); }
+  if (car && !engFits(d.e, car.m, car)) { car.box.push(p); UI.hbNew = p.u; toast('Bought — it’s in the ' + MB[car.m].n + '’s hotbar', 'good'); }
   else { G.inv.push(p); toast('Bought — it’s in the stock room'); }
   refresh();
 };
@@ -5152,7 +5281,7 @@ function tierSpec(t, tier, car, k) {
 }
 const qSpec = (q, car) => q.t === 'crate' ? { kind: 'eng', e: q.e, m: pvEngModel(q.e, car) } : partSpec(q, car);
 function pvEngModel(e, car) { // a car the engine fits, to show it at its real size
-  if (car && !engFits(e, car.m)) return car.m;
+  if (car && !engFits(e, car.m, car)) return car.m;
   const own = MODELS.find(m => m.eng === e); if (own) return own.id;
   const f = MODELS.find(m => !engFits(e, m.id)); return f ? f.id : PV_DEFM;
 }
@@ -5338,6 +5467,8 @@ const touchUI = () => matchMedia('(pointer:coarse)').matches || innerWidth <= 60
 function driveBlock(car) {
   const A = analyze(car), P = car.parts;
   if (WHEELS.some(w => !P['tire_' + w] || !P['rim_' + w])) return 'all four wheels and tyres must be on';
+  const rub = WHEELS.find(w => !tireFitsAt(car, w, P['tire_' + w]));
+  if (rub) return tallNeed(P['tire_' + rub].hi || 0) > liftOf(car) ? 'the tall tyres rub on the body — fit a lift kit' : 'the wide tyres stick out past the arches — fit wide arches';
   if (!A.canDrive) return 'the drivetrain or suspension is incomplete';
   if (!P.oilpan || car.fl.oil.l < 0.3) return 'fill the engine oil first (Service)';
   if (A.fatal.length) return 'the engine is missing parts or broken';
@@ -5345,7 +5476,8 @@ function driveBlock(car) {
   return '';
 }
 function upgradeAI(c) {
-  const P = c.parts, up = (k, t) => { if (P[k] && P[k].tier < t) P[k].tier = t; }, ups = [() => { for (const w of WHEELS) up('tire_' + w, 2); }, () => up('carb', 1), () => up('cam', 1), () => up('muff', 1), () => up('clutch', 1), () => up('man', 1), () => up('dist', 1)];
+  const P = c.parts, up = (k, t) => { if (P[k] && P[k].tier < t) P[k].tier = t; }, ups = [() => { for (const w of WHEELS) up('tire_' + w, 2); }, () => up('carb', 1), () => up('cam', 1), () => up('muff', 1), () => up('clutch', 1), () => up('man', 1), () => up('dist', 1),
+    () => { const tr = chance(0.6) ? 0 : 1, e = carEng(c); for (const [k, t] of [['lip', 'lip'], ['skirts', 'skirt'], ['diff', 'diff']]) if (!P[k] && carSlots(c).some(s => s.k === k)) P[k] = newPart(t, tr, rnd(0.7, 1), c.m, e); }]; // now and then a body kit
   for (let i = 0; i < ri(2, 4); i++) pick(ups)();
 }
 let DV = null;
@@ -5456,7 +5588,7 @@ function driveFrame(dt) {
   for (let i = 0; i < 4; i++) s.step(dt / 4, { thr: D.inT, brk: D.inB });
   while (s.ev.length) { const e = s.ev.shift(); note({ id: e.id, sev: e.sev, txt: e.txt }); if (e.sev >= 3) { dmsg(e.txt, 4); toast(e.txt, 'bad'); } if (/chain|seize|cut/.test(e.id)) { D.A = analyze(D.car); } }
   D.z = clamp(D.z - D.steer * Math.min(s.v, 18) * dt * 0.22, -4, 4);
-  D.wang += (s.v / D.g.r + (s.spin ? 20 : 0)) * dt;
+  D.wang += (s.v / (D.g.R || D.g.r) + (s.spin ? 20 : 0)) * dt;
   placeCar(D.view, D.piv, s, D.z, D.steer, D.wang);
   // opponent
   if (D.ai) {
@@ -5542,6 +5674,7 @@ ACT.drive = d => startDrive(d.m);
 const tyreF = (a, cap, B, C) => cap * Math.sin(C * Math.atan(B * a));
 const DRIVEF = { FF: 1, FR: 0, RR: 0, MR: 0, AWD: 0.4, MA: 0.35 }; // share of the drive on the front axle
 const SURF = { road: 1, kerb: 0.94, pit: 1, apron: 0.97, grass: 0.5, gravel: 0.42 };
+const surfMu = (sf, A) => sf === 'grass' || sf === 'gravel' ? SURF[sf] + (1 - SURF[sf]) * (A.ofr || 0) * 0.35 : SURF[sf]; // off-road kit grips better off the tarmac
 // tyre compounds by tyre tier: best working temperature (°C), the width of the window, grip lost at its edges,
 // and how much sliding energy (MJ) a full tread takes before it is worn through
 const TYC = [
@@ -6523,11 +6656,11 @@ function circFrame(dt) {
   D.py = elevAt(tr, loc.i, loc.q);
   D.tow += (towOf(D, D.px, D.pz, D.h, true) - D.tow) * Math.min(1, dt * 3);
   const v = Math.max(0, s.v), muE = Math.min(A.latF, A.latR) * D.gk * GRAV, delta = -D.steer * Math.min(0.62, Math.max(0.62 / (1 + v * v / 90), (A.wb * muE / Math.max(1, v * v) + 0.12) * 1.25)); // ~35° of lock when parking; at speed, about what the tyres can use
-  const pv = s.v, res = (D.res0 || 0) + (sf === 'grass' ? A.kg * GRAV * (0.05 + 0.002 * v) : sf === 'gravel' ? A.kg * GRAV * (0.2 + 0.006 * v) : 0);
+  const pv = s.v, res = (D.res0 || 0) + (sf === 'grass' ? A.kg * GRAV * (0.05 + 0.002 * v) : sf === 'gravel' ? A.kg * GRAV * (0.2 + 0.006 * v) : 0) * (1 - 0.45 * (A.ofr || 0));
   const flats = D.w.filter(w => w.punct).length;
   for (let i = 0; i < 4; i++) {
     s.step(dt / 4, { thr: D.inT, brk: D.inB, res, cda: D.cdaNow, tk: D.tk, bk: D.bk, bmu: D.bmu, rr: 1 + flats * 0.9, leak: D.leak, lat: D.ay / GRAV });
-    vehStep(D, dt / 8, delta, SURF[sf]); vehStep(D, dt / 8, delta, SURF[sf]);
+    vehStep(D, dt / 8, delta, surfMu(sf, A)); vehStep(D, dt / 8, delta, surfMu(sf, A));
   }
   dynSlow(D, dt, sf);
   while (s.ev.length) { const e = s.ev.shift(); note({ id: e.id, sev: e.sev, txt: e.txt }); if (e.sev >= 3) { dmsg(e.txt, 4); toast(e.txt, 'bad'); } if (/chain|seize|cut|overrev/.test(e.id)) { D.A = analyze(D.car); } }
@@ -6591,7 +6724,7 @@ function circFrame(dt) {
   if (D.trial && D.phase === 'free' && D.laps.length >= TT_LAPS) { D.phase = 'done'; D.doneT = D.t; dmsg('Time trial over — best ' + fmtT(Math.min(...D.laps)), 3); }
   if (D.phase === 'done' && (D.t - D.doneT > (D.trial ? 3 : 6) || (D.race && D.ais.every(a => a.fin)))) { endDrive(); return; }
   // the car: on the banking it leans with the track
-  D.wang += (s.v / D.g.r + (s.spin ? 20 : 0)) * dt;
+  D.wang += (s.v / (D.g.R || D.g.r) + (s.spin ? 20 : 0)) * dt;
   placeCar2(D.view, D.piv, D.px, D.pz, D.h, -(D.dEff ?? delta) / 0.35, D.wang, clamp(-D.ay * 0.0042, -0.07, 0.07) - bankR, clamp(D.axf * 0.0045, -0.045, 0.045), 0, D.py);
   if (D.needles) gauges(D);
   // driving notes, as on the test road
@@ -6609,7 +6742,7 @@ function circFrame(dt) {
   D.shake = Math.max(D.shake * Math.exp(-dt * 5), rumble * 0.35 + (v > 55 ? (v - 55) * 0.004 : 0));
   const sk = D.shake * (D.cam === 3 ? 0.012 : 0.06), jx = (Math.random() - 0.5) * sk, jy = (Math.random() - 0.5) * sk;
   if (D.cam >= 2) { // fixed to the car: the bumper, or the driver's eyes
-    D.view.root.updateMatrixWorld(true); const e = D.cam === 3 ? D.eye : [D.g.xws + 0.4, D.g.yb + 0.2, 0], M = D.view.root.matrixWorld; // the bonnet camera sits just ahead of the windscreen
+    D.view.root.updateMatrixWorld(true); const e = D.cam === 3 ? D.eye : [D.g.xws + 0.4, D.g.yb + 0.2 + (D.g.up || 0), 0], M = D.view.root.matrixWorld; // the bonnet camera sits just ahead of the windscreen
     cam.position.copy(CV3.set(e[0], e[1], e[2]).applyMatrix4(M)); cam.position.y += jy; cam.up.set(0, 1, 0).applyMatrix3(CM3.setFromMatrix4(M)).normalize();
     cam.lookAt(CV4.set(e[0] + (D.cam === 3 ? 8 : 12), e[1] - (D.cam === 3 ? 0.45 : 0.15), e[2]).applyMatrix4(M)); cam.up.set(0, 1, 0);
     cam.fov = D.cam === 3 ? 66 + Math.min(8, v * 0.08) : 62 + Math.min(14, v * 0.2); cam.near = 0.05; cam.updateProjectionMatrix(); D.camInit = 0;
@@ -6845,10 +6978,11 @@ function cleanCar(o) { // a car from someone else: rebuilt from scratch so nothi
       if (p.t !== s.t || !T[s.t]) continue;
       const tier = Math.round(clamp(+p.tier || 0, 0, T[s.t].tiers.length - 1)), np = newPart(s.t, tier, num01(p.c), o.m, carEng(c));
       if (Number.isFinite(+p.chg)) np.chg = num01(p.chg); const st = c.parts[s.k]; if (st && st.mm !== undefined) np.mm = Number.isFinite(+p.mm) && +p.mm >= 100 && +p.mm <= 400 ? Math.round(+p.mm) : st.mm; if (p.burnt === true) np.burnt = true;
+      if (s.t === 'tire' && +p.hi > 0) np.hi = Math.round(clamp(+p.hi, 0, 3)); if (s.t === 'rim' && +p.in > 0) np.in = Math.round(clamp(+p.in, 0, 3));
       np.k = true; c.parts[s.k] = np;
     }
     c.km = Math.round(clamp(+o.km || 0, 0, 2e6)); c.col = /^#[0-9a-f]{6}$/i.test(o.col) ? o.col : c.col;
-    c.tint = clamp(+o.tint || 0, 0, 1); c.drop = clamp(+o.drop || 0, 0, 0.2); if (typeof o.fin === 'string' && FIN[o.fin]) c.fin = o.fin; if (typeof o.rimf === 'string' && RIMSPEC[o.rimf]) c.rimf = o.rimf;
+    c.tint = clamp(+o.tint || 0, 0, 1); c.drop = [0, 20, 40, 60].includes(+o.drop) ? +o.drop : 0; if (typeof o.fin === 'string' && FIN[o.fin]) c.fin = o.fin; if (typeof o.rimf === 'string' && RIMSPEC[o.rimf]) c.rimf = o.rimf;
     for (const k of Object.keys(c.fl)) { const f = o.fl && o.fl[k]; if (f) c.fl[k] = { q: num01(f.q), l: num01(f.l) }; }
     c.al = num01(o.al, 1); c.own = true;
     return c;
