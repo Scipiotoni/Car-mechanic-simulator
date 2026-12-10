@@ -1,0 +1,14 @@
+{
+  "name": "blueprint-garage-online",
+  "version": "1.0.0",
+  "description": "The online lobby and race server for Blueprint Garage. No dependencies.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

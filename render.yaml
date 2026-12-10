@@ -1,0 +1,15 @@
+# Render blueprint for the online server (the game itself stays on GitHub Pages).
+services:
+  - type: web
+    name: blueprint-garage-online
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: GAME_URL
+        value: https://scipiotoni.github.io/Car-mechanic-simulator/
+      - key: ORIGINS
+        value: https://scipiotoni.github.io,http://localhost,http://127.0.0.1
