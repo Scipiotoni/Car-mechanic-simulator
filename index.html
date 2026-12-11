@@ -23,7 +23,7 @@ button{font:inherit;color:inherit}
 kbd{font:600 12px/1 "IBM Plex Mono",monospace;border:1px solid currentColor;padding:2px 4px;margin-left:6px;opacity:.75}
 @media (max-width:820px),(pointer:coarse){kbd{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.warnc{color:var(--warn)}.saverow{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0}.saverow .btn{flex:none}
+.warnc{color:var(--warn)}.bkcode{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;user-select:all;-webkit-user-select:all;white-space:nowrap}.bkbig .bkcode{font-size:22px;padding:6px 12px;border:1.5px dashed var(--line);display:inline-block;margin-right:8px}.bkbig{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.bkin{display:flex;gap:8px;margin:8px 0}.bkin input{flex:1;min-width:0;font:inherit;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;letter-spacing:.04em;text-transform:uppercase;padding:7px 9px;background:rgba(255,255,255,.95);color:#123;border:1.5px solid var(--line)}.bkin input::placeholder{text-transform:none;color:#789}.bktop{border:1.5px solid var(--line);padding:2px 12px;margin:0 0 12px}.bkon p{margin:6px 0}.saverow{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0}.saverow .btn{flex:none}
 .dim{color:var(--ink2)}.small{font-size:13px}
 .sheet{background:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px) 0 0/22px 22px,var(--sheet);border:1.5px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 </style>
@@ -3740,17 +3740,23 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-11', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
-let saveOff = false, saveWarned = false, loadNote = '';
+const BUILD = '2026-12-11.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+// Saving: every action that changes the garage saves, a timer saves anything else that changed (every 3 s, only when
+// something did), and the page saves once more as it is hidden, reloaded or closed. lastSave is what is in storage now.
+let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleWarned = false;
 let G = null;
 const LV = [0, 120, 300, 550, 900, 1400, 2000, 2800, 3800, 5000, 6500, 8200];
 const level = () => { let l = 1; for (let i = 1; i < LV.length; i++) if (G.xp >= LV[i]) l = i + 1; return l; };
 function addXP(n) { const l0 = level(); G.xp += Math.round(n); if (level() > l0) toast('Level ' + level() + '! New cars and parts unlocked', 'good'); }
 function save() {
-  if (saveOff) return false; // a backup is being loaded: don't write over it
+  if (saveOff) { // a backup is being loaded, or another tab has saved a newer garage: don't write over it
+    if (staleTab && !staleWarned) { staleWarned = true; toast('Not saved: your garage is open in another tab. Reload this page to carry on from there.', 'bad'); }
+    return false;
+  }
   const s = JSON.stringify(G);
-  try { localStorage.setItem(SAVEKEY, s); return true; } catch (e) { }
-  try { localStorage.removeItem(BAKKEY); localStorage.removeItem(BADKEY); localStorage.setItem(SAVEKEY, s); return true; } catch (e) { } // storage full: the spare copies go first
+  if (s === lastSave) return true;
+  try { localStorage.setItem(SAVEKEY, s); lastSave = s; return true; } catch (e) { }
+  try { localStorage.removeItem(BAKKEY); localStorage.removeItem(BADKEY); localStorage.setItem(SAVEKEY, s); lastSave = s; return true; } catch (e) { } // storage full: the spare copies go first
   if (!saveWarned) { saveWarned = true; toast('Could not save: this browser’s storage is full. Download a backup from How to play (F1 or ?).', 'bad'); }
   return false;
 }
@@ -3761,7 +3767,7 @@ function loadSave() {
     const g = JSON.parse(s);
     if (g && g.v === 1) {
       try { if (localStorage.getItem(SAVEKEY + '-ver') !== BUILD) { localStorage.setItem(BAKKEY, s); localStorage.setItem(BAKKEY + '-at', String(Date.now())); localStorage.setItem(SAVEKEY + '-ver', BUILD); } } catch (e) { }
-      return migrate(g);
+      lastSave = s; return migrate(g);
     }
   } catch (e) { console.error(e); }
   try { localStorage.setItem(BADKEY, s); } catch (e) { }
@@ -3771,11 +3777,25 @@ function loadSave() {
 const saveCheck = txt => { // a save file or stored copy that this version can load, or null
   try { const g = JSON.parse(txt); if (!g || g.v !== 1 || !Array.isArray(g.cars) || !Number.isFinite(g.money)) return null; migrate(JSON.parse(txt)); return g; } catch (e) { return null; }
 };
-function saveUse(txt) { // switch to another save: the current one becomes the spare copy, then the page starts again
+function saveUse(txt, then) { // switch to another save: the current one becomes the spare copy, then the page starts again
   saveOff = true; const cur = JSON.stringify(G);
   try { localStorage.setItem(SAVEKEY, txt); } catch (e) { saveOff = false; toast('Could not load it: storage is full', 'bad'); return; }
   try { localStorage.setItem(BAKKEY, cur); localStorage.setItem(BAKKEY + '-at', String(Date.now())); } catch (e) { }
+  if (then) then();
   location.reload();
+}
+function saveWatch() { // keep saving: a timer for changes no action saved, the moment the page goes away, and other tabs
+  setInterval(() => { if (G && !saveOff) { save(); clTick(); } }, 3000);
+  const bye = () => { if (G && !saveOff) { save(); clPush(true, true); } };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') bye(); });
+  addEventListener('pagehide', bye);
+  addEventListener('beforeunload', () => { if (G && !saveOff) save(); });
+  addEventListener('storage', e => { // another tab saved the garage: this tab is out of date, so it stops saving rather than undo that
+    if (e.key !== SAVEKEY || saveOff || !G || e.newValue === lastSave) return;
+    saveOff = staleTab = true;
+    showWin('Your garage is open in another tab', '<p>Your garage was just saved from another tab or window, so what this tab shows is out of date. This tab stops saving so it can’t undo that progress.</p><p>Reload it to carry on from where the other tab is.</p>', [{ t: 'Reload', p: 1, f: () => location.reload() }], 'small');
+  });
+  try { if (G.day >= 2 && navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); } catch (e) { } // ask the browser not to clear it when space runs low
 }
 function saveFile(txt, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 const saveName = (g, tag = '') => `blueprint-garage-day${g.day || 1}${tag}-${new Date().toISOString().slice(0, 10)}.json`;
@@ -4237,6 +4257,8 @@ function nextDay() {
   G.raceDone = {};
   if (G.yards) for (const Y of YARDS) { const L = G.yards[Y.id] = (G.yards[Y.id] || []).filter(() => chance(0.6)); while (L.length < 4 + (chance(0.5) ? 1 : 0)) L.push(makeYardLot(Y)); if (honF() >= 0.6 && level() >= Y.lv && chance(0.5) && !L.some(l => l.special)) L.unshift(makeYardLot(Y, 1)); }
   toast('Day ' + G.day + ' — new customers and cars for sale'); save();
+  if (G.day === 2) try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
+  if (G.day >= 3 && !G.bkTip && !clLink()) { G.bkTip = 1; setTimeout(() => toast('Tip: turn on the online backup in How to play (F1), so your garage is safe even if this browser forgets it'), 1500); }
 }
 // ===================== HUD =====================
 function toast(msg, kind = '') {
@@ -5123,6 +5145,7 @@ function openWin(w, keep) {
     b += onlineWin(car); MP.unread = 0; mpBadge();
     if (MP.state === 'off' && MP.name && !MP.manual && !MP.err) setTimeout(mpConnect, 0);
   } else if (w === 'help') {
+    if (!clLink()) b += `<div class="bktop">${bkBox(true)}</div>`;
     b += `<p>Run a small workshop. Customers bring cars with problems; find the faulty parts, fix them and hand the car back. Buy tired cars, restore and tune them, then sell them or race them.</p>
     <h3>The further you go</h3><p>Each level brings better and more complex cars — up to Porsches, Ferraris and Lamborghinis — and bigger jobs: a customer may list several problems, and from level 4 some cars have faults the customer never noticed. When they ask you to look the car over, use <b>Damage (C)</b> to find every worn part. Cars for sale get rougher too, some with crash damage, a tired engine or worn-out suspension, and are priced to match.</p>
     <p class="touch-only"><b>On a phone:</b> tap <b>Edit</b> at the bottom (or tap the car) · pick Body, Chassis or Engine at the top · tap a part to select it · drag to turn, pinch to zoom · the <b>Parts</b> button on the right opens the list, where every part you can take off has its own <b>Remove</b> button.</p>
@@ -5146,7 +5169,7 @@ function openWin(w, keep) {
     <h3>Taking a car apart</h3><p>Every part is a real piece of the 3D car. Parts only come off in the right order: to get to the pistons you take off the air filter, carburettor, plug leads, valve cover, timing chain, cylinder head, head gasket and the oil pan first; to reach the brake pads, the tyre, wheel and caliper. The part card shows what is in the way, and one button takes all of it off in the right order. <b>Refit all removed parts</b> in the parts list puts the originals back. A part’s condition shows once you can reach it.</p>
     <h3>Every part matters</h3><p>The engine, brakes and grip are simulated from every fitted part: a dead plug misfires its cylinder, a gummed carb starves the engine, a slipping clutch caps the torque, a sticking caliper pulls the car sideways, a broken fan belt overheats it and flattens the battery. Fluids drain when you remove the oil pan, radiator or gearbox — refill them in Service.</p>
     <h3 class="kb-only">Keys</h3><table class="tbl kb-only"><tbody><tr><th>Click / drag / scroll</th><td>Select a part · rotate · zoom (right-drag pans)</td></tr><tr><th>/</th><td>Search the parts on this car (in edit mode): type a name like brake, plug or door — matches glow on the car</td></tr><tr><th>X or Delete</th><td>Remove the selected part (or everything in its way)</td></tr><tr><th>R</th><td>Refit all removed original parts</td></tr><tr><th>↑ ↓</th><td>Step through the parts list</td></tr><tr><th>E</th><td>Edit mode on / off</td></tr><tr><th>1 2 3</th><td>Body · Chassis · Engine view</td></tr><tr><th>L · C · H</th><td>Lift · condition colours · reset view</td></tr><tr><th>I</th><td>Inspect parts</td></tr><tr><th>O M S P B K T F D G Z Q Y J N</th><td>Orders · market · scrapyards · parking · shop · stock · paint · service · diagnose · drive · street races · online · dyno · honor · next day</td></tr><tr><th>Driving</th><td>W gas · S brake · A/D steer · R/F gears · Esc exit</td></tr></tbody></table>
-    <h3 style="margin-top:18px">Your progress</h3><p class="small">Progress saves in this browser by itself. Download a backup now and then to keep it safe, to move your garage to another browser or computer, or before clearing your browsing data.</p>${saveBox()}
+    <h3 style="margin-top:18px">Your progress</h3><p class="small">Your garage saves in this browser by itself after everything you do, and again when you reload or leave the page. A browser can still forget it (clearing browsing data, a private window, Safari after a week away), so turn on the online backup, or download a backup file now and then.</p>${bkBox(false)}${saveBox()}
     <p class="dim small">All cars, brands and people are fictional.</p><p><button class="btn" data-act="newgame">Start a new game…</button> <button class="btn" data-act="mute">Sound: ${G.muted ? 'off' : 'on'}</button></p>`;
   }
   showWin(ttl, b, [], w === 'help' || w === 'honor' ? 'small' : w === 'handover' ? 'mid' : '');
@@ -5272,7 +5295,7 @@ function saveBox() {
 }
 ACT.savedl = () => { if (save()) saveFile(JSON.stringify(G), saveName(G)); else toast('Could not save first, so there is nothing new to download', 'bad'); };
 ACT.savebad = () => { try { const t = localStorage.getItem(BADKEY); if (t) saveFile(t, saveName({}, '-unloaded')); } catch (e) { } };
-const saveAsk = (txt, g, what) => showWin('Load this garage?', `<p>${what}: day ${g.day}, ${money(g.money)}, ${g.cars.length} car${g.cars.length === 1 ? '' : 's'}, ${g.xp || 0} XP.</p><p>It replaces the garage you are playing now. Your current garage is kept as the spare copy, so you can switch back from How to play.</p>`, [{ t: 'Cancel', f: () => openWin('help') }, { t: 'Load it', p: 1, f: () => saveUse(txt) }], 'small');
+const saveAsk = (txt, g, what, go) => showWin('Load this garage?', `<p>${what}: day ${g.day}, ${money(g.money)}, ${g.cars.length} car${g.cars.length === 1 ? '' : 's'}, ${g.xp || 0} XP.</p><p>It replaces the garage you are playing now. Your current garage is kept as the spare copy, so you can switch back from How to play.</p>${go ? '<p class="small">From now on this browser backs up to this code.</p>' : clLink() ? '<p class="small">Online backup is on, so this garage is what gets backed up from now on.</p>' : ''}`, [{ t: 'Cancel', f: () => openWin('help') }, { t: 'Load it', p: 1, f: go || (() => saveUse(txt)) }], 'small');
 ACT.saveback = () => { let t = null; try { t = localStorage.getItem(BAKKEY); } catch (e) { } const g = t && saveCheck(t); if (g) saveAsk(t, g, 'The spare copy'); else toast('The spare copy can’t be loaded', 'bad'); };
 ACT.saveul = () => {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain';
@@ -5281,7 +5304,165 @@ ACT.saveul = () => {
   inp.click();
 };
 ACT.mute = () => { G.muted = !G.muted; AU.mute(G.muted); openWin('help', true); };
-ACT.newgame = () => showWin('Start over?', '<p>This wipes your garage, cash and cars.</p>', [{ t: 'Cancel', f: () => openWin('help') }, { t: 'Start a new game', p: 1, f: () => { newGame(); closeWin(); showCar(liftCar()); refresh(); } }], 'small');
+ACT.newgame = () => { const L = clLink(); showWin('Start over?', '<p>This wipes your garage, cash and cars.</p>' + (L ? `<p>Your online backup stays as it is: you can load it again with the code <b class="bkcode sm">${clFmt(L.code)}</b>. The new game isn’t backed up until you turn the online backup on again.</p>` : ''), [{ t: 'Cancel', f: () => openWin('help') }, { t: 'Start a new game', p: 1, f: () => { if (L) { clSet(null); CL.pend = null; CL.hold = false; } newGame(); closeWin(); showCar(liftCar()); refresh(); } }], 'small'); };
+// ----- online backup: a copy of the garage kept online under a backup code (GARAGE-XXXX-XXXX-XXXX), so it survives a
+// cleared browser and moves to any device. The code is the only key: there are no accounts. The database (a Supabase
+// project; its tables and functions are in server/backup.sql) stores a hash of the code, so backups can't be listed.
+// Each upload names the revision it follows: if another device saved in between, nothing is overwritten and the player
+// chooses which garage to keep. Uploads go at most once a minute while playing, and when the page is hidden or closed.
+const CLOUD = { url: 'https://dbgixdteqapqkamfzolv.supabase.co/rest/v1/rpc/', key: 'sb_publishable_miG4Vrgct8qy6OgesEuJVQ_gLuIrx75' };
+const CLOUDKEY = SAVEKEY + '-cloud', CODEABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', CODERE = /^[0-9A-HJKMNP-TV-Z]{12}$/;
+const CL = { busy: false, at: 0, err: '', hold: true, check: false, chkAt: 0, fresh: false, ask: false, pend: null, loading: false }; // pend: a question for the player that holds uploads back
+function clLink() { try { const l = JSON.parse(localStorage.getItem(CLOUDKEY) || 'null'); return l && CODERE.test(l.code) ? l : null; } catch (e) { return null; } }
+function clSet(l) { try { if (l) localStorage.setItem(CLOUDKEY, JSON.stringify(l)); else localStorage.removeItem(CLOUDKEY); } catch (e) { } }
+const clFmt = c => 'GARAGE-' + c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8);
+function clNew() { const b = new Uint8Array(12); crypto.getRandomValues(b); return Array.from(b, x => CODEABC[x & 31]).join(''); }
+function clNorm(v) { // what a player types: any case, with or without GARAGE and dashes; O, I and L read as 0, 1 and 1
+  let c = String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); if (c.length === 18 && c.startsWith('GARAGE')) c = c.slice(6);
+  c = c.replace(/O/g, '0').replace(/[IL]/g, '1').replace(/U/g, 'V'); return CODERE.test(c) ? c : null;
+}
+const clHash = s => hashStr(s) + ':' + s.length;
+const clMeta = g => ({ day: g.day, money: Math.round(g.money), cars: g.cars.length, xp: g.xp || 0, build: BUILD });
+const clSum = m => m && m.day ? `day ${m.day}, ${money(m.money)}, ${m.cars} car${m.cars === 1 ? '' : 's'}` : 'an older backup';
+function clWhen(t) {
+  if (!t) return ''; const d = (Date.now() - t) / 1000;
+  if (d < 50) return 'just now'; if (d < 3600) return Math.max(1, Math.round(d / 60)) + ' min ago';
+  return new Date(t).toLocaleString([], new Date(t).toDateString() === new Date().toDateString() ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+async function clZip(s) { // gzip + base64: a save of ~200 KB goes up as ~50 KB
+  if (typeof CompressionStream === 'undefined') return 'js1:' + s;
+  const b = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let t = ''; for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return 'gz1:' + btoa(t);
+}
+async function clUnzip(d) {
+  if (d.startsWith('js1:')) return d.slice(4);
+  if (!d.startsWith('gz1:') || typeof DecompressionStream === 'undefined') throw new Error('format');
+  const bin = atob(d.slice(4)), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+async function clCall(fn, body, keep) {
+  const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), 20000);
+  try {
+    const s = JSON.stringify(body);
+    const r = await fetch(CLOUD.url + fn, { method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: s, cache: 'no-store', keepalive: !!keep && s.length < 60000, signal: ac ? ac.signal : undefined });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((j && j.message) || 'HTTP ' + r.status);
+    return j;
+  } finally { if (tm) clearTimeout(tm); }
+}
+const clDown = () => navigator.onLine === false ? 'you are offline' : 'the backup server can’t be reached';
+function clShow() { if (UI.win === 'help' && !$('#modal').hidden) openWin('help', true); }
+function clTick() { // from the save timer
+  if (CL.check) { if (!CL.busy && Date.now() - CL.chkAt > 30000) clCheck(CL.fresh); return; }
+  clPush(false);
+}
+async function clPush(now, keep) { // upload the garage if it changed since the last upload
+  const L = clLink(); if (!L || !G || saveOff || CL.hold || CL.busy) return;
+  const s = JSON.stringify(G), h = clHash(s);
+  if (h === L.h && !L.force) return;
+  if (!now && Date.now() - CL.at < 60000) return;
+  CL.busy = true; CL.at = Date.now();
+  try {
+    const r = await clCall('garage_backup_put', { p_code: L.code, p_data: await clZip(s), p_meta: clMeta(G), p_base: L.force ? -1 : L.rev || 0 }, keep);
+    const L2 = clLink(); if (!L2 || L2.code !== L.code) return; // turned off or switched meanwhile
+    if (r && r.ok) { L2.rev = r.rev; L2.h = h; L2.at = Date.now(); delete L2.force; clSet(L2); CL.err = ''; }
+    else if (r && r.wait) CL.at = Date.now() - 50000; // saved a moment ago: try again in 10 s
+    else if (r && r.full) CL.err = 'the backup server is full';
+    else if (r && r.rev != null) { CL.err = ''; clConflict(r); }
+    else CL.err = 'the backup server gave an odd answer';
+  } catch (e) { CL.err = clDown(); }
+  finally { CL.busy = false; clShow(); }
+}
+async function clCheck(fresh) { // on start: is the online copy still the one this browser last saw?
+  const L = clLink(); CL.fresh = fresh; if (!L) { CL.check = false; CL.hold = false; return; }
+  CL.check = true; CL.hold = true; CL.chkAt = Date.now(); CL.busy = true;
+  let r; try { r = await clCall('garage_backup_info', { p_code: L.code }); } catch (e) { CL.err = clDown(); return; } // tried again from the timer
+  finally { CL.busy = false; clShow(); }
+  CL.check = false; CL.err = '';
+  const L2 = clLink(); if (!L2 || L2.code !== L.code) { CL.hold = false; return; }
+  if (!r) { L2.rev = 0; delete L2.h; clSet(L2); CL.hold = false; clPush(true); return; } // the online copy is gone: make it again
+  if (fresh) { clFresh(L, r); return; } // no garage in this browser, but it was backed up: offer it before the new game can overwrite it
+  if (r.rev > (L2.rev || 0)) { clConflict(r); return; }
+  if (r.rev < (L2.rev || 0)) { L2.rev = r.rev; clSet(L2); }
+  CL.hold = false;
+}
+function clFresh(L, r) {
+  CL.hold = true; CL.pend = { why: 'this browser had lost your garage, and the online backup still has it', f: () => clFresh(L, r) };
+  showWin('Load your online backup?', `${loadNote ? `<p>${loadNote}</p>` : ''}<p>This browser has no garage saved, but it is linked to the online backup <b class="bkcode sm">${clFmt(L.code)}</b>: ${clSum(r.meta)}, backed up ${clWhen(Date.parse(r.at))}.</p>`,
+    [{ t: 'Start over', f: () => { clSet(null); CL.pend = null; CL.hold = false; toast('Online backup is off. Your old garage stays online under ' + clFmt(L.code)); } }, { t: 'Load it', p: 1, f: () => clLoad(L.code, true) }], 'small');
+}
+function clConflict(r) { // another device saved since this browser last did
+  const L = clLink(); if (!L) return;
+  CL.hold = true; CL.pend = { why: 'the online backup was changed on another device', f: () => clConflict(r) }; if (CL.ask) return; CL.ask = true;
+  showWin('Your online backup changed', `<p>Your garage was backed up from another device or browser ${clWhen(Date.parse(r.at))}: ${clSum(r.meta)}.</p><p>This browser has day ${G.day}, ${money(G.money)}, ${G.cars.length} car${G.cars.length === 1 ? '' : 's'}.</p><p class="small">Load the online one to carry on from there; this browser’s garage is kept as the spare copy. Or keep this one: it replaces the online backup.</p>`,
+    [{ t: 'Keep this one', f: () => { CL.ask = false; CL.pend = null; const l = clLink(); if (l) { l.force = true; clSet(l); } CL.hold = false; clPush(true); } },
+    { t: 'Load the online one', p: 1, f: () => { CL.ask = false; clLoad(L.code, true); } }], 'small');
+}
+function clFail(msg) { const el = $('#bkmsg'); if (el && !$('#modal').hidden) { el.textContent = msg; el.className = 'small warnc'; } else toast(msg, 'bad'); }
+async function clLoad(code, sure) { // fetch the garage stored under a code and switch to it
+  if (CL.loading) return; CL.loading = true; const btn = $('#modal [data-act=bkfind]'); if (btn) { btn.disabled = true; btn.textContent = 'Looking…'; }
+  let r; try { r = await clCall('garage_backup_get', { p_code: code }); } catch (e) { r = undefined; }
+  CL.loading = false; if (btn) { btn.disabled = false; btn.textContent = 'Find it'; }
+  if (r === undefined) return clFail('Could not reach the backup server. Check your connection and try again.');
+  if (!r || typeof r.data !== 'string') return clFail('There is no backup with that code. Check it and try again.');
+  let txt; try { txt = await clUnzip(r.data); } catch (e) { return clFail('This browser can’t open that backup. Try an up-to-date Chrome, Edge, Firefox or Safari.'); }
+  const g = saveCheck(txt); if (!g) return clFail('That backup can’t be loaded by this version of the game. Reload the page and try again.');
+  const go = () => saveUse(txt, () => clSet({ code, rev: r.rev, h: clHash(txt), at: Date.parse(r.at) || Date.now() }));
+  if (sure) go(); else saveAsk(txt, g, 'The online backup ' + clFmt(code) + ', backed up ' + clWhen(Date.parse(r.at)), go);
+}
+function bkBox(top) { // the online backup part of How to play
+  const L = clLink();
+  if (!L) return `<div class="saverow"><span class="small"><b>Online backup is off.</b> ${top ? 'Keep your garage safe:' : 'Turn it on and'} you get a backup code that loads your garage on any phone or computer, or here after clearing your browsing data.</span><button class="btn pri" data-act="bkon" ${CL.busy ? 'disabled' : ''}>${CL.busy ? 'Turning on…' : 'Turn on online backup'}</button></div>`
+    + `<div class="saverow"><span class="small">Played before on another device or browser?</span><button class="btn" data-act="bkload">Load with a backup code…</button></div>`;
+  const st = CL.pend && CL.hold ? `<span class="warnc">Paused: ${CL.pend.why}.</span> <button class="btn" data-act="bkconf">Choose…</button>`
+    : CL.err ? `<span class="warnc">Not backed up just now: ${CL.err}. It tries again by itself.</span>` : CL.busy ? 'Backing up…' : L.at ? 'Last backed up ' + clWhen(L.at) + '.' : 'Waiting to back up.';
+  return `<div class="bkon"><p class="small"><b>Online backup is on.</b> Your backup code: <b class="bkcode sm">${clFmt(L.code)}</b> <button class="btn" data-act="bkcopy">Copy</button></p><p class="small">${st}</p>`
+    + `<p><button class="btn" data-act="bknow" ${CL.busy || CL.hold ? 'disabled' : ''}>Back up now</button> <button class="btn" data-act="bkcode">Show the code</button> <button class="btn" data-act="bkload">Load a different garage…</button> <button class="btn" data-act="bkoff">Turn off…</button></p></div>`;
+}
+function clCode(first) {
+  const L = clLink(); if (!L) return;
+  showWin(first ? 'Online backup is on' : 'Your backup code', `<p>${first ? 'Your garage is backed up online. ' : ''}This is your backup code:</p><p class="bkbig"><b class="bkcode">${clFmt(L.code)}</b> <button class="btn" data-act="bkcopy">Copy</button></p><p>Write it down or keep it somewhere safe. With it you can load your garage on any phone or computer, or here after clearing your browsing data: How to play → <b>Load with a backup code</b>.</p><p class="small">Anyone who has the code can load your garage, so don’t share it. The game backs up by itself every minute while you play and when you leave the page.</p>`,
+    [{ t: 'Done', p: 1, f: () => openWin('help') }], 'small');
+}
+ACT.bkon = async () => {
+  if (CL.busy || clLink()) return;
+  const code = clNew(), s = JSON.stringify(G); CL.busy = true; clShow();
+  let r; try { r = await clCall('garage_backup_put', { p_code: code, p_data: await clZip(s), p_meta: clMeta(G), p_base: 0 }); } catch (e) { r = null; }
+  CL.busy = false;
+  if (!r || !r.ok) { clShow(); toast(r && r.full ? 'The backup server is full right now. Download a backup file instead.' : 'Could not reach the backup server. Check your connection and try again.', 'bad'); return; }
+  clSet({ code, rev: r.rev, h: clHash(s), at: Date.now() }); CL.err = ''; CL.hold = false; CL.check = false; CL.pend = null; clCode(true);
+};
+ACT.bkcode = () => clCode(false);
+ACT.bkcopy = () => {
+  const L = clLink(); if (!L) return; const t = clFmt(L.code);
+  const ok = () => toast('Code copied: ' + t, 'good'), no = () => toast('Couldn’t copy it here: write the code down instead', 'bad');
+  try { navigator.clipboard.writeText(t).then(ok, no); } catch (e) { no(); }
+};
+ACT.bknow = async () => {
+  if (!clLink() || CL.busy || CL.hold) return;
+  await clPush(true); const L = clLink();
+  if (CL.err) toast('Not backed up: ' + CL.err, 'bad'); else if (L && !CL.hold) toast('Your garage is backed up', 'good');
+};
+ACT.bkconf = () => { if (CL.pend) { CL.ask = false; CL.pend.f(); } };
+ACT.bkload = () => {
+  showWin('Load a garage from its backup code', `<p>Type or paste the backup code of the garage you want to load.</p><div class="bkin"><input data-inp="bkcode" placeholder="GARAGE-XXXX-XXXX-XXXX" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Backup code"><button class="btn pri" data-act="bkfind">Find it</button></div><p id="bkmsg" class="small dim">You’ll see what is in it before it replaces the garage you are playing now.</p>`,
+    [{ t: 'Cancel', f: () => openWin('help') }], 'small');
+  const i = $('#modal [data-inp=bkcode]'); if (i) i.focus();
+};
+ACT.bkfind = () => {
+  const i = $('#modal [data-inp=bkcode]'), c = clNorm(i && i.value);
+  if (!c) { clFail('That doesn’t look like a backup code: after GARAGE it has 12 letters and numbers.'); if (i) i.focus(); return; }
+  clLoad(c, false);
+};
+ACT.bkoff = () => {
+  const L = clLink(); if (!L) return;
+  showWin('Turn off the online backup?', `<p>This browser stops backing up your garage. The online copy stays as it is now, so you can still load it with the code <b class="bkcode sm">${clFmt(L.code)}</b> — or you can delete it.</p>`,
+    [{ t: 'Cancel', f: () => openWin('help') },
+    { t: 'Delete the online copy', f: async () => { let ok = false; try { await clCall('garage_backup_delete', { p_code: L.code }); ok = true; } catch (e) { } if (!ok) { toast('Could not reach the backup server, so the online copy is still there', 'bad'); return; } clSet(null); CL.pend = null; toast('Online backup is off and the online copy is deleted'); openWin('help'); } },
+    { t: 'Turn off', p: 1, f: () => { clSet(null); CL.pend = null; toast('Online backup is off'); openWin('help'); } }], 'small');
+};
+addEventListener('online', () => { CL.at = 0; CL.chkAt = 0; });
 ACT.autogb = () => { G.auto = !G.auto; save(); };
 ACT.escgb = () => { G.esc = G.esc === false ? true : false; save(); };
 // ===================== 3D previews: pictures of parts, engines and cars, and a viewer you can turn =====================
@@ -7111,7 +7292,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => {
   const k = e.target.dataset && e.target.dataset.inp; if (e.key !== 'Enter' || !k) return;
-  if (k === 'mpchat') { e.preventDefault(); ACT.mpsend(); } else if (k === 'mpname') { e.preventDefault(); ACT.mpconnect(); }
+  if (k === 'mpchat') { e.preventDefault(); ACT.mpsend(); } else if (k === 'mpname') { e.preventDefault(); ACT.mpconnect(); } else if (k === 'bkcode') { e.preventDefault(); ACT.bkfind(); }
 }, true);
 // ----- a race against other players -----
 function mpRaceStart(m) {
@@ -7286,7 +7467,7 @@ function boot() {
   try { initScene(); } catch (err) { $('#loadmsg').textContent = 'This browser can’t show 3D graphics (WebGL is off or unsupported).'; return; }
   SC.onPick = k => { if (SC.edit) { edPick(k); return; } if (k) enterEdit(slotOf(liftCar(), k).cat); };
   if (innerWidth / innerHeight < 0.8) { SC.orb.gd = SC.orb.dist = 11; }
-  G = loadSave();
+  G = loadSave(); const fresh = !G;
   if (!G) newGame();
   AU.muted = !!G.muted; SC.condView = !!G.dview;
   const car = liftCar(); showCar(car || null);
@@ -7294,6 +7475,7 @@ function boot() {
   $('#load').hidden = true; $('#load').style.display = 'none';
   if (!G.seenHelp) { G.seenHelp = 1; openWin('help'); save(); }
   if (loadNote) showWin('Your save could not be loaded', `<p>${loadNote}</p>`, [{ t: 'Open How to play', p: 1, f: () => openWin('help') }, { t: 'Close' }], 'small');
+  saveWatch(); clCheck(fresh);
 }
 boot();
 window.BG = { migrate: g => migrate(g), addHonor: (v, w) => addHonor(v, w), honor, checkOrder, hiddenFaults, pvSnap: (m, yaw, pitch, w, h, o) => { const c = makeCar(m, { stock: true, km: 0 }); Object.assign(c, o || {}); const sp = { kind: "car", car: c }; pvInit(); const b = pvBuild(sp); pvPlace(b); pvAim(b, yaw, pitch, 1.02, w / h); PV.r.setPixelRatio(1); PV.r.setSize(w, h, false); PV.r.setClearColor(0xe9eef4, 1); PV.r.render(PV.s, PV.cam); const u = PV.r.domElement.toDataURL("image/png"); PV.r.setClearColor(0, 0); PV.hold.remove(b.obj); disposeObj(b.obj); return u; }, buildCar, PV, YARDS, WRECK, makeYardLot, get DVv() { return DV; }, hbTarget: (c, q) => hbTarget(c, q), canGo: (c, q, k) => canGo(c, q, k), ghostFor: k => ghostFor(k), speedProfile, lapPotential, maxAccel, vmaxRun, impact, wallContact, dentGroup, wrapA, getTrack, TRACKS, setLift: u => setLift(u), refresh, pullList: c => pullList(c), crateSlots, CRATE_T, canFit: (c, k) => canFit(c, k), fits: (q, c) => fits(q, c), covOf: (c, k) => covOf(c, k), carEng: c => carEng(c), isComplete: c => isComplete(c), bayEmpty: c => bayEmpty(c), driveFrame, pickAt, showCar, ENG, specOf, engFits, installCrate, newPart, pathTo, refitList, hbTarget, carSlots, enterEdit, setLayer, get G() { return G; }, get DV() { return DV; }, ACT, SC, UI, analyze, liftCar, openWin, startDrive, endDrive, select, removePart, fitPart, slotsFor, slotOf, reachable, blockers, checkOrder, carValue, makeCar, T, MB };

@@ -2,7 +2,7 @@
 
 The game itself is `index.html`, served by GitHub Pages. This folder is the small server that the **Online** window
 connects to. It handles who is online, the lobby chat, race rooms, where each car is during a race, and who finished first.
-It stores nothing about anyone's garage: saves stay in each player's browser.
+It stores nothing about anyone's garage: saves stay in each player's browser (and in the online backup, below).
 
 It is plain Node (18 or newer) with no packages to install.
 
@@ -34,3 +34,14 @@ was in a race the server no longer knows about gets their stake back.
 
 On the free plan the server goes to sleep when nobody has used it for a while. The first player to connect waits up to
 a minute while it starts, and the game says so while it waits.
+
+## Online backups
+
+Players can turn on an online backup in How to play. Their garage is then copied to a Supabase database (project
+`blueprint-garage-backup`, Frankfurt, free plan) under a backup code such as `GARAGE-7KQ2-M9XD-4HPA`, which loads it on any
+device. There are no accounts: the code is the key. `backup.sql` holds the table and functions; the game calls the
+functions directly with the project's publishable key (`CLOUD` in `index.html`), which can do nothing else.
+
+A free Supabase project pauses after a week in which nobody used it. Backups then fail (the game keeps saving in the
+browser and says the backup server can't be reached) until the project is restored from the Supabase dashboard;
+nothing stored is lost. The free database holds 500 MB; the functions refuse new backups past 400 MB (about 7,000 garages).
