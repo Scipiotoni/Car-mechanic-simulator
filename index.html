@@ -368,6 +368,7 @@ ul.riv{margin:0;padding-left:18px}ul.riv li{margin:2px 0}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th{text-align:left;font-weight:400;color:var(--ink2);padding:4px 8px 4px 0}
 .tbl td{padding:4px 8px 4px 0;border-bottom:1px solid rgba(255,255,255,.18)}
+.rusttbl td:last-child{text-align:right;white-space:nowrap}.rusttbl .btn{padding:3px 9px;font-size:13px}
 .tbl td.n{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
 .tbl tr.me{background:#fff;color:var(--deep);font-weight:600}
 .sw{display:flex;flex-wrap:wrap;gap:6px}
@@ -441,6 +442,7 @@ ul.riv{margin:0;padding-left:18px}ul.riv li{margin:2px 0}
 #dhud .tch{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:none;gap:8px;pointer-events:auto}
 @media (pointer:coarse){#dhud .tch{display:flex}#dhud .keys{display:none}}
 #dhud .tch .btn{min-width:64px;min-height:56px;touch-action:none;user-select:none;-webkit-user-select:none}
+#dhud .dnos[hidden]{display:none}#dhud .dnos.on{background:#2f8cff;color:#fff;box-shadow:0 0 14px #5fb0ff}
 #dhud .tch2{position:absolute;right:16px;top:150px;display:none;flex-direction:column;gap:6px;pointer-events:auto}#dhud .tch2 .btn{min-width:64px;min-height:44px;background:rgba(28,84,153,.88)}
 @media (pointer:coarse){#dhud .tch2{display:flex}}
 @media (max-width:600px){#dhud .rpanel{right:auto;left:10px;top:10px;min-width:0;padding:6px 10px;font-size:11px}#dhud .rpanel .big{font-size:18px}#dhud .rpanel ol{display:none}#dhud #rmap{left:auto;right:10px;top:142px;width:110px;height:84px}#dhud .gauge{top:10px;bottom:auto;right:10px;min-width:150px;padding:6px 10px}#dhud .spd{font-size:34px}#dhud .gear{font-size:30px;right:10px;top:8px}#dhud .info{font-size:11px}
@@ -504,7 +506,7 @@ ul.riv{margin:0;padding-left:18px}ul.riv li{margin:2px 0}
   <div class="msg" id="dmsg"></div>
   <div class="log sheet" id="dlog" hidden><b>Driver’s notes</b><ul></ul></div>
   <div class="gauge sheet"><div class="gear" id="dgear">N</div><div class="spd" id="dspd">0<small>km/h</small></div><div class="rpm"><i id="drpm"></i></div><div class="info" id="dinfo"></div></div>
-  <div class="tch"><button class="btn" data-hold="left" aria-label="Steer left">◀</button><button class="btn" data-hold="right" aria-label="Steer right">▶</button><button class="btn" data-hold="brk">Brake</button><button class="btn" data-hold="thr">Gas</button><button class="btn" data-dk="f">Gear −</button><button class="btn" data-dk="r">Gear +</button></div><div class="tch2"><button class="btn" data-dk="i">Start</button><button class="btn" data-dk="t" id="dreset">Reset</button><button class="btn" data-dk="v" id="dcamb">Camera</button><button class="btn" data-dk="esc">Exit</button></div>
+  <div class="tch"><button class="btn" data-hold="left" aria-label="Steer left">◀</button><button class="btn" data-hold="right" aria-label="Steer right">▶</button><button class="btn" data-hold="brk">Brake</button><button class="btn" data-hold="thr">Gas</button><button class="btn dnos" data-hold="nos" aria-label="Nitrous" hidden>N₂O</button><button class="btn" data-dk="f">Gear −</button><button class="btn" data-dk="r">Gear +</button></div><div class="tch2"><button class="btn" data-dk="i">Start</button><button class="btn" data-dk="t" id="dreset">Reset</button><button class="btn" data-dk="v" id="dcamb">Camera</button><button class="btn" data-dk="esc">Exit</button></div>
   <div class="rpanel sheet" id="rpanel" hidden></div>
   <div class="tel sheet" id="dtel" hidden aria-label="Telemetry"></div>
   <svg id="rmap" class="sheet" hidden aria-label="Track map"></svg>
@@ -610,6 +612,9 @@ const T = {
 T.turbo = { n: 'Turbocharger', cat: 'engine', opt: 1, life: 150000, rep: 1, d: 'Forces extra air in: more boost, more power — but the fuel system has to keep up or the engine runs lean and knocks itself apart. Bigger turbos spool later. Forged pistons take high boost.', tiers: [{ n: 'Street turbo', p: 950, bar: 0.45, lag: 0.55, spool: 0.32, lv: 3, cls: 'street' }, { n: 'Sport turbo', p: 1700, bar: 0.8, lag: 0.85, spool: 0.4, lv: 5, cls: 'sport' }, { n: 'Race turbo', p: 2900, bar: 1.3, lag: 1.25, spool: 0.5, lv: 7, cls: 'race' }] };
 T.wing = { n: 'Rear spoiler', cat: 'body', opt: 1, life: 1e8, d: 'Presses the tail down at speed: more cornering grip for a little more drag.', tiers: [{ n: 'Lip spoiler', p: 140, cda: 0.01, lat: 1.02, lv: 2, cls: 'street' }, { n: 'Ducktail', p: 320, cda: 0.025, lat: 1.04, lv: 4, cls: 'sport' }, { n: 'GT wing', p: 780, cda: 0.06, lat: 1.08, lv: 6, cls: 'race' }] };
 T.icool = { n: 'Intercooler', cat: 'engine', opt: 1, life: 1e7, rep: 1, d: 'Cools the hot, squeezed air from the turbo on its way into the engine. Cooler air is denser: more power, and the engine is less likely to knock. It does nothing without a turbo.', tiers: [{ n: 'Street intercooler', p: 380, gain: 1.07, kt: 0.12, lv: 3, cls: 'street' }, { n: 'Sport intercooler', p: 720, gain: 1.13, kt: 0.22, lv: 5, cls: 'sport' }, { n: 'Race intercooler', p: 1250, gain: 1.18, kt: 0.32, lv: 7, cls: 'race' }] };
+T.nos = { n: 'Nitrous kit', cat: 'engine', opt: 1, gen: 1, life: 1e7, rep: 1, d: 'A bottle of nitrous oxide, its own fuel line and a spray nozzle in the intake. Hold the nitrous button at full throttle for a burst of extra power until the bottle runs dry, then refill it. A shot too big for the engine knocks stock pistons to bits — forged pistons take it.', tiers: [{ n: '50 shot nitrous kit', p: 620, shot: 50, w: 14, lv: 3, cls: 'street' }, { n: '100 shot nitrous kit', p: 1150, shot: 100, w: 14, lv: 5, cls: 'sport' }, { n: '150 shot nitrous kit', p: 1900, shot: 150, w: 15, lv: 7, cls: 'race' }] };
+const nosFill = p => p && Number.isFinite(p.n2o) ? clamp(p.n2o, 0, 1) : 1; // how full the bottle is (a new kit comes full)
+const nosCost = p => Math.round(8 + 52 * (1 - nosFill(p))); // a refill: €60 for an empty bottle
 T.crate = { n: 'Crate engine', cat: 'engine', noslot: 1, life: 1e9, d: 'A complete new engine, everything bolted on, ready to drop into an empty engine bay.', tiers: [{ n: 'Complete engine', p: 0 }] };
 // ----- body kits and compatibility kits (all optional: a car without them is just as it left the factory) -----
 // lip / skirt / diff: aero areas (m², − presses that end down) · flare: extra tyre width the arches take (mm) and how far
@@ -931,6 +936,7 @@ function slotsFor(M) {
   const tc = M.E.tc || M.E.turbo !== undefined;
   if (tc) { S('turbo', 'turbo', M.cfg === 'I' ? 'Turbocharger' : M.cyl >= 16 ? 'Turbochargers (×4)' : 'Turbochargers (×2)', [lid], ['man'], { opt: 1 }); S('icool', 'icool', 'Intercooler', back ? [lid] : ['bumper_F'], ['turbo'], { opt: 1 }); }
   S('swap', 'swap', 'Engine swap kit', ['block'], [], { opt: 1 });
+  S('nos', 'nos', 'Nitrous kit', [], [], { opt: 1 });
   S('fly', 'fly', 'Flywheel', [], ['crank']);
   S('clutch', 'clutch', 'Clutch', [], ['fly']);
   S('gbox', 'gbox', 'Gearbox', ['shaft', 'starter'], ['block']);
@@ -1239,6 +1245,15 @@ function analyze(car) {
   A.kw = pk; A.hp = pk * 1.341; A.hpR = pkR; A.nm = tk; A.nmR = tkR; A.leanMax = leanMax;
   A.knock = clamp(leanMax > 1.03 ? (leanMax - 1) * 1.5 : 0, 0, 1);
   const kLim = 0.7 + A.icKT; if (A.boostBar > kLim && !A.forged) A.knock = Math.max(A.knock, clamp((A.boostBar - kLim) * 0.22, 0, 0.3)); // stock pistons don't like high boost
+  // ---------- nitrous: extra power only while the button is held at full throttle, until the bottle is empty ----------
+  // About the same extra torque all the way up the rev range, so the shot (in hp) is what it adds near peak power.
+  // A shot that is big next to what the engine makes on its own hammers stock pistons; forged ones take far more.
+  A.nos = null;
+  const nz = P.nos;
+  if (nz && nz.c > 0.05) {
+    const tt = tierOf(nz), hpN = tt.shot * hl(nz.c, 0.3, 0.35), ratio = tt.shot / Math.max(M.hp, 30);
+    A.nos = { shot: tt.shot, hp: hpN, nm: hpN / 1.341 * 9549 / clamp(A.hpR, 3000, 7000), fill: nosFill(nz), rate: tt.shot / 3000, minR: Math.min(3000, A.rl * 0.45), risk: clamp((ratio - (A.forged ? 1.05 : 0.45)) * 2, 0, 2) };
+  }
 
   // ---------- cooling ----------
   const beltOK = has('fbelt') && c('fbelt') > 0.02;
@@ -1512,7 +1527,7 @@ function makeSim(car, A, o = {}) {
   const s = {
     v: 0, x: 0, t: 0, rpm: 0, gear: 1, on: false, bf: 0, temp: o.temp ?? 24, chg: A.chg,
     thr: 0, brk: 0, shiftT: 0, spin: false, cslip: false, launching: false, auto: true, mf: 0, mfT: 0, a: 0, load: 0,
-    knockT: 0, oilT: 0, ev: [], grind: 0, maxV: 0, popped: 0, volts: 12, oilTemp: (o.temp ?? 24) * 0.9, oilPr: 0, surgeT: 0, bearT: 0, hotT: 0, clT: 0
+    knockT: 0, oilT: 0, ev: [], grind: 0, maxV: 0, nos: false, nosK: 0, popped: 0, volts: 12, oilTemp: (o.temp ?? 24) * 0.9, oilPr: 0, surgeT: 0, bearT: 0, hotT: 0, clT: 0
   };
   const clL0 = Math.max(0.05, Math.min(1, car.fl.cool.l * 1.35));
   const emit = (txt, sev, id) => s.ev.push({ txt, sev, id, t: s.t });
@@ -1565,9 +1580,14 @@ function makeSim(car, A, o = {}) {
     s.bf += (bt - s.bf) * Math.min(1, dt / Math.max(0.12, A.lag));
     s.mfT -= dt;
     if (s.mfT <= 0) { s.mfT = 0.035; let m = 0; const lf = 0.75 + 0.5 * thr * (1 + s.bf * 0.6); for (const cy of A.cyl) if (Math.random() < Math.min(1, cy.mis * lf)) m++; s.mf = s.on ? m / A.cyl.length : 0; } // a weak spark fails more under load and boost
+    // nitrous: sprays while the button is held, flat out, in gear and above the switch-on revs
+    const nz = A.nos, np = car.parts.nos;
+    s.nos = !!(nz && np && inp.nos && s.on && thr > 0.85 && s.gear > 0 && s.rpm > nz.minR && s.rpm < A.rl && nosFill(np) > 0);
+    if (s.nos) { np.n2o = Math.max(0, nosFill(np) - nz.rate * dt); if (!np.n2o) emit('The nitrous bottle is empty', 2, 'nosout'); }
+    const nT = s.nos ? nz.nm * (1 - s.mf) : 0;
     let engT = 0; s.limiter = false; s.derate = false;
     if (s.on) {
-      engT = A.tq(Math.max(s.rpm, 900), s.bf) * thr * (1 - s.mf);
+      engT = A.tq(Math.max(s.rpm, 900), s.bf) * thr * (1 - s.mf) + nT;
       if (s.temp > 121) { engT *= 0.65; s.derate = true; }
       if (s.rpm >= A.rl) { engT = 0; s.limiter = true; }
     }
@@ -1584,7 +1604,7 @@ function makeSim(car, A, o = {}) {
       if (!s.on && s.rpm < 30) s.rpm = 0;
     } else if (wr < launchR && thr > 0.05) {
       const target = Math.min(launchR, A.rl - 200);
-      Tc = Math.min(A.tq(Math.max(target, 900), s.bf) * thr * (1 - s.mf), A.clutchCap);
+      Tc = Math.min(A.tq(Math.max(target, 900), s.bf) * thr * (1 - s.mf) + nT, A.clutchCap);
       s.rpm += (Math.max(target, wr) - s.rpm) * Math.min(1, dt * 7);
       s.launching = true;
     } else if (wr < A.idle * 0.85) {
@@ -1645,6 +1665,12 @@ function makeSim(car, A, o = {}) {
       s.knockT += dt;
       for (let i = 1; i <= A.M.cyl; i++) { const p = car.parts['piston' + i]; if (p) p.c = Math.max(0, p.c - A.knock * 0.004 * dt * 60 / 60); }
     }
+    // too big a shot of nitrous for stock pistons: detonation hammers them while it sprays
+    if (s.nos && nz.risk > 0) {
+      s.nosK += dt;
+      for (let i = 1; i <= A.M.cyl; i++) { const p = car.parts['piston' + i]; if (p) p.c = Math.max(0, p.c - nz.risk * 0.01 * dt * (0.6 + 0.8 * (hashStr(p.u || 'p') % 7) / 7)); }
+      if (s.nosK > 1.5 && !s.nosW) { s.nosW = 1; emit('Pinging under nitrous — that shot is too big for stock pistons', 2, 'nosknock'); }
+    }
     // gearbox jumping out
     if (engaged && Tc > 0.4 * pkT && A.gbC < 0.35 && Math.random() < (0.35 - A.gbC) * 0.6 * dt) { s.gear = 0; s.popped++; emit('Jumped out of gear under load!', 2, 'pop'); }
     // timing belt snapping
@@ -1662,7 +1688,7 @@ function makeSim(car, A, o = {}) {
 }
 
 // fast benchmark: 0-100, quarter mile, 100-0
-function benchmark(car, A) {
+function benchmark(car, A, nos) { // nos: hold the nitrous button all the way (on a copy: the real bottle isn't used)
   if (!A.runs || !A.canDrive) return null;
   const clone = JSON.parse(JSON.stringify(car));
   const s = makeSim(clone, analyze(clone), { temp: 90, fastShift: true });
@@ -1670,7 +1696,7 @@ function benchmark(car, A) {
   const dt = 1 / 200, tr = [];
   let t100 = null, qm = null, trap = null, braking = false, b0 = null, v0 = 0, b100 = null, t60 = null;
   while (s.t < 70) {
-    s.step(dt, braking ? { thr: 0, brk: 1 } : { thr: 1, brk: 0 });
+    s.step(dt, braking ? { thr: 0, brk: 1 } : { thr: 1, brk: 0, nos: nos ? 1 : 0 });
     if (!s.on && !braking) braking = true;
     if (!t60 && s.v >= 16.67) t60 = s.t;
     if (!t100 && s.v >= 27.78) t100 = s.t;
@@ -1728,6 +1754,7 @@ function stageSim(A, segs) {
   return { time: t, v: Array.from(v), top: top * 3.6, len: N * ds };
 }
 // dyno sweep in direct drive
+function nosPeak(A) { let pk = 0; for (let r = A.nos.minR; r <= A.rl; r += 50) pk = Math.max(pk, (A.tq(r) + A.nos.nm) * r / 9549 * 1.341); return pk; } // flywheel hp with the button held
 function dynoCurve(A) {
   const pts = [];
   for (let r = 1200; r <= A.rl; r += 50) {
@@ -3933,6 +3960,23 @@ PB.icool = (g, grp, car, m, k, p) => {
   }
   return { out: g.back ? [0, 0.9, 0] : [0.6, -0.2, 0] };
 };
+PB.nos = (g, grp, car, m, k, p) => { // nitrous: a bottle strapped down in the passenger footwell, a braided line to a solenoid and nozzle at the intake
+  const { sx, zd } = cockpitAt(g), z = -zd, r = 0.072, x0 = sx - 0.5, x1 = sx - 0.12, y = g.ys + 0.075 + r, tier = p ? p.tier : 0;
+  const bottle = m.p({ c: tier === 2 ? 0x16181c : 0x1d5fd0, m: 0.45, r: 0.3, k: 'metal' }), ch = m.p(MS.chrome), bk = m.p(MS.black), dk = m.p(MS.dark);
+  gCyl(grp, bottle, r, x1 - x0 - 0.06, 'x', (x0 + x1) / 2 - 0.01, y, z, 20);
+  gCyl(grp, bottle, r, 0.05, 'x', x0 + 0.015, y, z, 20, r * 0.55); gCyl(grp, bottle, r * 0.55, 0.05, 'x', x1 - 0.045, y, z, 20, r); // domed ends
+  if (tier === 2) gCyl(grp, m.p({ c: 0x1d5fd0, m: 0.45, r: 0.3, k: 'metal' }), r + 0.002, 0.05, 'x', (x0 + x1) / 2, y, z, 20);
+  gCyl(grp, ch, 0.02, 0.05, 'x', x1 + 0.01, y, z, 10); gCyl(grp, m.p(MS.red), 0.028, 0.018, 'x', x1 + 0.04, y, z, 12); // valve and hand wheel
+  gCyl(grp, ch, 0.014, 0.06, 'y', x1 + 0.01, y + 0.04, z, 8); gCyl(grp, ch, 0.02, 0.012, 'y', x1 + 0.01, y + 0.075, z, 10); // pressure gauge
+  for (const xs of [x0 + 0.09, x1 - 0.1]) { gTorus(grp, dk, r + 0.006, 0.008, 'x', xs, y, z); gBox(grp, dk, xs - 0.02, xs + 0.02, g.ys + 0.065, g.ys + 0.085, z - r - 0.01, z + r + 0.01); } // brackets
+  const c = g.E(...carbPos(g)), lineR = 0.008, hose = m.p({ c: 0x8a8d92, m: 0.7, r: 0.35, k: 'metal' });
+  const back = c[0] < sx - 0.5; // the engine is behind the seats
+  const pts = back ? [[x1 + 0.03, y, z], [x1 + 0.06, g.ys + 0.1, z * 0.6], [sx - 0.8, g.ys + 0.1, 0], [c[0] + 0.2, g.ys + 0.12, c[2] * 0.5], [c[0] + 0.12, c[1] + 0.05, c[2] + 0.1]]
+    : [[x1 + 0.03, y, z], [x1 + 0.08, y + 0.05, z * 0.9], [sx + 0.02, g.yb - 0.25, z * 0.7], [c[0] - 0.2, c[1] + 0.1, c[2] * 0.6 + z * 0.2], [c[0] - 0.12, c[1] + 0.05, c[2] + 0.1]];
+  gTube(grp, hose, pts, lineR, false, 32);
+  const sp = pts[pts.length - 1]; gCyl(grp, ch, 0.024, 0.07, 'y', sp[0], sp[1] + 0.02, sp[2], 12); gCyl(grp, bk, 0.026, 0.02, 'y', sp[0], sp[1] + 0.065, sp[2], 12); // solenoid
+  return { out: [0, 0.5, -0.9] };
+};
 PB.bat = (g, grp, car, m, k, p) => {
   const W2 = g.W / 2, x = g.back ? g.xfA + 0.28 : g.xws + 0.18, z = g.back ? -0.35 : W2 - 0.38, y = g.back ? Math.min(g.r + 0.12, g.hy(x + 0.12) - 0.27) : g.r + 0.16;
   const bk = m.p(MS.black), dk = m.p(MS.dark);
@@ -4075,6 +4119,15 @@ function buildCar(car, opt = {}) {
   for (const pr of Object.values(parts)) for (const mm of pr.mats) if (mm.userData.kind === 'glass') { mm.color.lerp(new THREE.Color(0x0c0e10), car.tint || 0); const o0 = mm.userData.t0 ?? (mm.userData.t0 = mm.userData.op); mm.opacity = o0 + (car.tint || 0) * (0.94 - o0); mm.envMapIntensity = 1 - (car.tint || 0) * 0.75; mm.userData.op = mm.opacity; mm.userData.base = mm.color.clone(); }
   return { root, eng, sprung, parts, g };
 }
+// Rust on body panels. It only shows once a panel is below 70 % (crash damage counts as bent metal, not rust) and
+// spreads the lower it goes: 0 = none, 1 = rotten through. Glass, lamps and carbon parts don't rust.
+const NORUST = new Set(['wshield', 'rglass', 'hl', 'tl']);
+function bodyRust(p) {
+  if (!p || p.burnt || NORUST.has(p.t) || !T[p.t] || T[p.t].cat !== 'body' || tierOf(p).mat === 'carbon') return 0;
+  const ce = 1 - (1 - p.c) * (1 - (p.dent || 0) * 0.75);
+  return ce < 0.7 ? clamp((0.7 - ce) / 0.7, 0, 1) : 0;
+}
+const rustWear = r => r > 0 ? 0.15 + 0.6 * r ** 0.8 : 0; // the shader's rust amount: a few spots on the sills just under 70 %, most of the panel near 0 %
 // rust / wear on visible materials. Paint and metal rust in patches, not as a tint: noise on the part's own surface
 // decides where, and on the body the lowest metal goes first (sills and arch lips before the roof). Old paint fades and
 // loses its shine, engine metal gathers oily grime, tread grooves wear away, and a smashed lamp goes dark.
@@ -4119,6 +4172,7 @@ function wearify(m) {
 const TYREC = new THREE.Color(0x070708), WCOL = new THREE.Color(), WGREY = new THREE.Color(0x3b3b3c);
 function tintPart(pr, p) {
   const c = p ? p.c : 1, f = (1 - c) * (1 - (p && p.dent || 0) * 0.75), seed = p ? (hashStr(p.u || 'x') % 997) / 7.3 : 0; // crash damage is bent metal, not rust
+  const bR = p && T[p.t] && T[p.t].cat === 'body' ? bodyRust(p) : -1; // body panels: no rust above 70 %, then more and more of it (-1: not a body panel)
   const wheel = p && (p.t === 'tire' || p.t === 'rim');
   if (p && p.burnt) { // fire damage: charred and dull all over
     for (const mm of pr.mats) { const kd = mm.userData.kind; if (kd === 'glass' || kd === 'lamp') continue; mm.color.copy(mm.userData.base).lerp(SOOT, kd === 'paint' ? 0.88 : 0.7); mm.roughness = 0.95; mm.metalness = Math.min(mm.userData.m0 ?? 0.1, 0.12); if (mm.userData.cc0) mm.clearcoat = 0; const W = mm.userData.wear; if (W) { W.uWear.value = 0; W.uDirt.value = 0.6; W.uSeed.value = seed; } }
@@ -4131,14 +4185,14 @@ function tintPart(pr, p) {
       if (p && p.t === 'tire') { if (c < 0.3) mm.color.copy(TYREC); W.uWear.value = 0; W.uDirt.value = 0; continue; } // bald: the tread grooves are gone
       if (kd === 'paint') {
         const b = mm.userData.base, lum = b.r * 0.3 + b.g * 0.59 + b.b * 0.11; mm.color.lerp(WCOL.setRGB(lum, lum, lum).multiplyScalar(1.15), f * 0.4); // sun-faded
-        W.uWear.value = clamp(f * 0.85 - 0.2, 0, 1); W.uDirt.value = f * 0.3; W.uLow.value = 1;
+        W.uWear.value = bR >= 0 ? rustWear(bR) : clamp(f * 0.85 - 0.2, 0, 1); W.uDirt.value = f * 0.3; W.uLow.value = 1;
         mm.roughness = mm.userData.r0 + f * 0.35 * (0.95 - mm.userData.r0); mm.metalness = mm.userData.m0 * (1 - f * 0.5);
         if (mm.userData.cc0) mm.clearcoat = mm.userData.cc0 * Math.max(0.12, 1 - f * 1.3);
       } else if (wheel) { W.uWear.value = clamp(f - 0.35, 0, 1) * 0.6; W.uDirt.value = 0.1 + f * 0.5; }
-      else { W.uWear.value = clamp(f * 0.95 - 0.2, 0, 1) * (kd === 'chrome' ? 0.7 : 0.9); W.uDirt.value = 0.1 + f * 0.55; }
+      else { W.uWear.value = (bR >= 0 ? rustWear(bR) : clamp(f * 0.95 - 0.2, 0, 1)) * (kd === 'chrome' ? 0.7 : 0.9); W.uDirt.value = 0.1 + f * 0.55; }
     } else if (kd === 'rubber') mm.color.copy(mm.userData.base).lerp(WGREY, f * 0.45); // old rubber goes grey and dusty
     else if (kd === 'lamp') { const ud = mm.userData, dead = c < 0.4; if (ud.ei0 === undefined) ud.ei0 = ud.ei; ud.ei = dead ? 0 : ud.ei0; mm.color.copy(ud.base).multiplyScalar(dead ? 0.42 : 1); }
-    else if (kd === 'paint' || kd === 'metal' || kd === 'chrome') { mm.color.copy(mm.userData.base).lerp(RUST, f * 0.6 * (kd === 'chrome' ? 0.8 : 1)); if (kd === 'paint') { mm.roughness = mm.userData.r0 + f * 0.6 * (0.95 - mm.userData.r0); mm.metalness = mm.userData.m0 * (1 - f * 0.6); if (mm.userData.cc0) mm.clearcoat = mm.userData.cc0 * Math.max(0, 1 - f); } }
+    else if (kd === 'paint' || kd === 'metal' || kd === 'chrome') { mm.color.copy(mm.userData.base).lerp(RUST, (bR >= 0 ? bR : f) * 0.6 * (kd === 'chrome' ? 0.8 : 1)); if (kd === 'paint') { mm.roughness = mm.userData.r0 + f * 0.6 * (0.95 - mm.userData.r0); mm.metalness = mm.userData.m0 * (1 - f * 0.6); if (mm.userData.cc0) mm.clearcoat = mm.userData.cc0 * Math.max(0, 1 - f); } }
   }
 }
 // ----- worn metal you can see in the shape, not just the colour -----
@@ -4632,7 +4686,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-11.3', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+const BUILD = '2026-12-11.4', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
 // Saving: every action that changes the garage saves, a timer saves anything else that changed (every 3 s, only when
 // something did), and the page saves once more as it is hidden, reloaded or closed. lastSave is what is in storage now.
 let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleWarned = false;
@@ -4764,6 +4818,20 @@ const missingBase = (car, k) => slotOf(car, k).base.filter(b => !car.parts[b]);
 const reachable = (car, k) => blockers(car, k).length === 0;
 function closure(car, k) { const out = new Set(), go = x => { for (const c of covOf(car, x)) if (!out.has(c)) { out.add(c); go(c); } }; go(k); return out; }
 function sellVal(p) { const base = pPrice(p) || 50; return p.c >= 0.99 ? Math.round(base * 0.6) : Math.max(1, Math.round(base * p.c * 0.3)); }
+// rust on the bolt-on body panels (the shell has its own weld-up in Paint & tuning): treated on the car, then the paint is blended in
+const RUSTFIX = 0.92;
+const rustCost = p => Math.round((pPrice(p) || 60) * 0.35 * (1 - p.c) + 20 + 60 * bodyRust(p));
+function rustyPanels(car) {
+  if (!car) return [];
+  return carSlots(car).filter(s => s.k !== 'shell' && T[s.t].cat === 'body').map(s => ({ k: s.k, lab: s.lab, p: car.parts[s.k] })).filter(o => o.p && bodyRust(o.p) > 0).map(o => ({ ...o, r: bodyRust(o.p), cost: rustCost(o.p) }));
+}
+function fixRust(L) {
+  const car = liftCar(); if (!car || !L.length) return;
+  const cost = L.reduce((a, o) => a + o.cost, 0); if (G.money < cost) return;
+  book(-cost, 'body', car, L.length > 1 ? 'Rust repair: ' + L.length + ' panels' : 'Rust repair: ' + L[0].lab);
+  for (const o of L) { o.p.c = Math.max(o.p.c, RUSTFIX); o.p.k = true; }
+  rebuildView(); toast((L.length > 1 ? 'Treated the rust on ' + L.length + ' panels' : 'Treated the rust on the ' + L[0].lab.toLowerCase()) + ' · ' + money(cost), 'good'); refresh();
+}
 function repairCost(p) { return Math.round((pPrice(p) || 50) * (0.35 * (1 - p.c) + 0.12 * (p.dents ? p.dents.length : 0)) + 5); } // beating out dents is labour
 
 // ----- removing & fitting -----
@@ -5506,8 +5574,10 @@ function effectText(car, A, k) {
     case 'pads': case 'disc': case 'cal': case 'shoes': case 'drum': { const sh = w[0] === 'F' ? 0.34 : 0.16; return `Braking at this wheel: ${B(Math.round(A.bf[w] / sh * 100) + '%')} of new.`; }
     case 'tire': case 'rim': case 'shock': case 'spring': case 'arm': return `Corner grip ${B(A.lat[w].toFixed(2))} · traction ${A.mu[w].toFixed(2)}.`;
     case 'muff': case 'expipe': case 'man': return `Exhaust noise ${B(Math.round(A.db) + ' dB')}.`;
-    case 'shell': return `Rust ${B(pct(1 - p.c))} · repair it in Paint & tuning.`;
+    case 'shell': { const r = bodyRust(p); return r ? `Rust showing: ${B(pct(r))} · weld it up in Paint & tuning.` : p.c < 0.94 ? 'No rust showing yet (it starts below 70 %) · restore it in Paint & tuning.' : 'Sound.'; }
+    case 'nos': return A.nos ? `+${B(Math.round(A.nos.hp) + ' hp')} while you hold the button · bottle ${B(pct(A.nos.fill))}` + (A.nos.risk ? ' · ' + B('stock pistons won’t take this shot for long') : '') + '.' : 'Worn out: the solenoids no longer open. Repair it on the bench or fit a new kit.';
   }
+  if (p && T[t].cat === 'body' && bodyRust(p)) return `Rust showing: ${B(pct(bodyRust(p)))} · treat it in Paint & tuning.`;
   return '';
 }
 function renderCard() {
@@ -5533,7 +5603,7 @@ function renderCard() {
   // the main thing you can do, first
   if (p) {
     if (t.fixed) h += `<p class="dim small">Part of the car — it doesn’t come off.</p>`;
-    else if (reach) h += `<div class="bigacts"><button class="btn pri big" data-act="remove" data-k="${k}">Remove ${esc(s.lab.toLowerCase())}<kbd>X</kbd></button>${s.t === 'bat' && p.chg < 0.98 ? `<button class="btn big" data-act="charge">Charge battery</button>` : ''}</div>`;
+    else if (reach) h += `<div class="bigacts"><button class="btn pri big" data-act="remove" data-k="${k}">Remove ${esc(s.lab.toLowerCase())}<kbd>X</kbd></button>${s.t === 'bat' && p.chg < 0.98 ? `<button class="btn big" data-act="charge">Charge battery</button>` : ''}${s.t === 'nos' && nosFill(p) < 0.99 ? `<button class="btn big" data-act="nosfill" ${G.money < nosCost(p) ? 'disabled' : ''}>Refill the bottle · ${money(nosCost(p))}</button>` : ''}</div>`;
     else {
       const path = pathTo(car, k);
       h += `<div class="block">In the way:<div class="chips">${b.map(chip).join('')}</div></div>`;
@@ -5592,6 +5662,7 @@ document.addEventListener('toggle', e => { if (e.target.id === 'buyd') { UI.buyO
 function tierInfo(tid, i) {
   const tt = T[tid].tiers[i], o = [];
   const f = { flow: v => v !== 1 && 'flow ×' + v, cap: v => v !== 1 && (tid === 'clutch' ? 'holds ×' : tid === 'rad' ? 'cooling ×' : 'capacity ×') + v, pk: v => v > 1 && 'top-end +' + Math.round((v - 1) * 100) + '%', lo: v => v < 1 && 'low-end ' + Math.round((v - 1) * 100) + '%', eff: v => v > 1 && 'power +' + ((v - 1) * 100).toFixed(1) + '%', mu: v => 'grip ' + v, lat: v => 'cornering ' + v, grip: v => v > 1 && 'handling +' + Math.round((v - 1) * 100) + '%', db: v => v + ' dB', life: v => 'lasts ×' + v, inr: v => v < 1 && 'lighter', lsd: v => v && 'limited slip', g5: v => v && '5 gears', close: v => v && 'close ratios', out: v => 'output ×' + v, ah: v => v + ' Ah', rl: v => v && '+' + v + ' rpm', fr: v => v > 1 && '+1.5% power', w: v => v && (v > 0 ? '+' : '') + v + ' kg', fade: v => v < 1 && 'less fade', bar: v => v + ' bar boost', spool: v => v > 0.45 ? 'spools late' : v < 0.35 ? 'spools early' : '', forged: v => v && 'takes high boost', cda: v => '+' + Math.round(v * 100) / 100 + ' drag' };
+  if (tid === 'nos') return '+' + tt.shot + ' hp while you hold the button';
   if (tid === 'wing') return 'cornering +' + Math.round((tt.lat - 1) * 100) + '% · drag +' + Math.round(tt.cda / 0.65 * 100) + '%';
   for (const [k, v] of Object.entries(tt)) if (f[k]) { const r = f[k](v); if (r) o.push(r); }
   return o.join(' · ');
@@ -5892,13 +5963,15 @@ function openWin(w, keep) {
         if (A.leanMax > 1.03) notes.push('Runs <b>lean</b> high up — the carb or fuel pump can’t keep up' + (A.hasTurbo ? ' with the boost' : '') + '. Power is capped and it may knock.');
         if (A.knock > 0.05) notes.push('<b>Detonation</b> under load' + (A.boostBar > 0.7 && !A.forged ? ' — forged pistons take high boost' : '') + '. It will eat pistons.');
         if (D.cur.some(p => p.slip)) notes.push('The <b>clutch slips</b> at full torque — fit a stronger clutch.');
+        if (A.nos && A.nos.risk > 0) notes.push(`The <b>${A.nos.shot} shot</b> of nitrous is too much for ${A.forged ? 'this small engine, even on forged pistons' : 'stock pistons'} — every burst knocks them about.${A.forged ? ' A smaller shot is kinder.' : ' Forged pistons take it.'}`);
+        if (A.nos && A.nos.fill < 0.05) notes.push('The <b>nitrous bottle is empty</b> — refill it from the kit’s part card or in Service.');
         if (fl.cool.l >= 0.5 && A.tempFull > 112) notes.push('Gets <b>hot</b> at full load (' + Math.round(A.tempFull) + ' °C) — a bigger radiator helps.');
         if (b0.t100 && F.t100 && A.hp > F.hp * 1.4 && b0.t100 > F.t100 * 0.85) notes.push('All that power and not much quicker off the line — <b>grippier tyres</b>, a limited-slip diff or lower gearing would help.');
         if (notes.length) b += `<ul class="codes">${notes.map(n => `<li class="s2">${n}</li>`).join('')}</ul>`;
         const d = (v, f, unit, dig = 0, lowGood) => { if (v == null) return '<td class="n">—</td><td class="n dim">' + (f == null ? '' : f.toFixed(dig) + ' ' + unit) + '</td><td></td>'; const df = f == null ? null : v - f, good = df == null ? 0 : (lowGood ? -df : df); return `<td class="n"><b>${v.toFixed(dig)}</b> ${unit}</td><td class="n dim">${f == null ? '' : f.toFixed(dig) + ' ' + unit}</td><td class="n ${good > 0.001 ? 'up' : good < -0.001 ? 'dn' : ''}">${df == null || Math.abs(df) < Math.pow(10, -dig) ? '' : (df > 0 ? '+' : '−') + Math.abs(df).toFixed(dig)}</td>`; };
         b += `<table class="tbl dyt"><thead><tr><th></th><th class="n">Now</th><th class="n">Factory new</th><th class="n">Change</th></tr></thead><tbody>
-          <tr><th>Power</th>${d(A.hp, F.hp, 'hp')}</tr><tr><th>Torque</th>${d(A.nm, F.nm, 'Nm')}</tr><tr><th>Weight</th>${d(A.kg, F.kg, 'kg', 0, 1)}</tr><tr><th>Power to weight</th>${d(pw, fpw, 'hp/t')}</tr>
-          <tr><th>0–100 km/h</th>${d(b0.t100, F.t100, 's', 1, 1)}</tr><tr><th>¼ mile</th>${d(b0.qm, F.qm, 's', 2, 1)}</tr><tr><th>Top speed</th>${d(vm.vmax, F.vmax, 'km/h')}</tr>
+          <tr><th>Power</th>${d(A.hp, F.hp, 'hp')}</tr>${A.nos ? `<tr><th>Power on nitrous</th>${d(nosPeak(A), null, 'hp')}</tr>` : ''}<tr><th>Torque</th>${d(A.nm, F.nm, 'Nm')}</tr><tr><th>Weight</th>${d(A.kg, F.kg, 'kg', 0, 1)}</tr><tr><th>Power to weight</th>${d(pw, fpw, 'hp/t')}</tr>
+          <tr><th>0–100 km/h</th>${d(b0.t100, F.t100, 's', 1, 1)}</tr><tr><th>¼ mile</th>${d(b0.qm, F.qm, 's', 2, 1)}</tr>${A.nos ? `<tr><th>¼ mile on nitrous</th>${d(D.bn ? D.bn.qm : null, null, 's', 2, 1)}</tr>` : ''}<tr><th>Top speed</th>${d(vm.vmax, F.vmax, 'km/h')}</tr>
           <tr><th>Cornering grip</th>${d(A.latG, F.latG, 'g', 2)}</tr><tr><th>Balance</th><td class="n" colspan="3"><b>${A.balN}</b> · tyres ${A.tw.FL}${A.tw.FR !== A.tw.FL ? '/' + A.tw.FR : ''} front, ${A.tw.RL}${A.tw.RR !== A.tw.RL ? '/' + A.tw.RR : ''} rear</td></tr><tr><th>Braking 100–0</th>${d(b0.b100, F.b100, 'm', 0, 1)}</tr><tr><th>Fuel use</th>${d(A.l100, F.l100, 'l/100 km', 1, 1)}</tr></tbody></table>`;
         if (!A.canDrive) b += '<p class="dim small">Road figures need a complete drivetrain, wheels and brakes.</p>';
       }
@@ -5994,8 +6067,13 @@ function openWin(w, keep) {
       b += `<h3 style="margin-top:14px">Finish</h3><p class="small dim">${esc(F.d)} A new finish means a full respray: ${money(pc)} plus the finish.</p><div class="fins">${Object.entries(FIN).map(([id, f]) => { const lk = f.lv > level(), on = id === fin, pr = pc + f.p; return `<button class="fin ${on ? 'on' : ''}" data-act="finish" data-f="${id}" ${lk || on || G.money < pr ? 'disabled' : ''} aria-pressed="${on}"><span class="fsw fs-${id}" style="--c:${car.col}"></span><b>${esc(f.n)}</b><small>${on ? 'on the car' : lk ? 'level ' + f.lv : money(pr)}</small></button>`; }).join('')}</div>`;
       const rf = car.rimf || '', alloy = WHEELS.some(w => car.parts['rim_' + w]);
       b += `<h3 style="margin-top:14px">Wheel finish</h3><p class="small dim">Refinishes the four wheels on the car${alloy ? '' : ' — fit the wheels first'}.</p><div class="fins">${[['', 'As made', 0], ...Object.entries(RIMF).map(([id, f]) => [id, f.n, RIMP[id]])].map(([id, n, p]) => { const on = id === rf; return `<button class="fin ${on ? 'on' : ''}" data-act="rimfin" data-f="${id}" ${on || !alloy || G.money < p ? 'disabled' : ''} aria-pressed="${on}"><span class="fsw rs-${id || 'std'}"></span><b>${esc(n)}</b><small>${on ? 'on the car' : p ? money(p) : 'free'}</small></button>`; }).join('')}</div>`;
-      const shD = (car.parts.shell.dents || []).length;
-      b += `<h3 style="margin-top:14px">Body shell: rust &amp; dents</h3><p>Rust: <b>${pct(1 - rust)}</b>${shD ? ` · <b>${shD}</b> dent${shD > 1 ? 's' : ''} in the shell` : ''} ${rust < 0.94 || shD ? `<button class="btn" data-act="rust" ${G.money < rc ? 'disabled' : ''}>Weld, beat out &amp; fill · ${money(rc)}</button>` : '<span class="chip ok">sound</span>'}</p><p class="small dim">Dented doors, wings, bumpers and lids: repair them from the part list (or fit new ones). Dents spoil the airflow — more drag, less downforce.</p>`;
+      const shD = (car.parts.shell.dents || []).length, shR = bodyRust(car.parts.shell);
+      b += `<h3 style="margin-top:14px">Body shell: rust &amp; dents</h3><p>Shell condition: <b>${pct(rust)}</b>${shR ? ` · rust showing: <b>${pct(shR)}</b>` : ''}${shD ? ` · <b>${shD}</b> dent${shD > 1 ? 's' : ''} in the shell` : ''} ${rust < 0.94 || shD ? `<button class="btn" data-act="rust" ${G.money < rc ? 'disabled' : ''}>Weld, beat out &amp; fill · ${money(rc)}</button>` : '<span class="chip ok">sound</span>'}</p>`;
+      const RP = rustyPanels(car), rAll = RP.reduce((a, o) => a + o.cost, 0);
+      b += `<h3 style="margin-top:14px">Rust on the panels</h3>`;
+      if (!RP.length) b += `<p><span class="chip ok">no rust showing</span> <span class="small dim">Panels start to rust once they drop below 70 %.</span></p>`;
+      else b += `<p class="small dim">Panels below 70 % rust, more the lower they get. Cutting out the rot, welding in new metal and blending the paint brings each one back to ${pct(RUSTFIX)}.</p><table class="tbl rusttbl"><tbody>${RP.map(o => `<tr><th>${esc(o.lab)}</th><td>${pct(o.p.c)} · rust <b>${pct(o.r)}</b></td><td><button class="btn" data-act="rustp" data-k="${o.k}" ${G.money < o.cost ? 'disabled' : ''}>Treat · ${money(o.cost)}</button></td></tr>`).join('')}</tbody></table>${RP.length > 1 ? `<p><button class="btn" data-act="rustall" ${G.money < rAll ? 'disabled' : ''}>Treat all ${RP.length} panels · ${money(rAll)}</button></p>` : ''}`;
+      b += `<p class="small dim">Dented doors, wings, bumpers and lids: repair them from the part list (or fit new ones). Dents spoil the airflow — more drag, less downforce.</p>`;
       b += `<h3 style="margin-top:14px">Window tint · €60</h3><div class="seg">${[[0, 'None'], [0.35, 'Light'], [0.6, 'Dark'], [0.85, 'Limo']].map(([v, n]) => `<button class="btn ${Math.abs((car.tint || 0) - v) < 0.01 ? 'on' : ''}" data-act="tint" data-v="${v}">${n}</button>`).join('')}</div>`;
       b += `<h3 style="margin-top:14px">Lowering · €80</h3><div class="seg">${[0, 20, 40, 60].map(v => `<button class="btn ${(car.drop || 0) === v ? 'on' : ''}" data-act="drop" data-v="${v}">${v ? '−' + v + ' mm' : 'Stock height'}</button>`).join('')}</div><p class="dim small">Lower is quicker through corners and better for drag launches, until the bumpers scrape.</p>`;
       if (car.job) b += `<p class="dim">This is a customer’s car — only change what they asked for.</p>`;
@@ -6006,6 +6084,7 @@ function openWin(w, keep) {
       b += `<table class="tbl stack"><thead><tr><th>Fluid</th><th>Level</th><th>Quality</th><th></th></tr></thead><tbody>${SERV.map(s => { const f = car.fl[s.id]; return `<tr><td>${s.n}<br><span class="small dim">${s.d}</span></td><td style="width:110px" data-l="Level">${bar(f.l)} ${pct(f.l)}</td><td style="width:110px" data-l="Quality">${bar(f.q)} ${pct(f.q)}</td><td class="n"><button class="chip" data-act="serv" data-s="${s.id}" data-full="0">Top up</button> <button class="chip" data-act="serv" data-s="${s.id}" data-full="1">Change · ${money(s.cost)}</button></td></tr>`; }).join('')}</tbody></table>`;
       const bt = car.parts.bat;
       b += `<p>Battery: ${bt ? `charge ${pct(bt.chg)} <button class="chip" data-act="charge">Charge</button>` : 'not fitted'} · Wheel alignment: ${pct(car.al)} <button class="chip" data-act="align" ${G.money < 40 ? 'disabled' : ''}>Align · €40</button></p>`;
+      const nz = car.parts.nos; if (nz) b += `<p>Nitrous bottle: ${pct(nosFill(nz))} ${nosFill(nz) < 0.99 ? `<button class="chip" data-act="nosfill" ${G.money < nosCost(nz) ? 'disabled' : ''}>Refill · ${money(nosCost(nz))}</button>` : '<span class="chip ok">full</span>'}</p>`;
       const A = analyze(car); if (A.warn.length) b += `<ul class="codes">${A.warn.map(x => `<li class="s2">${esc(x)}</li>`).join('')}</ul>`;
     }
   } else if (w === 'diag') {
@@ -6049,7 +6128,7 @@ function openWin(w, keep) {
     <h3>The further you go</h3><p>Each level brings better and more complex cars — up to Porsches, Ferraris and Lamborghinis — and bigger jobs: a customer may list several problems, and from level 4 some cars have faults the customer never noticed. When they ask you to look the car over, use <b>Damage (C)</b> to find every worn part. Cars for sale get rougher too, some with crash damage, a tired engine or worn-out suspension, and are priced to match.</p>
     <p class="touch-only"><b>On a phone:</b> tap <b>Edit</b> at the bottom (or tap the car) · pick Body, Chassis or Engine at the top · tap a part to select it · drag to turn, pinch to zoom · the <b>Parts</b> button on the right opens the list, where every part you can take off has its own <b>Remove</b> button.</p>
     <h3>Edit mode</h3><p>Press <b>Edit car</b> (or tap the car) to work on it. Pick a group at the top: <b>Body</b> shows the whole car, <b>Chassis</b> lifts the body away so the wheels, brakes, suspension and exhaust are in reach, and <b>Engine</b> shows the engine on its own. Click a part and it comes straight off into the <b>hotbar</b> along the bottom — that car’s own shelf. Parts you buy for the car go there too. Click a part in the hotbar to fit it — it swaps out whatever is in its place. The <b>⋯</b> on a hotbar part repairs, sells or shelves it. <b>Done</b> takes you back to the garage, where you return the car or drive it.</p>
-    <h3>Tuning</h3><p>Most parts come in classes: <span class="cls c-stock">Stock</span> <span class="cls c-street">Street</span> <span class="cls c-sport">Sport</span> <span class="cls c-race">Race</span>. Better parts unlock as you level up. A turbo needs fuel to match (carburettor and pump) or it runs lean and knocks; forged pistons take high boost; grippy tyres and a strong clutch put the power down; carbon and fibreglass panels cut weight. Check the result on the <b>Dyno</b>.</p>
+    <h3>Tuning</h3><p>Most parts come in classes: <span class="cls c-stock">Stock</span> <span class="cls c-street">Street</span> <span class="cls c-sport">Sport</span> <span class="cls c-race">Race</span>. Better parts unlock as you level up. A turbo needs fuel to match (carburettor and pump) or it runs lean and knocks; forged pistons take high boost; grippy tyres and a strong clutch put the power down; carbon and fibreglass panels cut weight. A <b>nitrous kit</b> fits any car: hold <b>Shift</b> (or the N₂O button) at full throttle when you drive or race for a burst of extra power until the bottle runs dry, then refill it on the kit’s card or in Service. Too big a shot for the engine eats stock pistons. Check the result on the <b>Dyno</b>.</p>
     <h3>Circuit racing</h3><p>In <b>Drive</b>, pick a circuit: <b>Practice</b> alone to set lap times, or <b>Race</b> three rivals for prize money (top three pay). Steer with A/D, and brake before the corners. Cars handle like real ones: the tyres slip at an angle, weight moves forward under braking and outward in a corner, too much speed makes the nose run wide (<b>understeer</b>), and lifting off or flooring it mid-corner can swing the tail out (<b>oversteer</b>). Locked brakes stop the car turning. Grass and gravel traps have little grip; tyre walls, armco and concrete walls stop you. <b>Stability control (ESC)</b>, on by default in the Drive window, catches slides; switch it off for power slides, but powerful cars will spin on full throttle. Pit lane: the lane beside the start straight, behind the pit wall, with garages and a 60 km/h sign. <b>T</b> puts you back on the track, <b>V</b> changes the camera: chase, far, bonnet, and cockpit, where the gauges and the steering wheel move. <b>Time trial</b>: three flying laps against gold, silver and bronze times worked out for your car — the medal pays once a day. <b>Mesa Speedway</b> is a banked oval: the 24° banking lets you take the turns far faster than on the flat; tuck in behind another car and its tow pulls you along.</p>
     <h3>Tyres, brakes and aero</h3><p>The panel above the speedometer is the car’s telemetry. Each <b>tyre</b> has a temperature — blue is cold, green is in its window, yellow and red are too hot — and the tread left. Cold tyres grip less (warm them up on the first lap); sliding heats them, and an overheated tyre goes greasy and wears fast. Racing slicks need heat most of all. Worn through to the cords, a tyre blows. <b>Brakes</b> heat up with every stop; past the pads’ limit they fade (race pads take more heat, vented discs cool faster), and old brake fluid can boil — the pedal goes soft. <b>Aero</b>: old saloons lift at speed, a wing or a hypercar’s floor presses the car down (more grip in fast corners, more drag), and lowering the car cuts the lift. <b>Oil</b> thins as it gets hot (old oil more so); low oil sloshes away from the pickup in long fast corners and the bearings suffer. Over-revving on a downshift bends valves; a slipping clutch burns out; misfires get worse under load.</p>
     <h3>Crash damage</h3><p>Hits leave real dents where the car touched — they add drag and lift, and down one side make the car wander at speed. A hard hit near a wheel bends the suspension (the car pulls) or punctures the tyre; a front-end hit can hole the radiator (coolant leaks and it overheats). Beat out the dents in the part list (Repair) or fit new panels; the body shell is fixed in Paint &amp; tuning.</p>
@@ -6059,7 +6138,7 @@ function openWin(w, keep) {
     <h3>Honor</h3><p>Like a good name in a small town, your <b>honor</b> (the meter at the top, or <b>J</b>) follows what you do. When you hand a customer’s car back you set the bill with a slider — a fair or generous price raises honor, overcharging lowers it, and asking far too much starts a row. You can also change dirty oil for free, add it to the bill, or leave it. Fixing more than they asked, and telling buyers about a car’s faults, raise honor; handing cars back unfinished, swapping out their good parts and hiding faults lower it. High honor means customers pay more and accept higher bills, more of them come by, buyers offer more, and the market and scrapyards offer you better cars for less (even a collector’s car each day). Low honor does the opposite.</p>
     <h3>Paint finishes and wheels</h3><p>In <b>Paint &amp; tuning</b> (T) pick a colour and a finish: gloss, metallic, pearl, satin, matte, candy, carbon fibre or chrome (the fancier ones unlock as you level up). A new finish is a full respray. You can also refinish the wheels — silver, gloss black, gunmetal, bronze, gold, white or chrome. Click the car’s picture there to see the result in 3D.</p>
     <h3>Scrapyards</h3><p>Press <b>S</b> for three yards full of cheap wrecks to restore (switch yards with <b>1 2 3</b>). <b>Rusty Acres</b> has old rust buckets, barn finds and seized engines; <b>Last Stop Breakers</b> has cars stripped for parts and shells with no engine; <b>Crash &amp; Carry</b> has crashed, flooded and burnt-out write-offs. Click a car to walk round it in 3D and press <b>See through</b> to check the engine bay before you buy. Towing is extra.</p>
-    <p>Fixing them: weld the rust in <b>Paint &amp; tuning</b> and respray a burnt car; repair bent panels and wheels on the bench (the ⋯ on a hotbar part) or buy new ones; a <b>seized</b> engine turns again with a good crankshaft and new pistons (or swap the engine); a <b>flooded</b> car needs every fluid changed and new electrics; a shell with <b>no engine</b> takes a crate engine or a bare block from the parts shop. <b>Buy missing</b> in the hotbar orders every missing part at once.</p>
+    <p>Fixing them: weld the rust on the shell and treat every rusty panel in <b>Paint &amp; tuning</b> (body panels start to rust below 70 %) and respray a burnt car; repair bent panels and wheels on the bench (the ⋯ on a hotbar part) or buy new ones; a <b>seized</b> engine turns again with a good crankshaft and new pistons (or swap the engine); a <b>flooded</b> car needs every fluid changed and new electrics; a shell with <b>no engine</b> takes a crate engine or a bare block from the parts shop. <b>Buy missing</b> in the hotbar orders every missing part at once.</p>
     <h3>3D previews</h3><p>Every part and car in the shops, the hotbar, the stock room and on a part’s card has a picture. Click it to turn it round in 3D: drag or the arrow keys turn it, scroll or <b>+ −</b> zoom, <b>Space</b> stops it spinning, <b>Esc</b> closes. On a hotbar part it’s in the <b>⋯</b> menu.</p>
     <h3>Inspect</h3><p>Press <b>I</b> (or the Inspect button) to look at parts without taking them off: point at a part to see what it is, click it to see what it does, what it bolts onto and what bolts onto it. Everything else fades so you can see where it sits.</p>
     <h3>Turbos and kits</h3><p>Turbo-ready engines take a turbo and an intercooler; the others are built without one. Engines with a factory turbo still run with it removed — just slower. The <b>Kits</b> tab in the parts shop sells matched sets for the car on the lift (turbo kits, Stage 1–3 engine kits, suspension, brakes, wheels, body) for less than the parts one by one; they land in the hotbar, ready for <b>Fit all</b>. In <b>Engines</b> you can buy any engine pre-built (a crate engine), as a kit of every part to build yourself, or as a bare block.</p>
@@ -6079,10 +6158,10 @@ function openWin(w, keep) {
 // ----- dyno -----
 const FACTA = {}; const factoryA = mid => FACTA[mid] || (FACTA[mid] = analyze(makeCar(mid, { stock: true, km: 0 })));
 function dynoData(car) {
-  const key = car.id + ':' + (car.rev || 0) + ':' + car.drop;
+  const key = car.id + ':' + (car.rev || 0) + ':' + car.drop + ':' + (car.parts.nos ? nosFill(car.parts.nos).toFixed(2) : '-');
   if (UI.dynoC && UI.dynoC.key === key) return UI.dynoC;
   const A = analyze(car), ok = A.runs && A.canDrive;
-  return UI.dynoC = { key, A, b: ok ? benchmark(car, A) : null, vm: ok ? vmaxRun(car, A, 4000) : null, F: factory(car.m), cur: A.runs ? dynoCurve(A) : [], stock: dynoCurve(factoryA(car.m)) };
+  return UI.dynoC = { key, A, b: ok ? benchmark(car, A) : null, bn: ok && A.nos && A.nos.fill > 0.05 ? benchmark(car, A, true) : null, vm: ok ? vmaxRun(car, A, 4000) : null, F: factory(car.m), cur: A.runs ? dynoCurve(A) : [], stock: dynoCurve(factoryA(car.m)) };
 }
 const DYC = { cur: '#d08a1a', stock: '#3aa8db', surf: '#0f2f5c' }; // validated on the plot surface
 function dynoSVG(D) {
@@ -6179,10 +6258,13 @@ ACT.rimfin = d => {
   const car = liftCar(); if (!car || (car.rimf || '') === d.f) return; const pr = d.f ? RIMP[d.f] : 0; if (G.money < pr) return;
   book(-pr, 'body', car, 'Wheel finish'); car.rimf = d.f || undefined; rebuildView(); toast(d.f ? RIMF[d.f].n + ' wheels · ' + money(pr) : 'Wheels back to how they were made', 'good'); refresh();
 };
+ACT.rustp = d => fixRust(rustyPanels(liftCar()).filter(o => o.k === d.k));
+ACT.rustall = () => fixRust(rustyPanels(liftCar()));
 ACT.rust = () => { const car = liftCar(), M = MB[car.m], rc = Math.round(M.price * 0.12 * Math.max(0, 0.95 - car.parts.shell.c) + 60 + (car.parts.shell.dents || []).length * 90); if (G.money < rc) return; book(-rc, 'body', car, 'Rust repair'); car.parts.shell.c = 0.95; car.parts.shell.k = true; delete car.parts.shell.burnt; delete car.parts.shell.dent; delete car.parts.shell.dents; rebuildView(); toast('Rust repaired'); refresh(); };
 ACT.tint = d => { const car = liftCar(); if (G.money < 60) return; book(-60, 'body', car, 'Window tint'); car.tint = +d.v; rebuildView(); refresh(); };
 ACT.drop = d => { const car = liftCar(); if (G.money < 80 || (car.drop || 0) === +d.v) return; book(-80, 'service', car, 'Ride height'); car.drop = +d.v; rebuildView(); refresh(); };
 ACT.serv = d => { doService(liftCar(), d.s, d.full === '1'); refresh(); };
+ACT.nosfill = () => { const car = liftCar(), p = car && car.parts.nos; if (!p) return; const c = nosCost(p); if (G.money < c) return; book(-c, 'service', car, 'Nitrous refill'); p.n2o = 1; toast('Nitrous bottle filled · ' + money(c), 'good'); refresh(); };
 ACT.align = () => { const car = liftCar(); if (G.money < 40) return; book(-40, 'service', car, 'Wheel alignment'); const bad = WHEELS.filter(w => !car.parts['arm_' + w] || car.parts['arm_' + w].c < 0.25).length + ['tierod_L', 'tierod_R'].filter(k => !car.parts[k] || car.parts[k].c < 0.25).length; car.al = bad ? 0.8 : 1; toast(bad ? 'Alignment won’t hold — worn arms or tie rods' : 'Wheels aligned'); refresh(); };
 ACT.help = () => openWin('help');
 function saveBox() {
@@ -6612,7 +6694,8 @@ function driveBlock(car) {
 }
 function upgradeAI(c) {
   const P = c.parts, up = (k, t) => { if (P[k] && P[k].tier < t) P[k].tier = t; }, ups = [() => { for (const w of WHEELS) up('tire_' + w, 2); }, () => up('carb', 1), () => up('cam', 1), () => up('muff', 1), () => up('clutch', 1), () => up('man', 1), () => up('dist', 1),
-    () => { const tr = chance(0.6) ? 0 : 1, e = carEng(c); for (const [k, t] of [['lip', 'lip'], ['skirts', 'skirt'], ['diff', 'diff']]) if (!P[k] && carSlots(c).some(s => s.k === k)) P[k] = newPart(t, tr, rnd(0.7, 1), c.m, e); }]; // now and then a body kit
+    () => { const tr = chance(0.6) ? 0 : 1, e = carEng(c); for (const [k, t] of [['lip', 'lip'], ['skirts', 'skirt'], ['diff', 'diff']]) if (!P[k] && carSlots(c).some(s => s.k === k)) P[k] = newPart(t, tr, rnd(0.7, 1), c.m, e); }, // now and then a body kit
+    () => { if (!P.nos && carSlots(c).some(s => s.k === 'nos') && level() >= 3) P.nos = newPart('nos', level() >= 6 && chance(0.4) ? 1 : 0, rnd(0.75, 1), c.m, carEng(c)); }]; // or a bottle of nitrous
   for (let i = 0; i < ri(2, 4); i++) pick(ups)();
 }
 let DV = null;
@@ -6692,7 +6775,7 @@ function startDrive(mode, ev) { // ev: a street race from tonight's board (a dra
   } else $('#dlights').hidden = true;
   if (NS) { headlights(view); nightLamps(view); }
   for (const sy of A.sym) if (sy.when === 'static') note(sy);
-  $('#dkeys').innerHTML = '<b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R</b> gear up · <b>F</b> gear down · <b>I</b> start engine · <b>Esc</b> ' + (ev ? 'give up' : 'garage') + (G.auto ? ' · auto gears' : '');
+  $('#dkeys').innerHTML = '<b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R</b> gear up · <b>F</b> gear down · <b>I</b> start engine' + (A.nos ? ' · <b>Shift</b> nitrous' : '') + ' · <b>Esc</b> ' + (ev ? 'give up' : 'garage') + (G.auto ? ' · auto gears' : ''); nosHud(A);
   SC.mode = 'drive';
   for (const id of ['#side', '#card', '#tools', '#bnav', '#top', '#hovtip', '#dtags']) $(id).style.display = 'none';
   $('#dhud').hidden = false; $('#dtel').hidden = true; $('#dlog').hidden = !DV.log.length;
@@ -6720,7 +6803,8 @@ function driveFrame(dt) {
   D.inT = (D.inT || 0) + (thr - (D.inT || 0)) * Math.min(1, dt * 7); D.inB = (D.inB || 0) + (brk - (D.inB || 0)) * Math.min(1, dt * 9);
   D.steer += (st - D.steer) * Math.min(1, dt * 5);
   const pv = s.v;
-  for (let i = 0; i < 4; i++) s.step(dt / 4, { thr: D.inT, brk: D.inB });
+  const nos = D.phase !== 'count' && (D.keys.nos || D.hold.nos) ? 1 : 0;
+  for (let i = 0; i < 4; i++) s.step(dt / 4, { thr: D.inT, brk: D.inB, nos });
   while (s.ev.length) { const e = s.ev.shift(); note({ id: e.id, sev: e.sev, txt: e.txt }); if (e.sev >= 3) { dmsg(e.txt, 4); toast(e.txt, 'bad'); } if (/chain|seize|cut/.test(e.id)) { D.A = analyze(D.car); } }
   D.z = clamp(D.z - D.steer * Math.min(s.v, 18) * dt * 0.22, -4, 4);
   D.wang += (s.v / (D.g.R || D.g.r) + (s.spin ? 20 : 0)) * dt;
@@ -6728,7 +6812,7 @@ function driveFrame(dt) {
   // opponent
   if (D.ai) {
     const a = D.ai, go = D.phase !== 'count' && D.t - (D.t0 || 0) > a.react;
-    for (let i = 0; i < 4; i++) a.s.step(dt / 4, D.phase === 'done' && a.fin ? { thr: 0, brk: 0.6 } : { thr: go ? 1 : 0.35, brk: go ? 0 : 1 });
+    for (let i = 0; i < 4; i++) a.s.step(dt / 4, D.phase === 'done' && a.fin ? { thr: 0, brk: 0.6 } : { thr: go ? 1 : 0.35, brk: go ? 0 : 1, nos: go ? 1 : 0 });
     a.wang += a.s.v / a.view.g.r * dt; placeCar(a.view, a.piv, a.s, -2.1, 0, a.wang);
     if (!a.fin && a.s.x >= 402.3) { a.fin = D.t - D.t0; a.trap = a.s.v; }
     if (!D.res.fin && s.x >= 402.3 && D.phase !== 'count') { D.res.fin = D.t - D.t0; D.res.trap = s.v; dmsg(a.fin ? 'Second…' : 'WIN!', 2); }
@@ -6764,11 +6848,18 @@ function driveFrame(dt) {
   $('#dspd').firstChild.textContent = Math.round(s.v * 3.6);
   $('#dgear').textContent = s.gear === 0 ? 'N' : s.gear;
   const rp = clamp(s.rpm / A.rl, 0, 1.05), ri2 = $('#drpm'); ri2.style.width = Math.min(100, rp * 100) + '%'; ri2.classList.toggle('red', rp > 0.92);
-  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C · ${(s.x / 1000).toFixed(2)} km` + (D.race && D.phase !== 'count' ? ` · ${(D.res.fin || D.t - D.t0).toFixed(2)} s` : '') + (s.on ? '' : ' · ENGINE OFF');
+  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C · ${(s.x / 1000).toFixed(2)} km` + (D.race && D.phase !== 'count' ? ` · ${(D.res.fin || D.t - D.t0).toFixed(2)} s` : '') + (s.on ? '' : ' · ENGINE OFF') + nosTxt(D);
   if (D.msgT > 0) { D.msgT -= dt; if (D.msgT <= 0) $('#dmsg').textContent = ''; }
   AU.set({ rpm: s.rpm, cyl: A.M.cyl, db: A.db, thr: s.thr, on: s.on, mf: s.mf, boost: A.hasTurbo ? s.bf * Math.min(1, A.boostAt(s.rpm) / Math.max(0.01, A.boostBar)) : 0, squeal: D.inB > 0.3 && s.v > 2 && ['pads_FL', 'pads_FR', 'shoes_RL', 'shoes_RR'].some(k => D.car.parts[k] && D.car.parts[k].c < 0.2), grind: s.grind > 0 });
   if (D.night) nightStep(D.night, s.x, D.z, SC.dcam);
   SC.r.render(D.scn, SC.dcam);
+}
+// nitrous on the drive screen: the button (touch screens) and the bottle gauge
+function nosHud(A) { const b = $('#dhud .dnos'); if (b) { b.hidden = !A.nos; b.classList.remove('on'); } }
+function nosTxt(D) {
+  const A = D.A, p = D.car.parts.nos; if (!A.nos || !p) return '';
+  const b = $('#dhud .dnos'); if (b) b.classList.toggle('on', !!D.s.nos);
+  return ' · N₂O ' + (D.s.nos ? '▶ ' : '') + Math.round(nosFill(p) * 100) + '%';
 }
 function endDrive() {
   const D = DV; if (!D) return; DV = null;
@@ -7680,7 +7771,7 @@ function startCircuit(tid, mode, ev) { // ev: a street race from tonight's board
   }
   $('#dlights').hidden = !race;
   for (const sy of A.sym) if (sy.when === 'static') note(sy);
-  $('#dkeys').innerHTML = '<b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R/F</b> gears · <b>I</b> start engine · <b>T</b> back on track · <b>V</b> camera (chase · far · bonnet · cockpit) · <b>Esc</b> ' + (race ? (ev ? 'give up' : 'retire') : 'garage') + (G.auto ? ' · auto gears' : '') + (G.esc === false ? ' · ESC off' : '');
+  $('#dkeys').innerHTML = '<b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R/F</b> gears · <b>I</b> start engine · <b>T</b> back on track · <b>V</b> camera (chase · far · bonnet · cockpit) · <b>Esc</b> ' + (race ? (ev ? 'give up' : 'retire') : 'garage') + (G.auto ? ' · auto gears' : '') + (G.esc === false ? ' · ESC off' : '') + (A.nos ? ' · <b>Shift</b> nitrous' : ''); nosHud(A);
   const map = $('#rmap'); map.setAttribute('viewBox', `0 0 ${C.mw} ${C.mh}`); map.innerHTML = `<path d="${C.mapD}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="6" stroke-linejoin="round"/><path d="${C.mapD}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>` + DV.ais.map((a, i) => `<circle id="rm${i}" r="3.6" fill="#f1c40f" stroke="#123" stroke-width="1"/>`).join('') + `<circle id="rmme" r="4.6" fill="#ff5a4e" stroke="#fff" stroke-width="1.5"/>`; map.removeAttribute('hidden');
   $('#rpanel').hidden = false;
   SC.mode = 'drive';
@@ -7753,7 +7844,8 @@ function aiStep(D, a, dt) {
   if (D.phase === 'done' && a.fin) tgt = Math.min(tgt, 14);
   const thr = !go ? 0.32 : a.s.v < tgt - 0.4 ? 1 : a.s.v < tgt + 0.8 ? 0.3 : 0, brk = !go ? 1 : a.s.v > tgt + 1.2 ? clamp((a.s.v - tgt) / 5, 0.25, 1) : 0;
   a.tow = (a.tow || 0) + (towOf(D, a.x, a.z, a.h, false) - (a.tow || 0)) * Math.min(1, dt * 3);
-  for (let k = 0; k < 4; k++) a.s.step(dt / 4, { thr, brk, cda: a.A.cda * (1 - 0.36 * a.tow) });
+  const nos = go && thr === 1 && a.s.v < tgt - 6 ? 1 : 0; // the AI sprays on the straights
+  for (let k = 0; k < 4; k++) a.s.step(dt / 4, { thr, brk, nos, cda: a.A.cda * (1 - 0.36 * a.tow) });
   const rate = Math.min(1.8, 0.5 + a.s.v * 0.05) * dt; a.lane += clamp(a.laneT - a.lane, -rate, rate);
   const f0 = a.fi; a.d += a.s.v * dt; if (a.d >= L) a.d -= L;
   a.fi = lineIdx(tr, a.d); a.f = a.fi;
@@ -7794,7 +7886,7 @@ function circFrame(dt) {
   const pv = s.v, res = (D.res0 || 0) + (sf === 'grass' ? A.kg * GRAV * (0.05 + 0.002 * v) : sf === 'gravel' ? A.kg * GRAV * (0.2 + 0.006 * v) : 0) * (1 - 0.45 * (A.ofr || 0));
   const flats = D.w.filter(w => w.punct).length;
   for (let i = 0; i < 4; i++) {
-    s.step(dt / 4, { thr: D.inT, brk: D.inB, res, cda: D.cdaNow, tk: D.tk, bk: D.bk, bmu: D.bmu, rr: 1 + flats * 0.9, leak: D.leak, lat: D.ay / GRAV });
+    s.step(dt / 4, { thr: D.inT, brk: D.inB, nos: D.phase !== 'count' && (D.keys.nos || D.hold.nos) ? 1 : 0, res, cda: D.cdaNow, tk: D.tk, bk: D.bk, bmu: D.bmu, rr: 1 + flats * 0.9, leak: D.leak, lat: D.ay / GRAV });
     vehStep(D, dt / 8, delta, surfMu(sf, A)); vehStep(D, dt / 8, delta, surfMu(sf, A));
   }
   dynSlow(D, dt, sf);
@@ -7894,7 +7986,7 @@ function circFrame(dt) {
   // HUD
   $('#dspd').firstChild.textContent = Math.round(s.v * 3.6); $('#dgear').textContent = s.gear === 0 ? 'N' : s.gear;
   const rp = clamp(s.rpm / A.rl, 0, 1.05), ri2 = $('#drpm'); ri2.style.width = Math.min(100, rp * 100) + '%'; ri2.classList.toggle('red', rp > 0.92);
-  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C` + (s.on ? '' : ' · ENGINE OFF') + (sf === 'grass' ? ' · on the grass' : sf === 'gravel' ? ' · in the gravel' : sf === 'pit' ? ' · pit lane' : '') + (G.esc === false ? '' : D.escOn > 0 ? ' · ESC' : '');
+  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C` + (s.on ? '' : ' · ENGINE OFF') + (sf === 'grass' ? ' · on the grass' : sf === 'gravel' ? ' · in the gravel' : sf === 'pit' ? ' · pit lane' : '') + (G.esc === false ? '' : D.escOn > 0 ? ' · ESC' : '') + nosTxt(D);
   const mm = D.C.mapP(D.px, D.pz), me = $('#rmme'); me.setAttribute('cx', mm[0]); me.setAttribute('cy', mm[1]);
   D.ais.forEach((a, i) => { const p = D.C.mapP(a.x, a.z), el = $('#rm' + i); if (el) { el.setAttribute('cx', p[0]); el.setAttribute('cy', p[1]); } });
   D.hudT -= dt; if (D.hudT <= 0) { D.hudT = 0.15; circHud(D); telHud(D); }
@@ -8112,7 +8204,7 @@ function cleanCar(o) { // a car from someone else: rebuilt from scratch so nothi
       if (p == null || typeof p !== 'object') { if (p === null) c.parts[s.k] = null; continue; }
       if (p.t !== s.t || !T[s.t]) continue;
       const tier = Math.round(clamp(+p.tier || 0, 0, T[s.t].tiers.length - 1)), np = newPart(s.t, tier, num01(p.c), o.m, carEng(c));
-      if (Number.isFinite(+p.chg)) np.chg = num01(p.chg); const st = c.parts[s.k]; if (st && st.mm !== undefined) np.mm = Number.isFinite(+p.mm) && +p.mm >= 100 && +p.mm <= 400 ? Math.round(+p.mm) : st.mm; if (p.burnt === true) np.burnt = true;
+      if (Number.isFinite(+p.chg)) np.chg = num01(p.chg); if (s.t === 'nos' && Number.isFinite(+p.n2o)) np.n2o = num01(p.n2o); const st = c.parts[s.k]; if (st && st.mm !== undefined) np.mm = Number.isFinite(+p.mm) && +p.mm >= 100 && +p.mm <= 400 ? Math.round(+p.mm) : st.mm; if (p.burnt === true) np.burnt = true;
       if (s.t === 'tire' && +p.hi > 0) np.hi = Math.round(clamp(+p.hi, 0, 3)); if (s.t === 'rim' && +p.in > 0) np.in = Math.round(clamp(+p.in, 0, 3));
       np.k = true; c.parts[s.k] = np;
     }
@@ -8315,7 +8407,7 @@ function driveKey(k) {
   if (k === 'v' && D.circ) D.cam = (D.cam + 1) % 4;
   if (k === 'i' && !D.s.on) { const r = D.s.start(); AU.fx(r.snd); dmsg(r.msg, 2.5); if (!r.ok) note({ id: 'start', sev: 2, txt: 'Starting: ' + r.msg }); }
 }
-const DKEY = { KeyW: 'thr', ArrowUp: 'thr', KeyS: 'brk', ArrowDown: 'brk', Space: 'brk', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
+const DKEY = { KeyW: 'thr', ArrowUp: 'thr', KeyS: 'brk', ArrowDown: 'brk', Space: 'brk', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'nos', ShiftRight: 'nos', KeyN: 'nos' };
 const WKEY = { KeyU: 'books', KeyJ: 'honor', KeyO: 'orders', KeyM: 'market', KeyS: 'yard', KeyP: 'parking', KeyB: 'shop', KeyK: 'stock', KeyT: 'paint', KeyF: 'service', KeyD: 'diag', KeyG: 'drive', KeyZ: 'street', KeyQ: 'online', KeyY: 'dyno' };
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
