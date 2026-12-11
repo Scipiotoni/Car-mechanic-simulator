@@ -786,48 +786,61 @@ const ENG = {
   b6_28tt: { n: '2.8 L twin-turbo flat-six', cyl: 6, cfg: 'B', disp: 2.85, hp: 450, rl: 7300, kg: 195, sz: 3, mt: 'RM', p: 15000, pf: 2.6, lv: 8, turbo: 1, ic: 1, std: { carb: 3, fpump: 2, piston: 2, clutch: 1 } },
   v12_57: { n: '5.7 L quad-cam V12', cyl: 12, cfg: 'V', disp: 5.7, hp: 492, rl: 7000, kg: 290, sz: 5, mt: 'MF', p: 21000, pf: 3.4, lv: 9, std: { carb: 3, fpump: 1, clutch: 1 } },
   v12_60: { n: '6.0 L V12 (48 valves)', cyl: 12, cfg: 'V', disp: 6, hp: 555, rl: 7500, kg: 272, sz: 5, mt: 'MF', p: 27000, pf: 3.6, lv: 10, std: { carb: 3, fpump: 2, head: 1, clutch: 2 } },
+  b6_36: { n: '3.6 L flat-six', cyl: 6, cfg: 'B', disp: 3.6, hp: 250, rl: 6800, kg: 205, sz: 3, mt: 'RM', p: 8600, pf: 2.1, lv: 6, std: { carb: 3, fpump: 1 } },
+  b6_36v: { n: '3.6 L flat-six (variable intake)', cyl: 6, cfg: 'B', disp: 3.6, hp: 285, rl: 7000, kg: 205, sz: 3, mt: 'RM', p: 10500, pf: 2.3, lv: 7, std: { carb: 3, fpump: 1 } },
+  v8_50q: { n: '5.0 L quad-cam V8 (32v)', cyl: 8, cfg: 'V', disp: 5, hp: 320, rl: 6200, kg: 245, sz: 4, mt: 'FM', p: 9800, pf: 2.4, lv: 6, std: { carb: 3, fpump: 1 } },
+  v8_30: { n: '3.0 L quad-cam V8', cyl: 8, cfg: 'V', disp: 3, hp: 255, rl: 7700, kg: 185, sz: 3, mt: 'MF', p: 8800, pf: 2.2, lv: 6, std: { carb: 2 } },
+  v8_53: { n: '5.3 L quad-cam V8', cyl: 8, cfg: 'V', disp: 5.3, hp: 380, rl: 6200, kg: 275, sz: 5, mt: 'F', p: 12500, pf: 2.6, lv: 7, std: { carb: 2, fpump: 1 } },
+  v12_55: { n: '5.5 L V12 (48 valves)', cyl: 12, cfg: 'V', disp: 5.5, hp: 442, rl: 7200, kg: 270, sz: 5, mt: 'FM', p: 22000, pf: 3.4, lv: 9, std: { carb: 3, fpump: 1, clutch: 1 } },
   w16_80: { n: '8.0 L quad-turbo W16', cyl: 16, cfg: 'W', disp: 8, hp: 1001, rl: 6600, kg: 400, sz: 5, mt: 'M', p: 90000, pf: 5, lv: 12, turbo: 1, ic: 2, std: { carb: 3, fpump: 2, piston: 2, crank: 2, clutch: 2, rad: 1 } }
 };
 // turbo-ready engines take a turbo (and an intercooler); the rest are built without one
-for (const id of ['i4_13', 'i4_15', 'i4_16', 'b4_17', 'i4_16tc', 'i4_24', 'i6_24', 'i6_28', 'i4_20t', 'b6_27', 'v6_24d', 'v6_30', 'v8_50', 'v8_40q', 'v8_29tt', 'b6_28tt', 'w16_80']) ENG[id].tc = 1;
-for (const id of ['i4_16tc', 'i4_20t', 'v6_24d', 'v6_30', 'v8_40q', 'v12_39', 'v12_50', 'v8_29tt', 'b6_28tt', 'v12_57', 'v12_60', 'w16_80']) ENG[id].dohc = 1;
+for (const id of ['i4_13', 'i4_15', 'i4_16', 'b4_17', 'i4_16tc', 'i4_24', 'i6_24', 'i6_28', 'i4_20t', 'b6_27', 'v6_24d', 'v6_30', 'v8_50', 'v8_40q', 'v8_29tt', 'b6_28tt', 'w16_80', 'b6_36', 'b6_36v', 'v8_50q', 'v8_30']) ENG[id].tc = 1;
+for (const id of ['i4_16tc', 'i4_20t', 'v6_24d', 'v6_30', 'v8_40q', 'v12_39', 'v12_50', 'v8_29tt', 'b6_28tt', 'v12_57', 'v12_60', 'w16_80', 'v8_50q', 'v8_30', 'v8_53', 'v12_55']) ENG[id].dohc = 1;
 Object.assign(ENG.i4_20t, { ic: 0, std: { carb: 1, fpump: 1 } });
 for (const [id, e] of Object.entries(ENG)) e.id = id;
 const MOUNTN = { F: 'front, lengthways', T: 'front, crossways', R: 'behind the rear axle', M: 'mid-mounted' };
 const SZN = ['', 'tiny', 'small', 'medium', 'large', 'huge'];
 
-// ===================== car models (fictional) =====================
+// ===================== car models (named after the real cars they are based on) =====================
 // eng: stock engine · bay: biggest engine size that fits
 const MODELS = [
-  { id: 'duro', n: 'Duro 601', yr: 1964, st: 'mini2', lay: 'FF', eng: 'i2_06', bay: 2, kg: 615, cda: 0.62, fd: 4.33, gr: [4.08, 2.32, 1.52, 1.07], tr: 0.27, L: 3.56, W: 1.5, H: 1.44, wb: 2.02, doors: 2, price: 2600, lvl: 1, col: '#9fb8a8' },
-  { id: 'kosmo', n: 'Kosmo 1200', yr: 1972, st: 'sedan', lay: 'FR', eng: 'i4_12', bay: 3, kg: 955, cda: 0.72, fd: 4.3, gr: [3.75, 2.3, 1.49, 1.0], tr: 0.29, L: 4.07, W: 1.61, H: 1.44, wb: 2.42, doors: 4, price: 4200, lvl: 1, col: '#d9cba3' },
-  { id: 'zorya', n: 'Zorya 968', yr: 1974, st: 'mini', lay: 'RR', eng: 'v4_12', bay: 2, kg: 840, cda: 0.66, fd: 4.12, gr: [3.8, 2.12, 1.41, 0.96], tr: 0.28, L: 3.73, W: 1.49, H: 1.4, wb: 2.16, doors: 2, price: 3000, lvl: 1, col: '#c84b3a' },
-  { id: 'moskva', n: 'Moskva 412', yr: 1975, st: 'sedan', lay: 'FR', eng: 'i4_15', bay: 3, kg: 1045, cda: 0.74, fd: 4.22, gr: [3.49, 2.04, 1.33, 1.0], tr: 0.3, L: 4.25, W: 1.55, H: 1.48, wb: 2.4, doors: 4, price: 4800, lvl: 2, col: '#4f7fa8' },
-  { id: 'lynx', n: 'Lynx 1600 Roadster', yr: 1968, st: 'roadster', lay: 'FR', eng: 'i4_16', bay: 3, kg: 860, cda: 0.62, fd: 3.9, gr: [3.33, 2.07, 1.33, 1.0], tr: 0.29, L: 3.92, W: 1.55, H: 1.24, wb: 2.28, doors: 2, price: 9000, lvl: 2, col: '#1f4d33', sport: 1 },
-  { id: 'taiga', n: 'Taiga 4x4', yr: 1981, st: 'suv', lay: 'AWD', eng: 'i4_16', bay: 3, kg: 1150, cda: 0.95, fd: 4.3, gr: [3.24, 1.98, 1.29, 1.0, 0.82], tr: 0.36, L: 3.74, W: 1.68, H: 1.64, wb: 2.2, doors: 2, price: 7000, lvl: 2, col: '#5d6b3a' },
-  { id: 'volna', n: 'Volna 2400', yr: 1970, st: 'sedan', lay: 'FR', eng: 'i4_24', bay: 4, kg: 1420, cda: 0.82, fd: 4.1, gr: [3.5, 2.26, 1.45, 1.0], tr: 0.33, L: 4.74, W: 1.8, H: 1.48, wb: 2.8, doors: 4, price: 7800, lvl: 3, col: '#1e2a33' },
-  { id: 'rapida', n: 'Rapida GT', yr: 1979, st: 'hatch', lay: 'FF', eng: 'i4_16tc', bay: 3, kg: 840, cda: 0.66, fd: 3.9, gr: [3.45, 2.12, 1.44, 1.13, 0.91], tr: 0.29, L: 3.82, W: 1.63, H: 1.36, wb: 2.4, doors: 2, price: 9500, lvl: 3, col: '#f2f2ee' },
-  { id: 'kometa', n: 'Kometa 1600 Spyder', yr: 1977, st: 'spyder', lay: 'MR', eng: 'i4_16tc', bay: 3, kg: 900, cda: 0.6, fd: 4.1, gr: [3.45, 2.12, 1.44, 1.13, 0.91], tr: 0.29, L: 3.86, W: 1.62, H: 1.16, wb: 2.3, doors: 2, price: 15000, lvl: 3, col: '#e0a030', sport: 1 },
-  { id: 'vento', n: 'Vento 1600 Coupé', yr: 1971, st: 'coupe', lay: 'FR', eng: 'i4_16tc', bay: 4, kg: 995, cda: 0.62, fd: 4.1, gr: [3.67, 2.1, 1.36, 1.0, 0.88], tr: 0.3, L: 4.13, W: 1.67, H: 1.32, wb: 2.42, doors: 2, price: 11000, lvl: 4, col: '#e0a030', sport: 1 },
-  { id: 'sirius', n: 'Sirius 2.8 GTS', yr: 1976, st: 'coupe', lay: 'FR', eng: 'i6_28', bay: 4, kg: 1240, cda: 0.66, fd: 3.64, gr: [3.68, 2.0, 1.33, 1.0, 0.81], tr: 0.31, L: 4.55, W: 1.72, H: 1.33, wb: 2.6, doors: 2, price: 16000, lvl: 4, col: '#b9bec4', sport: 1 },
-  { id: 'rex', n: 'Rex V8 Hardtop', yr: 1968, st: 'coupe', lay: 'FR', eng: 'v8_50', bay: 5, kg: 1480, cda: 0.8, fd: 3.08, gr: [2.78, 1.93, 1.36, 1.0], tr: 0.34, L: 4.9, W: 1.86, H: 1.34, wb: 2.74, doors: 2, price: 18000, lvl: 5, col: '#7a1e22', sport: 1 },
-  { id: 'strela', n: 'Strela 2700 RS', yr: 1973, st: 'fastback', lay: 'RR', eng: 'b6_27', bay: 3, kg: 1075, cda: 0.6, fd: 3.88, gr: [3.18, 1.83, 1.26, 0.96, 0.79], tr: 0.31, L: 4.16, W: 1.66, H: 1.31, wb: 2.27, doors: 2, price: 28000, lvl: 5, col: '#c84b3a', sport: 1 },
-  { id: 'orkan', n: 'Orkan Turbo 4x4', yr: 1985, st: 'hatch', lay: 'AWD', eng: 'i4_20t', bay: 3, kg: 1180, cda: 0.68, fd: 4.1, gr: [3.36, 2.05, 1.38, 1.03, 0.82], tr: 0.3, L: 3.96, W: 1.72, H: 1.38, wb: 2.45, doors: 2, price: 24000, lvl: 5, col: '#f2f2ee', sport: 1 },
-  { id: 'vortex', n: 'Vortex 3000 V6', yr: 1978, st: 'wedge', lay: 'MR', eng: 'v6_30', bay: 4, kg: 1200, cda: 0.6, fd: 3.7, gr: [3.42, 2.35, 1.69, 1.24, 0.95], tr: 0.31, L: 4.25, W: 1.76, H: 1.12, wb: 2.4, doors: 2, price: 36000, lvl: 6, col: '#e07a30', sport: 1 },
-  { id: 'bulava', n: 'Bulava 7.0 SS', yr: 1970, st: 'coupe', lay: 'FR', eng: 'v8_70', bay: 5, kg: 1680, cda: 0.82, fd: 3.55, gr: [2.52, 1.88, 1.46, 1.0], tr: 0.35, L: 5.0, W: 1.9, H: 1.32, wb: 2.85, doors: 2, price: 30000, lvl: 6, col: '#1f2f55', sport: 1 },
-  { id: 'gepard', n: 'Gepard 4000 V8', yr: 1982, st: 'wedge', lay: 'MR', eng: 'v8_40q', bay: 5, kg: 1340, cda: 0.58, fd: 3.55, gr: [2.94, 2.06, 1.54, 1.2, 0.95], tr: 0.33, L: 4.36, W: 1.95, H: 1.07, wb: 2.5, doors: 2, price: 55000, lvl: 7, col: '#c84b3a', sport: 1 },
-  { id: 'falco', n: 'Falco 5000 GT V12', yr: 1971, st: 'gt', lay: 'FR', eng: 'v12_50', bay: 5, kg: 1600, cda: 0.7, fd: 3.3, gr: [2.98, 2.07, 1.5, 1.18, 0.95], tr: 0.33, L: 4.62, W: 1.82, H: 1.25, wb: 2.6, doors: 2, price: 62000, lvl: 8, col: '#7a1e22', sport: 1 },
-  { id: 'raketa', n: 'Raketa 1300 Targa', yr: 1974, st: 'wedge', lay: 'MR', eng: 'i4_13', bay: 2, kg: 880, cda: 0.62, fd: 4.08, gr: [3.58, 2.24, 1.54, 1.16, 0.92], tr: 0.28, L: 3.83, W: 1.57, H: 1.17, wb: 2.2, doors: 2, price: 7400, lvl: 2, col: '#e0a030', sport: 1 },
-  { id: 'sokol', n: 'Sokol 2400 GT', yr: 1970, st: 'longnose', lay: 'FR', eng: 'i6_24', bay: 4, kg: 1050, cda: 0.62, fd: 3.9, gr: [3.55, 2.2, 1.42, 1.0, 0.86], tr: 0.3, L: 4.12, W: 1.63, H: 1.28, wb: 2.3, doors: 2, price: 12500, lvl: 3, col: '#c84b3a', sport: 1 },
-  { id: 'grom', n: 'Grom 5.0 Fastback', yr: 1969, st: 'muscle', lay: 'FR', eng: 'v8_50', bay: 5, kg: 1450, cda: 0.78, fd: 3.25, gr: [2.78, 1.93, 1.36, 1.0], tr: 0.33, L: 4.76, W: 1.82, H: 1.31, wb: 2.74, doors: 2, price: 15000, lvl: 4, col: '#1f4d33', sport: 1 },
-  { id: 'udav', n: 'Udav 7.0 Roadster', yr: 1965, st: 'roadster', lay: 'FR', eng: 'v8_70', bay: 5, kg: 1150, cda: 0.74, fd: 3.07, gr: [2.32, 1.69, 1.29, 1.0], tr: 0.33, L: 3.96, W: 1.73, H: 1.18, wb: 2.29, doors: 2, price: 36000, lvl: 6, col: '#1f2f55', sport: 1, sty: { gr: 'mouth', nose: 0.1 } },
-  { id: 'iskra', n: 'Iskra 2400 Rally', yr: 1974, st: 'wedge', lay: 'MR', eng: 'v6_24d', bay: 3, kg: 980, cda: 0.62, fd: 4.1, gr: [2.92, 2.05, 1.55, 1.2, 0.95], tr: 0.31, L: 3.71, W: 1.75, H: 1.11, wb: 2.18, doors: 2, price: 26000, lvl: 6, col: '#7fb2d9', sport: 1, std: { wing: 0 } },
-  { id: 'zubr', n: 'Zubr 4000 V12', yr: 1967, st: 'mid60', lay: 'MR', eng: 'v12_39', bay: 5, kg: 1180, cda: 0.6, fd: 4.08, gr: [2.52, 1.73, 1.31, 1.03, 0.82], tr: 0.32, L: 4.36, W: 1.76, H: 1.06, wb: 2.5, doors: 2, price: 72000, lvl: 8, col: '#e07a30', sport: 1 },
-  { id: 'arktur', n: 'Arktur 2.8 Biturbo', yr: 1986, st: 'fastback', lay: 'RR', eng: 'b6_28tt', bay: 3, kg: 1350, cda: 0.5, fd: 4.0, gr: [3.5, 2.06, 1.41, 1.0, 0.79], tr: 0.33, L: 4.26, W: 1.84, H: 1.28, wb: 2.27, doors: 2, price: 88000, lvl: 9, col: '#b9bec4', sport: 1, std: { wing: 1, tire: 2 } },
-  { id: 'furia', n: 'Furia 2.9 Biturbo', yr: 1987, st: 'wedge', lay: 'MR', eng: 'v8_29tt', bay: 4, kg: 1250, cda: 0.5, fd: 3.6, gr: [2.85, 1.9, 1.4, 1.06, 0.82], tr: 0.33, L: 4.36, W: 1.97, H: 1.12, wb: 2.45, doors: 2, price: 95000, lvl: 9, col: '#c84b3a', sport: 1, std: { wing: 2, hood: 1, elid: 1, door: 1 } },
-  { id: 'bizon', n: 'Bizon 5.7 VT', yr: 1993, st: 'wedge', lay: 'MA', eng: 'v12_57', bay: 5, kg: 1625, cda: 0.55, fd: 3.83, gr: [2.31, 1.52, 1.12, 0.88, 0.7], tr: 0.34, L: 4.46, W: 2.04, H: 1.11, wb: 2.65, doors: 2, price: 130000, lvl: 10, col: '#7a1e22', sport: 1, std: { wing: 1, tire: 2 } },
-  { id: 'kondor', n: 'Kondor 6.0 R', yr: 2002, st: 'hyper', lay: 'MR', eng: 'v12_60', bay: 5, kg: 1280, cda: 0.5, fd: 3.6, gr: [2.6, 1.8, 1.36, 1.08, 0.88, 0.74], tr: 0.34, L: 4.4, W: 2.04, H: 1.15, wb: 2.73, doors: 2, price: 185000, lvl: 11, col: '#b9bec4', sport: 1, std: { wing: 2, elid: 2, tire: 2, rim: 1 } },
-  { id: 'titan', n: 'Titan 8.0 W16', yr: 2005, st: 'hyper', lay: 'MA', eng: 'w16_80', bay: 5, kg: 1890, cda: 0.44, fd: 3.4, gr: [3.18, 2.26, 1.68, 1.29, 1.0, 0.8, 0.65], tr: 0.355, L: 4.46, W: 2.0, H: 1.2, wb: 2.71, doors: 2, price: 420000, lvl: 12, col: '#1f2f55', sport: 1, sty: { gr: 'horse', scoop: 0 }, std: { tire: 2, rim: 1, wing: 1 } }
+  { id: 'duro', n: 'Trabant 601', yr: 1964, st: 'mini2', lay: 'FF', eng: 'i2_06', bay: 2, kg: 615, cda: 0.62, fd: 4.33, gr: [4.08, 2.32, 1.52, 1.07], tr: 0.27, L: 3.56, W: 1.5, H: 1.44, wb: 2.02, doors: 2, price: 2600, lvl: 1, col: '#9fb8a8' },
+  { id: 'kosmo', n: 'Lada 1200', yr: 1972, st: 'sedan', lay: 'FR', eng: 'i4_12', bay: 3, kg: 955, cda: 0.72, fd: 4.3, gr: [3.75, 2.3, 1.49, 1.0], tr: 0.29, L: 4.07, W: 1.61, H: 1.44, wb: 2.42, doors: 4, price: 4200, lvl: 1, col: '#d9cba3' },
+  { id: 'zorya', n: 'ZAZ-968 Zaporozhets', yr: 1974, st: 'mini', lay: 'RR', eng: 'v4_12', bay: 2, kg: 840, cda: 0.66, fd: 4.12, gr: [3.8, 2.12, 1.41, 0.96], tr: 0.28, L: 3.73, W: 1.49, H: 1.4, wb: 2.16, doors: 2, price: 3000, lvl: 1, col: '#c84b3a' },
+  { id: 'moskva', n: 'Moskvitch 412', yr: 1975, st: 'sedan', lay: 'FR', eng: 'i4_15', bay: 3, kg: 1045, cda: 0.74, fd: 4.22, gr: [3.49, 2.04, 1.33, 1.0], tr: 0.3, L: 4.25, W: 1.55, H: 1.48, wb: 2.4, doors: 4, price: 4800, lvl: 2, col: '#4f7fa8' },
+  { id: 'lynx', n: 'Datsun 1600 Roadster', yr: 1968, st: 'roadster', lay: 'FR', eng: 'i4_16', bay: 3, kg: 860, cda: 0.62, fd: 3.9, gr: [3.33, 2.07, 1.33, 1.0], tr: 0.29, L: 3.92, W: 1.55, H: 1.24, wb: 2.28, doors: 2, price: 9000, lvl: 2, col: '#1f4d33', sport: 1 },
+  { id: 'taiga', n: 'Lada Niva 4x4', yr: 1981, st: 'suv', lay: 'AWD', eng: 'i4_16', bay: 3, kg: 1150, cda: 0.95, fd: 4.3, gr: [3.24, 1.98, 1.29, 1.0, 0.82], tr: 0.36, L: 3.74, W: 1.68, H: 1.64, wb: 2.2, doors: 2, price: 7000, lvl: 2, col: '#5d6b3a' },
+  { id: 'volna', n: 'GAZ-24 Volga', yr: 1970, st: 'sedan', lay: 'FR', eng: 'i4_24', bay: 4, kg: 1420, cda: 0.82, fd: 4.1, gr: [3.5, 2.26, 1.45, 1.0], tr: 0.33, L: 4.74, W: 1.8, H: 1.48, wb: 2.8, doors: 4, price: 7800, lvl: 3, col: '#1e2a33' },
+  { id: 'rapida', n: 'Volkswagen Golf GTI', yr: 1979, st: 'hatch', lay: 'FF', eng: 'i4_16tc', bay: 3, kg: 840, cda: 0.66, fd: 3.9, gr: [3.45, 2.12, 1.44, 1.13, 0.91], tr: 0.29, L: 3.82, W: 1.63, H: 1.36, wb: 2.4, doors: 2, price: 9500, lvl: 3, col: '#f2f2ee' },
+  { id: 'kometa', n: 'Lancia Montecarlo Spider', yr: 1977, st: 'spyder', lay: 'MR', eng: 'i4_16tc', bay: 3, kg: 900, cda: 0.6, fd: 4.1, gr: [3.45, 2.12, 1.44, 1.13, 0.91], tr: 0.29, L: 3.86, W: 1.62, H: 1.16, wb: 2.3, doors: 2, price: 15000, lvl: 3, col: '#e0a030', sport: 1 },
+  { id: 'vento', n: 'Fiat 124 Sport Coupé', yr: 1971, st: 'coupe', lay: 'FR', eng: 'i4_16tc', bay: 4, kg: 995, cda: 0.62, fd: 4.1, gr: [3.67, 2.1, 1.36, 1.0, 0.88], tr: 0.3, L: 4.13, W: 1.67, H: 1.32, wb: 2.42, doors: 2, price: 11000, lvl: 4, col: '#e0a030', sport: 1 },
+  { id: 'sirius', n: 'BMW 2800 CS', yr: 1970, st: 'coupe', lay: 'FR', eng: 'i6_28', bay: 4, kg: 1240, cda: 0.66, fd: 3.64, gr: [3.68, 2.0, 1.33, 1.0, 0.81], tr: 0.31, L: 4.55, W: 1.72, H: 1.33, wb: 2.6, doors: 2, price: 16000, lvl: 4, col: '#b9bec4', sport: 1 },
+  { id: 'rex', n: 'Plymouth Barracuda', yr: 1968, st: 'coupe', lay: 'FR', eng: 'v8_50', bay: 5, kg: 1480, cda: 0.8, fd: 3.08, gr: [2.78, 1.93, 1.36, 1.0], tr: 0.34, L: 4.9, W: 1.86, H: 1.34, wb: 2.74, doors: 2, price: 18000, lvl: 5, col: '#7a1e22', sport: 1 },
+  { id: 'strela', n: 'Porsche 911 Carrera RS 2.7', yr: 1973, st: 'fastback', lay: 'RR', eng: 'b6_27', bay: 3, kg: 1075, cda: 0.6, fd: 3.88, gr: [3.18, 1.83, 1.26, 0.96, 0.79], tr: 0.31, L: 4.16, W: 1.66, H: 1.31, wb: 2.27, doors: 2, price: 28000, lvl: 5, col: '#c84b3a', sport: 1 },
+  { id: 'orkan', n: 'Lancia Delta HF 4WD', yr: 1986, st: 'hatch', lay: 'AWD', eng: 'i4_20t', bay: 3, kg: 1180, cda: 0.68, fd: 4.1, gr: [3.36, 2.05, 1.38, 1.03, 0.82], tr: 0.3, L: 3.96, W: 1.72, H: 1.38, wb: 2.45, doors: 2, price: 24000, lvl: 5, col: '#f2f2ee', sport: 1 },
+  { id: 'vortex', n: 'Maserati Merak SS', yr: 1978, st: 'wedge', lay: 'MR', eng: 'v6_30', bay: 4, kg: 1200, cda: 0.6, fd: 3.7, gr: [3.42, 2.35, 1.69, 1.24, 0.95], tr: 0.31, L: 4.25, W: 1.76, H: 1.12, wb: 2.4, doors: 2, price: 36000, lvl: 6, col: '#e07a30', sport: 1 },
+  { id: 'bulava', n: 'Chevrolet Chevelle SS', yr: 1970, st: 'coupe', lay: 'FR', eng: 'v8_70', bay: 5, kg: 1680, cda: 0.82, fd: 3.55, gr: [2.52, 1.88, 1.46, 1.0], tr: 0.35, L: 5.0, W: 1.9, H: 1.32, wb: 2.85, doors: 2, price: 30000, lvl: 6, col: '#1f2f55', sport: 1 },
+  { id: 'gepard', n: 'Lamborghini Jalpa', yr: 1982, st: 'wedge', lay: 'MR', eng: 'v8_40q', bay: 5, kg: 1340, cda: 0.58, fd: 3.55, gr: [2.94, 2.06, 1.54, 1.2, 0.95], tr: 0.33, L: 4.36, W: 1.95, H: 1.07, wb: 2.5, doors: 2, price: 55000, lvl: 7, col: '#c84b3a', sport: 1 },
+  { id: 'falco', n: 'Jaguar E-Type V12', yr: 1971, st: 'gt', lay: 'FR', eng: 'v12_50', bay: 5, kg: 1600, cda: 0.7, fd: 3.3, gr: [2.98, 2.07, 1.5, 1.18, 0.95], tr: 0.33, L: 4.62, W: 1.82, H: 1.25, wb: 2.6, doors: 2, price: 62000, lvl: 8, col: '#7a1e22', sport: 1 },
+  { id: 'raketa', n: 'Fiat X1/9', yr: 1974, st: 'wedge', lay: 'MR', eng: 'i4_13', bay: 2, kg: 880, cda: 0.62, fd: 4.08, gr: [3.58, 2.24, 1.54, 1.16, 0.92], tr: 0.28, L: 3.83, W: 1.57, H: 1.17, wb: 2.2, doors: 2, price: 7400, lvl: 2, col: '#e0a030', sport: 1 },
+  { id: 'sokol', n: 'Datsun 240Z', yr: 1970, st: 'longnose', lay: 'FR', eng: 'i6_24', bay: 4, kg: 1050, cda: 0.62, fd: 3.9, gr: [3.55, 2.2, 1.42, 1.0, 0.86], tr: 0.3, L: 4.12, W: 1.63, H: 1.28, wb: 2.3, doors: 2, price: 12500, lvl: 3, col: '#c84b3a', sport: 1 },
+  { id: 'grom', n: 'Ford Mustang Fastback', yr: 1969, st: 'muscle', lay: 'FR', eng: 'v8_50', bay: 5, kg: 1450, cda: 0.78, fd: 3.25, gr: [2.78, 1.93, 1.36, 1.0], tr: 0.33, L: 4.76, W: 1.82, H: 1.31, wb: 2.74, doors: 2, price: 15000, lvl: 4, col: '#1f4d33', sport: 1 },
+  { id: 'udav', n: 'Shelby Cobra 427', yr: 1965, st: 'roadster', lay: 'FR', eng: 'v8_70', bay: 5, kg: 1150, cda: 0.74, fd: 3.07, gr: [2.32, 1.69, 1.29, 1.0], tr: 0.33, L: 3.96, W: 1.73, H: 1.18, wb: 2.29, doors: 2, price: 36000, lvl: 6, col: '#1f2f55', sport: 1, sty: { gr: 'mouth', nose: 0.1 } },
+  { id: 'iskra', n: 'Lancia Stratos HF', yr: 1974, st: 'wedge', lay: 'MR', eng: 'v6_24d', bay: 3, kg: 980, cda: 0.62, fd: 4.1, gr: [2.92, 2.05, 1.55, 1.2, 0.95], tr: 0.31, L: 3.71, W: 1.75, H: 1.11, wb: 2.18, doors: 2, price: 26000, lvl: 6, col: '#7fb2d9', sport: 1, std: { wing: 0 } },
+  { id: 'zubr', n: 'Lamborghini Miura', yr: 1967, st: 'mid60', lay: 'MR', eng: 'v12_39', bay: 5, kg: 1180, cda: 0.6, fd: 4.08, gr: [2.52, 1.73, 1.31, 1.03, 0.82], tr: 0.32, L: 4.36, W: 1.76, H: 1.06, wb: 2.5, doors: 2, price: 72000, lvl: 8, col: '#e07a30', sport: 1 },
+  { id: 'arktur', n: 'Porsche 959', yr: 1986, st: 'fastback', lay: 'RR', eng: 'b6_28tt', bay: 3, kg: 1350, cda: 0.5, fd: 4.0, gr: [3.5, 2.06, 1.41, 1.0, 0.79], tr: 0.33, L: 4.26, W: 1.84, H: 1.28, wb: 2.27, doors: 2, price: 88000, lvl: 9, col: '#b9bec4', sport: 1, std: { wing: 1, tire: 2 } },
+  { id: 'furia', n: 'Ferrari F40', yr: 1987, st: 'wedge', lay: 'MR', eng: 'v8_29tt', bay: 4, kg: 1250, cda: 0.5, fd: 3.6, gr: [2.85, 1.9, 1.4, 1.06, 0.82], tr: 0.33, L: 4.36, W: 1.97, H: 1.12, wb: 2.45, doors: 2, price: 95000, lvl: 9, col: '#c84b3a', sport: 1, std: { wing: 2, hood: 1, elid: 1, door: 1 } },
+  { id: 'bizon', n: 'Lamborghini Diablo VT', yr: 1993, st: 'wedge', lay: 'MA', eng: 'v12_57', bay: 5, kg: 1625, cda: 0.55, fd: 3.83, gr: [2.31, 1.52, 1.12, 0.88, 0.7], tr: 0.34, L: 4.46, W: 2.04, H: 1.11, wb: 2.65, doors: 2, price: 130000, lvl: 10, col: '#7a1e22', sport: 1, std: { wing: 1, tire: 2 } },
+  { id: 'kondor', n: 'Pagani Zonda C12', yr: 2002, st: 'hyper', lay: 'MR', eng: 'v12_60', bay: 5, kg: 1280, cda: 0.5, fd: 3.6, gr: [2.6, 1.8, 1.36, 1.08, 0.88, 0.74], tr: 0.34, L: 4.4, W: 2.04, H: 1.15, wb: 2.73, doors: 2, price: 185000, lvl: 11, col: '#b9bec4', sport: 1, std: { wing: 2, elid: 2, tire: 2, rim: 1 } },
+  { id: 'titan', n: 'Bugatti Veyron 16.4', yr: 2005, st: 'hyper', lay: 'MA', eng: 'w16_80', bay: 5, kg: 1890, cda: 0.44, fd: 3.4, gr: [3.18, 2.26, 1.68, 1.29, 1.0, 0.8, 0.65], tr: 0.355, L: 4.46, W: 2.0, H: 1.2, wb: 2.71, doors: 2, price: 420000, lvl: 12, col: '#1f2f55', sport: 1, sty: { gr: 'horse', scoop: 0 }, std: { tire: 2, rim: 1, wing: 1 } },
+  // high-class cars
+  { id: 'c964', n: 'Porsche 911 Carrera (964)', yr: 1989, st: 'fastback', lay: 'RR', eng: 'b6_36', bay: 3, kg: 1350, cda: 0.58, fd: 3.44, gr: [3.5, 2.12, 1.43, 1.03, 0.79], tr: 0.31, L: 4.25, W: 1.65, H: 1.31, wb: 2.27, doors: 2, price: 42000, lvl: 7, col: '#c84b3a', sport: 1, std: { tire: 2 } },
+  { id: 'c993', n: 'Porsche 911 Carrera (993)', yr: 1995, st: 'fastback', lay: 'RR', eng: 'b6_36v', bay: 3, kg: 1370, cda: 0.55, fd: 3.44, gr: [3.82, 2.2, 1.52, 1.22, 1.02, 0.84], tr: 0.32, L: 4.25, W: 1.735, H: 1.3, wb: 2.27, doors: 2, price: 58000, lvl: 8, col: '#1f2f55', sport: 1, std: { tire: 2, rim: 1 } },
+  { id: 'p928', n: 'Porsche 928 S4', yr: 1987, st: 'fastback', lay: 'FR', eng: 'v8_50q', bay: 5, kg: 1580, cda: 0.62, fd: 2.73, gr: [3.6, 2.12, 1.46, 1.08, 0.83], tr: 0.32, L: 4.52, W: 1.84, H: 1.28, wb: 2.5, doors: 2, price: 34000, lvl: 6, col: '#b9bec4', sport: 1, sty: { gr: 'intake', nose: 0.06 }, std: { tire: 2, rim: 1 } },
+  { id: 'f308', n: 'Ferrari 308 GTB', yr: 1977, st: 'wedge', lay: 'MR', eng: 'v8_30', bay: 4, kg: 1265, cda: 0.6, fd: 3.71, gr: [3.42, 2.35, 1.69, 1.24, 0.92], tr: 0.3, L: 4.23, W: 1.72, H: 1.12, wb: 2.34, doors: 2, price: 45000, lvl: 7, col: '#c84b3a', sport: 1 },
+  { id: 'av8', n: 'Aston Martin V8 Vantage', yr: 1977, st: 'muscle', lay: 'FR', eng: 'v8_53', bay: 5, kg: 1750, cda: 0.78, fd: 3.54, gr: [2.9, 1.78, 1.22, 1.0, 0.85], tr: 0.33, L: 4.67, W: 1.83, H: 1.33, wb: 2.61, doors: 2, price: 52000, lvl: 7, col: '#1f4d33', sport: 1, std: { tire: 2 } },
+  { id: 'f456', n: 'Ferrari 456 GT', yr: 1992, st: 'gt', lay: 'FR', eng: 'v12_55', bay: 5, kg: 1690, cda: 0.62, fd: 3.44, gr: [3.15, 2.18, 1.57, 1.19, 0.94, 0.76], tr: 0.34, L: 4.73, W: 1.92, H: 1.3, wb: 2.6, doors: 2, price: 98000, lvl: 9, col: '#1f2f55', sport: 1, sty: { nose: 0.05 }, std: { tire: 2, rim: 1 } }
 ];
 for (const M of MODELS) { const E = ENG[M.eng]; Object.assign(M, { cyl: E.cyl, cfg: E.cfg, disp: E.disp, hp: E.hp, rl: E.rl, mount: { FF: 'T', FR: 'F', AWD: 'F', RR: 'R', MR: 'M', MA: 'M' }[M.lay] }); }
 const MB = Object.fromEntries(MODELS.map(m => [m.id, m]));
@@ -2582,7 +2595,7 @@ function pistonAt(g, i) { // pin and crown height in the bank, plus the crank pi
   const pin = hp + Math.sqrt(ROD * ROD - qp * qp);
   return { pin, crown: pin + 0.034, hp, qp };
 }
-const ENGCOL = { i4_12: 0x2f5fa0, i4_16: 0x2f5fa0, i4_16tc: 0xa8322a, i4_20t: 0xa8322a, i4_24: 0x3d6b4f, v6_30: 0xa8322a, v6_24d: 0xa8322a, v8_50: 0xd2691e, v8_70: 0x2f5fa0, v8_40q: 0xa8322a, v8_29tt: 0xa8322a, v12_50: 0xa8322a, v12_57: 0xa8322a, v12_39: 0x8d9094, v12_60: 0x26282b, w16_80: 0x3a3d42, i6_28: 0x2a2b2e };
+const ENGCOL = { i4_12: 0x2f5fa0, i4_16: 0x2f5fa0, i4_16tc: 0xa8322a, i4_20t: 0xa8322a, i4_24: 0x3d6b4f, v6_30: 0xa8322a, v6_24d: 0xa8322a, v8_50: 0xd2691e, v8_70: 0x2f5fa0, v8_40q: 0xa8322a, v8_29tt: 0xa8322a, v12_50: 0xa8322a, v12_57: 0xa8322a, v12_39: 0x8d9094, v12_60: 0x26282b, w16_80: 0x3a3d42, i6_28: 0x2a2b2e, b6_36: 0x8d9094, b6_36v: 0x8d9094, v8_50q: 0x8d9094, v8_30: 0xa8322a, v8_53: 0x2a2b2e, v12_55: 0xa8322a };
 const AIRCOOLED = { i2_06: 1, v4_12: 1, b4_17: 1, b6_27: 1, b6_28tt: 1 };
 const ENGC = { block: { c: 0x6c7176, m: 0.45, r: 0.6, k: 'metal' }, alloy: { c: 0xa3a8ad, m: 0.55, r: 0.45, k: 'metal' } };
 const blockMat = g => AIRCOOLED[g.M.eng] || g.dohc ? ENGC.alloy : ENGC.block;
@@ -3727,7 +3740,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-10.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+const BUILD = '2026-12-11', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
 let saveOff = false, saveWarned = false, loadNote = '';
 let G = null;
 const LV = [0, 120, 300, 550, 900, 1400, 2000, 2800, 3800, 5000, 6500, 8200];
@@ -3983,8 +3996,34 @@ const COMPLAINTS = [
   { txt: 'The steering is vague and knocks over bumps.', make: c => { const s = pick(['L', 'R']); c.parts['tierod_' + s].c = rnd(0.02, 0.15); return ['tierod_' + s]; } },
   { txt: 'It leaves oil spots wherever it parks.', fl: ['oil'], make: c => { const o = pick(['vcover', 'oilpan']); c.parts[o].c = rnd(0.05, 0.2); c.fl.oil.l = 0.6; return [o]; } },
   { txt: 'The front tyres are worn out — please fit new ones.', make: c => { for (const w of ['FL', 'FR']) c.parts['tire_' + w].c = rnd(0.02, 0.1); return ['tire_FL', 'tire_FR']; } },
-  { txt: 'Blue smoke and it has lost power. Compression is down.', lv: 4, make: c => { const i = ri(1, MB[c.m].cyl); c.parts['piston' + i].c = rnd(0.05, 0.2); return ['piston' + i]; } }
+  { txt: 'Blue smoke and it has lost power. Compression is down.', lv: 4, make: c => { const i = ri(1, MB[c.m].cyl); c.parts['piston' + i].c = rnd(0.05, 0.2); return ['piston' + i]; } },
+  // harder jobs: several faults behind one symptom, deeper in the car
+  { txt: 'It misfires on more than one cylinder and the plugs come out black.', lv: 4, ok: c => MB[c.m].cyl >= 4, make: c => { const n = MB[c.m].cyl, a = ri(1, n), b = a % n + 1; c.parts['plug' + a].c = rnd(0, 0.06); c.parts['plug' + b].c = rnd(0, 0.06); c.parts.wires.c = rnd(0.03, 0.15); return ['plug' + a, 'plug' + b, 'wires']; } },
+  { txt: 'A clunk from underneath when I pull away, and a whine at speed.', lv: 5, ok: c => c.parts.shaft && c.parts.axle, make: c => { c.parts.shaft.c = rnd(0.04, 0.18); c.parts.axle.c = rnd(0.08, 0.25); return ['shaft', 'axle']; } },
+  { txt: 'The gears crunch going in and it jumps out of third.', lv: 5, ok: c => c.parts.gbox && c.parts.clutch, make: c => { c.parts.gbox.c = rnd(0.04, 0.18); c.parts.clutch.c = rnd(0.1, 0.3); return ['gbox', 'clutch']; } },
+  { txt: 'It boils over on the motorway, even with the fan running.', lv: 6, fl: ['cool'], ok: c => c.parts.rad && c.parts.wpump, make: c => { c.parts.rad.c = rnd(0.04, 0.2); c.parts.wpump.c = rnd(0.04, 0.2); c.fl.cool.l = 0.45; return ['rad', 'wpump']; } },
+  { txt: 'Ticking from the top of the engine, and it has lost its top end.', lv: 7, ok: c => c.parts.cam && c.parts.tchain, make: c => { c.parts.cam.c = rnd(0.04, 0.16); c.parts.tchain.c = rnd(0.08, 0.25); return ['cam', 'tchain']; } },
+  { txt: 'I had a front-end shunt. Please put it all right.', lv: 7, fl: ['cool'], ok: c => c.parts.bumper_F && c.parts.rad, make: c => { const sd = pick(['L', 'R']), ks = ['bumper_F', 'grille', 'hood', 'hl_' + sd, 'fender_' + sd, 'rad'].filter(k => c.parts[k]); for (const k of ks) c.parts[k].c = rnd(0.02, 0.25); c.fl.cool.l = 0.3; return ks; } },
+  { txt: 'The turbo whistles, there’s blue smoke and no boost.', lv: 8, ok: c => !!c.parts.turbo, make: c => { c.parts.turbo.c = rnd(0.03, 0.15); const ks = ['turbo']; if (c.parts.icool) { c.parts.icool.c = rnd(0.1, 0.3); ks.push('icool'); } return ks; } },
+  { txt: 'It seized on the motorway. Can you rebuild the engine?', lv: 9, fl: ['oil'], ok: c => c.parts.crank && c.parts.opump, make: c => { const n = MB[c.m].cyl, a = ri(1, n), b = a % n + 1; for (const k of ['crank', 'opump', 'piston' + a, 'piston' + b]) c.parts[k].c = rnd(0.02, 0.15); c.fl.oil.l = 0.15; return ['crank', 'opump', 'piston' + a, 'piston' + b]; } }
 ];
+// faults a customer doesn't notice: found only by looking the car over (the Damage view shows them)
+const HIDDEN = ['ffilt', 'afilt', 'fbelt', 'wires', 'coil', 'dist', 'fpump', 'opump', 'alt', 'starter', 'muff', 'expipe', 'sway', 'tierod_L', 'tierod_R', ...['FL', 'FR', 'RL', 'RR'].flatMap(w => ['arm_' + w, 'shock_' + w, 'spring_' + w, 'pads_' + w, 'disc_' + w, 'cal_' + w, 'shoes_' + w, 'drum_' + w])];
+// the cars you see move up with you: recent unlocks turn up most, early ones less and less
+function pickModel(list, lv) {
+  const w = list.map(m => 0.3 + (m.lvl >= lv - 3 ? 1 : 0) + (m.lvl >= lv - 1 ? 1.2 : 0)); let r = Math.random() * w.reduce((a, x) => a + x, 0);
+  for (let i = 0; i < list.length; i++) if ((r -= w[i]) <= 0) return list[i];
+  return list[list.length - 1];
+}
+// cars for sale get rougher the further you go: more worn parts, and now and then a story behind it (reflected in the price)
+function roughen(car, lv, n) {
+  const ks = keysOf(car, s => !s.opt && !T[s.t].fixed && car.parts[s.k]); for (let i = 0; i < n && ks.length; i++) lowC(car, pick(ks), 0.02, 0.35);
+  if (lv < 4 || !chance(Math.min(0.5, 0.06 + 0.03 * lv))) return '';
+  const st = pick(['crash', 'engine', 'chassis']);
+  if (st === 'crash') { const f = chance(0.6), sd = pick(['L', 'R']); for (const k of (f ? ['bumper_F', 'grille', 'hood', 'hl_' + sd, 'fender_' + sd] : ['bumper_R', 'trunk', 'elid', 'tgate', 'tl_' + sd])) lowC(car, k, 0.02, 0.2); return f ? 'front-end crash damage' : 'rear-end crash damage'; }
+  if (st === 'engine') { for (const k of keysOf(car, s => ['piston', 'crank', 'cam', 'tchain', 'gasket', 'head'].includes(s.t))) if (chance(0.5)) lowC(car, k, 0.04, 0.3); return 'tired engine'; }
+  for (const k of keysOf(car, s => ['arm', 'shock', 'spring', 'tierod', 'sway', 'disc', 'cal'].includes(s.t))) if (chance(0.6)) lowC(car, k, 0.04, 0.3); return 'worn-out suspension';
+}
 const TUNES = [['muff', 1, 'a sport muffler', 2], ['cam', 1, 'a sport camshaft', 2], ['carb', 1, 'a twin-choke carburettor', 2], ['afh', 1, 'an open sport air filter', 2], ['dist', 1, 'electronic ignition', 2], ['man', 1, 'tubular headers', 3], ['clutch', 1, 'a sport clutch', 3], ['rim', 1, 'alloy wheels', 2], ['tire', 2, 'sport tyres', 3], ['shock', 1, 'gas sport dampers', 2], ['lip', 0, 'a front lip', 2], ['skirt', 0, 'side skirts', 2], ['diff', 1, 'a sport diffuser', 4]];
 function scatter(car, n) { // take a car apart from the outside in
   const box = []; let guard = 0;
@@ -3998,14 +4037,28 @@ function scatter(car, n) { // take a car apart from the outside in
 }
 function makeOrder() {
   const lv = level(), models = MODELS.filter(m => m.lvl <= lv + 1);
-  const mid = pick(models).id;
+  const mid = pickModel(models, lv).id;
   const car = tidy(makeCar(mid, { neglect: rnd(0.05, 0.3) }), 0.62, 0.95);
   if (car.parts.thermo.c < 0.3) car.parts.thermo.c = 0.8;
   const o = { id: 'o' + (UID++), who: person(), mid, type: 'repair', slots: [], fl: [], reqs: [] };
   const r = Math.random();
   if (r < 0.6 || lv < 2) {
-    const cp = pick(COMPLAINTS.filter(x => !x.lv || x.lv <= lv + 1));
-    o.slots = cp.make(car); o.fl = cp.fl || []; o.txt = cp.txt;
+    // the further you go, the more goes wrong at once: up to four complaints, and faults the customer never noticed
+    const cps = COMPLAINTS.filter(x => (!x.lv || x.lv <= lv + 1) && (!x.ok || x.ok(car))), n = 1 + (lv >= 3 && chance(0.35)) + (lv >= 6 && chance(0.35)) + (lv >= 9 && chance(0.35));
+    const w = cps.map(x => x.lv ? 2 : 1), txt = []; // the harder faults turn up a little more often once they unlock
+    for (let j = 0; j < n && w.some(x => x > 0); j++) {
+      let r = Math.random() * w.reduce((a, x) => a + x, 0), i = -1; for (let k = 0; k < w.length; k++) if (w[k]) { i = k; if ((r -= w[k]) <= 0) break; }
+      const cp = cps[i]; w[i] = 0;
+      for (const k of cp.make(car)) if (!o.slots.includes(k)) o.slots.push(k);
+      for (const f of cp.fl || []) if (!o.fl.includes(f)) o.fl.push(f);
+      txt.push(txt.length ? ['Also, ', 'And ', 'On top of that, '][txt.length - 1] + (/^I[ ’]/.test(cp.txt) ? cp.txt : cp.txt[0].toLowerCase() + cp.txt.slice(1)) : cp.txt);
+    }
+    o.txt = txt.join(' '); o.nc = txt.length;
+    if (lv >= 4 && chance(Math.min(0.6, 0.1 + 0.05 * lv))) {
+      const hk = HIDDEN.filter(k => car.parts[k] && !o.slots.includes(k)).sort(() => Math.random() - 0.5).slice(0, 1 + (lv >= 8 && chance(0.4)));
+      for (const k of hk) { lowC(car, k, 0.05, 0.35); o.slots.push(k); }
+      if (hk.length) { o.hid = hk.length; o.txt += ' ' + pick(['Something else doesn’t feel right either — please look it over.', 'A friend says there’s more wrong with it than that.', 'And check it over properly — I want it right.']); }
+    }
   } else if (r < 0.72) {
     o.type = 'service'; car.fl.oil.q = 0.15; car.parts.ofilt.c = 0.08; car.parts.afilt.c = 0.15;
     o.slots = ['ofilt', 'afilt']; for (let i = 1; i <= MB[mid].cyl; i++) { car.parts['plug' + i].c = rnd(0.15, 0.35); o.slots.push('plug' + i); }
@@ -4027,7 +4080,7 @@ function makeOrder() {
   if (o.type === 'paint') { parts = 160 + MB[mid].price * 0.05; depth = 14; }
   if (o.type === 'assemble') { depth = car.box.length * 2.2; parts = 40; }
   if (o.type === 'service') parts += 30;
-  o.pay = Math.round((parts * 1.35 + depth * 11 + 45) * (MB[mid].price > 9000 ? 1.2 : 1) * (1 + 0.2 * honF()) / 5) * 5;
+  o.pay = Math.round((parts * 1.35 + depth * 11 + 45) * (MB[mid].price > 9000 ? 1.2 : 1) * (MB[mid].price > 40000 ? 1.25 : 1) * (1 + 0.15 * (o.hid || 0)) * (1 + 0.2 * honF()) / 5) * 5; // hidden faults and exotic cars pay extra
   o.xp = Math.round(25 + depth * 2.5 + o.pay / 20);
   o.orig = {}; for (const [k, p] of Object.entries(car.parts)) if (p) o.orig[k] = { u: p.u, c: p.c };
   o.car = car; return o;
@@ -4053,14 +4106,15 @@ function makeListing(collector) {
   const lv = level(), h = honF(), ks = ['used', 'used', 'tidy', 'project', 'wreck'];
   for (let i = Math.round(Math.max(0, h) * 4); i > 0; i--) ks.push('tidy'); for (let i = Math.round(Math.max(0, -h) * 4); i > 0; i--) ks.push('wreck');
   const pool = collector ? MODELS.filter(m => m.lvl <= lv).sort((a, b) => b.price - a.price).slice(0, 3) : MODELS.filter(m => m.lvl <= lv + (chance(clamp(0.35 + 0.3 * h, 0.05, 0.65)) ? 2 : 0));
-  const mid = pick(pool.length ? pool : MODELS).id, kind = collector ? 'tidy' : pick(ks);
+  const mid = (pool.length ? (collector ? pick(pool) : pickModel(pool, lv)) : pick(MODELS)).id, kind = collector ? 'tidy' : pick(ks);
   const car = makeCar(mid, { neglect: collector ? rnd(0.02, 0.08) : kind === 'tidy' ? rnd(0.05, 0.2) : kind === 'used' ? rnd(0.2, 0.6) : rnd(0.6, 1) });
   if (collector) tidy(car, 0.85, 0.99);
   if (kind === 'project') car.box = scatter(car, ri(10, 30));
   if (kind === 'wreck') { const bx = scatter(car, ri(12, 35)); car.box = bx.filter(() => chance(0.45)); for (const p of car.box) p.c = Math.min(p.c, rnd(0.1, 0.7)); car.parts.shell.c = Math.min(car.parts.shell.c, rnd(0.15, 0.45)); }
+  const story = collector || kind === 'tidy' ? '' : roughen(car, lv, ri(Math.round(lv * 0.5), Math.round(lv * 1.5)));
   const val = carValue(car), f = (collector ? rnd(0.95, 1.05) : kind === 'wreck' ? rnd(0.55, 0.85) : kind === 'project' ? rnd(0.75, 0.95) : rnd(0.88, 1.15)) * (1 - 0.08 * h);
   const KN = { used: 'Used', tidy: 'Well kept', project: 'Project — partly dismantled', wreck: 'Barn find — parts missing' };
-  return { id: 'l' + (UID++), car, kind, kn: collector ? 'Collector’s car — offered to you first' : KN[kind], collector: collector ? 1 : undefined, ask: Math.max(250, Math.round(val * f / 50) * 50), who: person() };
+  return { id: 'l' + (UID++), car, kind, kn: collector ? 'Collector’s car — offered to you first' : KN[kind] + (story ? ' · ' + story : ''), collector: collector ? 1 : undefined, ask: Math.max(250, Math.round(val * f / 50) * 50), who: person() };
 }
 // ----- scrapyards: cheap wrecks in different states, to bring back to life -----
 const YARDS = [
@@ -4148,12 +4202,12 @@ const WRECK = {
 };
 const WRANK = ['barn', 'project', 'rust', 'seized', 'noeng', 'crash', 'flood', 'stripped', 'burnt']; // best to worst
 function makeYardLot(Y, special) {
-  const lv = level(), h = honF(), ok = MODELS.filter(m => Y.pool(m) && (special ? m.sport && m.lvl <= lv + 1 : m.lvl <= lv + (chance(0.3) ? 2 : 0))), mid = pick(ok.length ? ok : MODELS.filter(m => m.lvl <= lv)).id;
+  const lv = level(), h = honF(), ok = MODELS.filter(m => Y.pool(m) && (special ? m.sport && m.lvl <= lv + 1 : m.lvl <= lv + (chance(0.3) ? 2 : 0))), mid = (ok.length ? pickModel(ok, lv) : pick(MODELS.filter(m => m.lvl <= lv))).id;
   const ranked = [...new Set(Y.kinds)].sort((a, b) => WRANK.indexOf(a) - WRANK.indexOf(b));
   let kind = pick(Y.kinds);
   if (special || (h > 0 && chance(h * 0.5))) kind = ranked[0]; else if (h < 0 && chance(-h * 0.5)) kind = ranked[ranked.length - 1];
   const W = WRECK[kind], car = makeCar(mid, { neglect: rnd(special ? 0.4 : 0.6, 1) });
-  const r = W.f(car) || {}; car.yard = kind;
+  const r = W.f(car) || {}; car.yard = kind; if (!special) roughen(car, 0, ri(0, lv));
   const val = carValue(car), ask = Math.max(120, Math.round(val * W.k * rnd(0.85, 1.15) * (1 - 0.12 * h) * (special ? 0.8 : 1) / 10) * 10);
   return { id: 'y' + (UID++), car, kind, tag: r.tag || '', say: special ? 'Kept this one back for you — you’re straight with people.' : pick(r.say || W.say), special: special ? 1 : undefined, ask, tow: Y.tow + Math.round(MB[mid].kg / 25) };
 }
@@ -4165,7 +4219,7 @@ function offerFor(car) { return Math.round(saleValue(car) * (0.88 + (hashStr(car
 function newGame() {
   UID = Math.floor(Math.random() * 1e6);
   G = { v: 1, honor: 0, hlog: [], money: 1200, xp: 0, day: 1, cars: [], lift: null, inv: [], orders: [], market: [], cap: 4, cat: 'body', filt: 'all', st: { orders: 0, sold: 0, races: 0, earned: 0 }, auto: false, muted: false, seenHelp: 0 };
-  // first customer: worn front brakes on a Kosmo
+  // first customer: worn front brakes on a Lada 1200
   const c = tidy(makeCar('kosmo', { neglect: 0.15 }), 0.65, 0.95);
   const o = { id: 'o' + (UID++), who: 'Pere F.', mid: 'kosmo', type: 'repair', slots: COMPLAINTS[3].make(c), fl: [], reqs: [], txt: COMPLAINTS[3].txt, pay: 260, xp: 60 };
   o.orig = {}; for (const [k, p] of Object.entries(c.parts)) if (p) o.orig[k] = { u: p.u, c: p.c };
@@ -4931,7 +4985,7 @@ function openWin(w, keep) {
   } else if (w === 'orders') {
     const act = G.cars.filter(c => c.job);
     if (act.length) b += `<h3>In your workshop</h3><table class="tbl stack"><tbody>${act.map(c => `<tr><td>${esc(c.job.who)}</td><td>${esc(MB[c.m].n)}</td><td>${TYPEN[c.job.type]}</td><td class="n">${money(c.job.pay)}</td><td>${G.lift === c.id ? 'on the lift' : `<button class="chip" data-act="tolift" data-id="${c.id}">Put on lift</button>`}</td></tr>`).join('')}</tbody></table><br>`;
-    b += `<p class="dim">${free > 0 ? free + ' free parking space' + (free > 1 ? 's' : '') : '<b>Parking is full</b> — finish or sell a car first'}. New customers arrive every day.</p><div class="grid">` + G.orders.map(o => `<div class="card2">${carPic(o.car)}<div class="row"><h3>${esc(MB[o.mid].n)}</h3><span class="price">${money(o.pay)}</span></div><span class="chip ${o.type === 'repair' ? '' : 'on'}" style="align-self:flex-start">${TYPEN[o.type]} · +${o.xp} XP</span><p class="quote">“${esc(o.txt)}”<span>— ${esc(o.who)}</span></p><button class="btn pri" data-act="accept" data-id="${o.id}" ${free > 0 ? '' : 'disabled'}>Accept</button></div>`).join('') + '</div>';
+    b += `<p class="dim">${free > 0 ? free + ' free parking space' + (free > 1 ? 's' : '') : '<b>Parking is full</b> — finish or sell a car first'}. New customers arrive every day.</p><div class="grid">` + G.orders.map(o => `<div class="card2">${carPic(o.car)}<div class="row"><h3>${esc(MB[o.mid].n)}</h3><span class="price">${money(o.pay)}</span></div><span class="chip ${o.type === 'repair' ? '' : 'on'}" style="align-self:flex-start">${TYPEN[o.type]}${o.type === 'repair' && (o.hid || o.nc > 1) ? ' · big job' : ''} · +${o.xp} XP</span><p class="quote">“${esc(o.txt)}”<span>— ${esc(o.who)}</span></p><button class="btn pri" data-act="accept" data-id="${o.id}" ${free > 0 ? '' : 'disabled'}>Accept</button></div>`).join('') + '</div>';
   } else if (w === 'market') {
     b += `${honNote('market') ? `<p class="honn">${esc(honNote('market'))}</p>` : ''}<p class="dim">Prices follow condition. Project cars come with their parts in a box; barn finds are missing some for good. ${free > 0 ? '' : '<b>Parking is full.</b>'}</p><div class="grid">` + G.market.map(l => {
       const c = l.car, M = MB[c.m], miss = carSlots(c).filter(s => !c.parts[s.k]).length, lock = M.lvl > level();
@@ -5070,6 +5124,7 @@ function openWin(w, keep) {
     if (MP.state === 'off' && MP.name && !MP.manual && !MP.err) setTimeout(mpConnect, 0);
   } else if (w === 'help') {
     b += `<p>Run a small workshop. Customers bring cars with problems; find the faulty parts, fix them and hand the car back. Buy tired cars, restore and tune them, then sell them or race them.</p>
+    <h3>The further you go</h3><p>Each level brings better and more complex cars — up to Porsches, Ferraris and Lamborghinis — and bigger jobs: a customer may list several problems, and from level 4 some cars have faults the customer never noticed. When they ask you to look the car over, use <b>Damage (C)</b> to find every worn part. Cars for sale get rougher too, some with crash damage, a tired engine or worn-out suspension, and are priced to match.</p>
     <p class="touch-only"><b>On a phone:</b> tap <b>Edit</b> at the bottom (or tap the car) · pick Body, Chassis or Engine at the top · tap a part to select it · drag to turn, pinch to zoom · the <b>Parts</b> button on the right opens the list, where every part you can take off has its own <b>Remove</b> button.</p>
     <h3>Edit mode</h3><p>Press <b>Edit car</b> (or tap the car) to work on it. Pick a group at the top: <b>Body</b> shows the whole car, <b>Chassis</b> lifts the body away so the wheels, brakes, suspension and exhaust are in reach, and <b>Engine</b> shows the engine on its own. Click a part and it comes straight off into the <b>hotbar</b> along the bottom — that car’s own shelf. Parts you buy for the car go there too. Click a part in the hotbar to fit it — it swaps out whatever is in its place. The <b>⋯</b> on a hotbar part repairs, sells or shelves it. <b>Done</b> takes you back to the garage, where you return the car or drive it.</p>
     <h3>Tuning</h3><p>Most parts come in classes: <span class="cls c-stock">Stock</span> <span class="cls c-street">Street</span> <span class="cls c-sport">Sport</span> <span class="cls c-race">Race</span>. Better parts unlock as you level up. A turbo needs fuel to match (carburettor and pump) or it runs lean and knocks; forged pistons take high boost; grippy tyres and a strong clutch put the power down; carbon and fibreglass panels cut weight. Check the result on the <b>Dyno</b>.</p>
@@ -5459,9 +5514,9 @@ const RACES = [
   { id: 'r1', n: 'Rookie drags', lv: 1, fee: 40, prize: 220, xp: 40, d: 'a local in a stock family car', ai: ['kosmo', 'moskva', 'duro', 'zorya', 'taiga'], up: 0 },
   { id: 'r2', n: 'Club night', lv: 3, fee: 150, prize: 700, xp: 90, d: 'a club racer with a few mods', ai: ['moskva', 'volna', 'rapida', 'vento', 'raketa', 'sokol'], up: 0.6 },
   { id: 'r3', n: 'Street kings', lv: 5, fee: 400, prize: 1800, xp: 180, d: 'the quickest car in town', ai: ['vento', 'rex', 'sirius', 'orkan', 'strela', 'grom', 'iskra'], up: 1 },
-  { id: 'r4', n: 'Supercar shoot-out', lv: 7, fee: 1200, prize: 5200, xp: 360, d: 'a tuned supercar', ai: ['gepard', 'vortex', 'falco', 'bulava', 'udav', 'zubr'], up: 1 },
-  { id: 'r5', n: 'Hypercar night', lv: 10, fee: 5000, prize: 22000, xp: 900, d: 'a tuned hypercar', ai: ['furia', 'arktur', 'bizon', 'kondor'], up: 1 },
-  { id: 'r6', n: 'The Titan challenge', lv: 12, fee: 15000, prize: 75000, xp: 2000, d: 'the Titan W16 itself', ai: ['titan'], up: 1 }
+  { id: 'r4', n: 'Supercar shoot-out', lv: 7, fee: 1200, prize: 5200, xp: 360, d: 'a tuned supercar', ai: ['gepard', 'vortex', 'falco', 'bulava', 'udav', 'zubr', 'c964', 'f308', 'av8', 'p928'], up: 1 },
+  { id: 'r5', n: 'Hypercar night', lv: 10, fee: 5000, prize: 22000, xp: 900, d: 'a tuned hypercar', ai: ['furia', 'arktur', 'bizon', 'kondor', 'c993', 'f456'], up: 1 },
+  { id: 'r6', n: 'The Veyron challenge', lv: 12, fee: 15000, prize: 75000, xp: 2000, d: 'the Bugatti Veyron itself', ai: ['titan'], up: 1 }
 ];
 const touchUI = () => matchMedia('(pointer:coarse)').matches || innerWidth <= 600;
 function driveBlock(car) {
@@ -5910,9 +5965,9 @@ const TRACKS = [
     pts: [[0, 0], [190, 0], [245, 25], [255, 85], [215, 120], [160, 112], [130, 140], [150, 190], [215, 205], [235, 255], [205, 305], [120, 310], [60, 280], [40, 220], [-40, 200], [-95, 160], [-100, 90], [-65, 40]] },
   { id: 'pine', n: 'Pinewood Park', d: 'Flowing curves through the forest. A balanced car with good grip and a sweet engine shines.', w: 12, run: 9, laps: 3, lv: 3, fee: 260, prize: [1500, 750, 360], xp: 140, ai: ['vento', 'rapida', 'sokol', 'lynx', 'orkan', 'iskra', 'kometa'], up: 0.7, col: 0x56743f,
     pts: [[0, 0], [260, -10], [380, 40], [420, 150], [360, 230], [250, 220], [200, 280], [260, 380], [200, 470], [60, 460], [-20, 380], [40, 300], [-30, 230], [-140, 260], [-230, 200], [-220, 90], [-120, 20]] },
-  { id: 'costa', n: 'Costa Speedway', d: 'Long straights along the sea, a hairpin and two flat-out sweepers. Power and top speed count.', w: 13, run: 11, laps: 3, lv: 6, fee: 1500, prize: [8500, 4200, 2000], xp: 420, ai: ['strela', 'gepard', 'vortex', 'udav', 'zubr', 'falco', 'bulava'], up: 1, col: 0x6f8c46,
+  { id: 'costa', n: 'Costa Speedway', d: 'Long straights along the sea, a hairpin and two flat-out sweepers. Power and top speed count.', w: 13, run: 11, laps: 3, lv: 6, fee: 1500, prize: [8500, 4200, 2000], xp: 420, ai: ['strela', 'gepard', 'vortex', 'udav', 'zubr', 'falco', 'bulava', 'c964', 'f308', 'av8', 'p928'], up: 1, col: 0x6f8c46,
     pts: [[0, 0], [600, 0], [720, 40], [760, 140], [700, 220], [560, 230], [480, 300], [520, 400], [480, 470], [380, 460], [330, 380], [200, 340], [-80, 360], [-200, 300], [-220, 180], [-160, 60]] },
-  { id: 'gp', n: 'Grand Prix Circuit', d: 'The full Grand Prix layout: a kilometre-long straight, fast esses, a stadium section and heavy braking zones. The ultimate test.', w: 14, run: 13, laps: 2, lv: 9, fee: 6000, prize: [32000, 16000, 7500], xp: 1200, ai: ['furia', 'arktur', 'bizon', 'kondor', 'titan', 'zubr'], up: 1, col: 0x5f7d40,
+  { id: 'gp', n: 'Grand Prix Circuit', d: 'The full Grand Prix layout: a kilometre-long straight, fast esses, a stadium section and heavy braking zones. The ultimate test.', w: 14, run: 13, laps: 2, lv: 9, fee: 6000, prize: [32000, 16000, 7500], xp: 1200, ai: ['furia', 'arktur', 'bizon', 'kondor', 'titan', 'zubr', 'c993', 'f456'], up: 1, col: 0x5f7d40,
     pts: [[0, 0], [870, 0], [985, 25], [1040, 115], [1005, 215], [880, 245], [760, 300], [780, 400], [700, 480], [560, 450], [500, 360], [380, 330], [300, 420], [180, 470], [40, 430], [-60, 330], [-30, 230], [-140, 160], [-180, 60], [-110, 10]] }
 ];
 // Mesa Speedway: a 2.6 km oval — two 560 m straights and two 240 m-radius turns, all left-handers
@@ -6832,8 +6887,8 @@ const STIER = [
   { lv: 1, ai: ['kosmo', 'moskva', 'duro', 'zorya', 'taiga', 'lynx'], stake: 150, up: 0.25, xp: 50, sk: 0.86 },
   { lv: 3, ai: ['volna', 'rapida', 'vento', 'raketa', 'sokol', 'lynx', 'kometa'], stake: 500, up: 0.6, xp: 110, sk: 0.88 },
   { lv: 5, ai: ['vento', 'rex', 'sirius', 'orkan', 'strela', 'grom', 'iskra'], stake: 1500, up: 1, xp: 220, sk: 0.9 },
-  { lv: 7, ai: ['gepard', 'vortex', 'falco', 'bulava', 'udav', 'zubr'], stake: 5000, up: 1, xp: 420, sk: 0.92 },
-  { lv: 10, ai: ['furia', 'arktur', 'bizon', 'kondor'], stake: 15000, up: 1, xp: 1000, sk: 0.93 }
+  { lv: 7, ai: ['gepard', 'vortex', 'falco', 'bulava', 'udav', 'zubr', 'c964', 'f308', 'av8', 'p928'], stake: 5000, up: 1, xp: 420, sk: 0.92 },
+  { lv: 10, ai: ['furia', 'arktur', 'bizon', 'kondor', 'c993', 'f456'], stake: 15000, up: 1, xp: 1000, sk: 0.93 }
 ];
 const SKIND = { cash: 'Cash run', crew: 'Crew night', car: 'Prize car', pink: 'Pink slips' };
 const NICKS = ['Nitro', 'Ghost', 'Lucky', 'Viper', 'Tiny', 'Smokey', 'Duke', 'Flash', 'Rook', 'Bandit', 'Spark', 'Wolf', 'Ace', 'Jet', 'Mouse', 'Blade', 'Torque', 'Chrome', 'Gator', 'Comet'];
@@ -6926,7 +6981,7 @@ function mpConnect() {
   MP.manual = false; MP.err = ''; MP.state = 'connecting'; clearTimeout(MP.retryT);
   let ws; try { ws = new WebSocket(mpUrl()); } catch (e) { MP.state = 'off'; MP.err = 'That server address doesn’t look right.'; mpUI(); return; }
   MP.ws = ws; MP.slow = setTimeout(() => { if (MP.state === 'connecting') { MP.err = 'Still connecting — the server may be waking up, which can take up to a minute.'; mpUI(); } }, 4000);
-  ws.onopen = () => { MP.state = 'hello'; MP.retry = 0; mpSend({ t: 'hello', name: MP.name, v: 1, pend: (G.mpPend || []).map(p => p.id) }); };
+  ws.onopen = () => { MP.state = 'hello'; MP.retry = 0; mpSend({ t: 'hello', name: MP.name, v: 2, pend: (G.mpPend || []).map(p => p.id) }); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } try { mpOn(m); } catch (er) { console.error(er); } };
   ws.onerror = () => { MP.err = 'Could not reach the online server.'; };
   ws.onclose = () => {

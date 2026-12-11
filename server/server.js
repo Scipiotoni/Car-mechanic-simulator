@@ -139,6 +139,7 @@ function onText(c, s) {
   switch (m.t) {
     case 'hello': {
       const first = !c.name; c.name = clean(m.name, 20) || 'Driver ' + c.id.slice(-3);
+      c.v = Math.round(num(m.v, 1, 99, 1)); // which game version: a car only travels between players whose games know the same cars
       send(c, { t: 'welcome', id: c.id, name: c.name, now: Date.now(), players: playerList(), rooms: roomList(), chat });
       if (Array.isArray(m.pend)) for (const id of m.pend.slice(0, 20)) { const k = results.get(String(id)); send(c, k ? { ...k.res, late: true } : { t: 'race.unknown', id: String(id) }); }
       everyone({ t: 'players', players: playerList() });
@@ -181,6 +182,7 @@ function onText(c, s) {
       if (!r || r.host !== c.id || r.state !== 'lobby') break;
       if (r.players.length < 2) { send(c, { t: 'err', msg: 'You need at least one other driver' }); break; }
       if (!r.players.every(id => r.ready[id])) { send(c, { t: 'err', msg: 'Not everyone is ready' }); break; }
+      if (r.wager.kind === 'pink' && new Set(r.players.map(id => (clients.get(id) || {}).v || 1)).size > 1) { members(r, { t: 'err', msg: 'One of you has an older version of the game open. Reload the page, then race for pink slips.' }); break; }
       startRace(r); break;
     }
     case 'st': { // where my car is: passed on to the others in the race

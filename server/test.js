@@ -68,6 +68,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const a2 = client('Ana again'); await a2.open(); a2.send({ t: 'hello', name: 'Ana', pend: [sa.id, 'r-nope'] });
   const late = await a2.wait(m => m.t === 'race.result'); assert.ok(late.late); assert.strictEqual(late.pink.lose, wa.id);
   await a2.wait(m => m.t === 'race.unknown' && m.id === 'r-nope');
+  // pink slips only between the same game version: an older page would not know a newer car
+  const d1 = client('Dee'), d2 = client('Eve'); await d1.open(); await d2.open();
+  d1.send({ t: 'hello', name: 'Dee', v: 2 }); await d1.wait(m => m.t === 'welcome'); d2.send({ t: 'hello', name: 'Eve' }); await d2.wait(m => m.t === 'welcome');
+  d1.send({ t: 'create', track: 'harbour', laps: 1, wager: { kind: 'pink' } }); const rd = await d1.wait(m => m.t === 'room' && m.room);
+  d2.send({ t: 'join', id: rd.room.id }); await d1.wait(m => m.t === 'room' && m.room && m.room.players.length === 2);
+  d1.send({ t: 'ready', on: true, car: car('c964'), info: { n: 'Porsche 911 Carrera (964)', hp: 250 } }); d2.send({ t: 'ready', on: true, car: car('kosmo'), info: { n: 'Lada 1200', hp: 60 } });
+  await d1.wait(m => m.t === 'room' && m.room && m.room.players.every(p => p.ready));
+  d1.send({ t: 'start' }); assert.match((await d2.wait(m => m.t === 'err')).msg, /older version/); await sleep(100); assert.ok(!d1.inbox.some(m => m.t === 'race.start'), 'no pink-slip race across versions');
+  await d1.close(); await d2.close();
   // a page from another site may not connect
   const evil = client('evil', 'https://evil.example'); await assert.rejects(evil.open());
   // a frame that claims to be enormous gets the connection closed
