@@ -849,6 +849,11 @@ const MODELS = [
 ];
 for (const M of MODELS) { const E = ENG[M.eng]; Object.assign(M, { cyl: E.cyl, cfg: E.cfg, disp: E.disp, hp: E.hp, rl: E.rl, mount: { FF: 'T', FR: 'F', AWD: 'F', RR: 'R', MR: 'M', MA: 'M' }[M.lay] }); }
 const MB = Object.fromEntries(MODELS.map(m => [m.id, m]));
+// fuel tanks, in litres, as the real cars had them. Petrol weighs 0.745 kg a litre; the listed weights are with the tank 90% full.
+const TANKL = { duro: 26, kosmo: 39, zorya: 40, moskva: 46, lynx: 43, taiga: 45, volna: 55, rapida: 40, kometa: 63, vento: 45, sirius: 70, rex: 68, strela: 85, orkan: 45, vortex: 90, bulava: 75, gepard: 80, falco: 82, raketa: 48, sokol: 60, grom: 76, udav: 68, iskra: 80, zubr: 90, arktur: 85, furia: 120, bizon: 100, kondor: 85, titan: 100, c964: 77, c993: 74, p928: 86, f308: 74, av8: 96, f456: 110 };
+const FUELD = 0.745, FUELP = 1.6; // kg a litre · € a litre
+const tankL = car => TANKL[car.m] || 50;
+const fuelL = car => Number.isFinite(car.fuel) ? clamp(car.fuel, 0, tankL(car)) : tankL(car) * 0.6; // an old save without a fuel level: a bit over half a tank
 const LAYN = { FF: 'front engine · FWD', FR: 'front engine · RWD', RR: 'rear engine · RWD', MR: 'mid engine · RWD', AWD: 'front engine · 4x4', MA: 'mid engine · 4x4' };
 // ----- a car's real specs: the model with whatever engine is fitted -----
 const SPEC = {};
@@ -1091,6 +1096,7 @@ function makeCar(mid, o = {}) {
     car.parts[s.k] = p;
   }
   const tt = car.parts.tire_FL.tier; for (const w of WHEELS) car.parts['tire_' + w].tier = tt;
+  car.fuel = Math.round(tankL(car) * (o.stock ? 0.9 : rnd(0.06, 0.65)) * 10) / 10; // cars come in with whatever was left in the tank
   if (!o.stock) {
     const nf = Math.round(neglect * rnd(1, 4));
     for (let i = 0; i < nf; i++) pick(FAULTS)(car);
@@ -1317,6 +1323,18 @@ function analyze(car) {
   }
   const lift = liftOf(car), rise = (rSum / 4 - M.tr) * 1000, drop = (car.drop || 0) - lift - rise; // ride height in mm below stock (negative: higher)
   A.lift = lift; A.cgH = M.H * 0.36 - drop / 1000;
+  // springs, dampers and the anti-roll bar: how far the body leans and dives, how fast it settles, and how well a worn damper
+  // keeps the tyre on the road. Natural frequency ~1.25 Hz on soft road springs, ~2.2 Hz on race springs; damping ratio ~0.3
+  // with good road dampers, falling towards 0.05 as they wear out (the body floats and bounces).
+  const sTier = k => P[k] ? Math.min(2, P[k].tier || 0) : -1;
+  const fsOf = w => { const p = P['spring_' + w]; return p ? [1.25, 1.6, 2.2][sTier('spring_' + w)] * (p.c < 0.12 ? 0.7 : 1) * (lift ? 0.88 : 1) : 0.6; };
+  const zOf = w => { const p = P['shock_' + w]; return p ? [0.28, 0.38, 0.52][sTier('shock_' + w)] * (0.1 + 0.9 * Math.pow(clamp(p.c / 0.6, 0, 1), 0.8)) : 0.03; };
+  const fsF = (fsOf('FL') + fsOf('FR')) / 2, fsR = (fsOf('RL') + fsOf('RR')) / 2, fs = (fsF + fsR) / 2, barK = P.sway ? [1, 1.5, 2][sTier('sway')] * (P.sway.c < 0.15 ? 0.5 : 1) : 0;
+  const rollB = { suv: 7, sedan: 5.5, mini: 5, mini2: 5.5, hatch: 4.8, coupe: 4.5, muscle: 5, longnose: 4, fastback: 4, roadster: 4.2, gt: 3.6, wedge: 3, spyder: 3, mid60: 3.2, hyper: 1.6 }[M.st] || 4.5; // degrees of lean at 1 g, stock
+  const hK = A.cgH / Math.max(0.2, M.H * 0.36), kS = (fs / 1.25) ** 2;
+  A.sus = { wn: 2 * Math.PI * fs, wr: 2 * Math.PI * fs * Math.sqrt((0.6 * kS + 0.4 * barK) / Math.max(0.2, kS)), zF: (zOf('FL') + zOf('FR')) / 2, zR: (zOf('RL') + zOf('RR')) / 2,
+    roll: rollB * Math.PI / 180 / 9.81 * hK / Math.max(0.25, 0.6 * kS + 0.4 * barK), pitch: 2.2 * Math.PI / 180 / 9.81 * hK / Math.max(0.25, kS) }; // rad of lean (or dive) per m/s²
+  A.sus.z = (A.sus.zF + A.sus.zR) / 2;
   // each axle has its own grip; the car corners only as hard as the weaker one, and that end lets go first
   const axl = (l, r) => (A.lat[l] + A.lat[r]) / 2 * (Math.abs(A.lat[l] - A.lat[r]) / Math.max(A.lat[l], A.lat[r], 0.01) > 0.08 ? 0.97 : 1);
   A.latF = axl('FL', 'FR'); A.latR = axl('RL', 'RR'); A.bal = A.latR / Math.max(0.01, A.latF); // < 1: the rear lets go first (oversteer)
@@ -1331,7 +1349,11 @@ function analyze(car) {
   let kg = M.kg;
   for (const s of carSlots(car)) { const t = T[s.t], p = P[s.k]; if (!p && t.w) kg -= t.w; if (p) kg += tierOf(p).w || 0; if (p && s.opt) kg += s.t === 'turbo' ? 14 * (M.cfg === 'I' ? 1 : M.cyl >= 16 ? 3 : 2) : s.t === 'icool' ? 12 : s.t === 'wing' ? 6 : 0; }
   const eShift = (M.E.kg - ENG[MB[car.m].eng].kg) / 1000; // a heavier engine moves weight towards its end of the car
-  kg += tyreKg; A.kg = kg; A.fb = clamp(({ FF: 0.62, FR: 0.53, RR: 0.4, MR: 0.43, AWD: 0.56, MA: 0.42 })[M.lay] + (M.mount === 'F' || M.mount === 'T' ? eShift : -eShift) * 0.4, 0.3, 0.7); A.wb = M.wb; A.r = rSum / 4 || M.tr;
+  kg += tyreKg; A.fb = clamp(({ FF: 0.62, FR: 0.53, RR: 0.4, MR: 0.43, AWD: 0.56, MA: 0.42 })[M.lay] + (M.mount === 'F' || M.mount === 'T' ? eShift : -eShift) * 0.4, 0.3, 0.7); A.wb = M.wb; A.r = rSum / 4 || M.tr;
+  // fuel: the listed weight has the tank 90% full. The tank sits behind the rear axle on front-engined cars,
+  // in the nose of a rear-engined one and by the cabin of a mid-engined one, so the balance shifts as it empties.
+  A.tank = tankL(car); A.fuel = fuelL(car); const fuelKg = (A.fuel - 0.9 * A.tank) * FUELD, xT = M.lay === 'RR' ? 0.85 : M.lay === 'MR' || M.lay === 'MA' ? 0.5 : -0.05;
+  A.kg = kg + fuelKg; A.fb = clamp((A.fb * kg + fuelKg * xT) / A.kg, 0.3, 0.7);
   A.rr = rrSum / 4 * (1 + (1 - car.al) * 0.6);
   const openBits = (has('hood') ? 0 : 0.04) + (has('wshield') ? 0 : 0.08) + carSlots(car).filter(s => s.t === 'door' && !P[s.k]).length * 0.03;
   const kitT = ['lip', 'skirts', 'diff', 'flare_F', 'flare_R'].map(k => P[k] && { x: tierOf(P[k]), f: P[k].c < 0.3 ? 0.5 : 1 }).filter(Boolean); // body kit aero, half as good when smashed
@@ -1380,8 +1402,13 @@ function analyze(car) {
   // ---------- noise & economy ----------
   A.db = (has('muff') ? tv('muff', 'db', 76) + (c('muff') < 0.22 ? 12 : 0) : 100) + (has('expipe') ? (c('expipe') < 0.22 ? 8 : 0) : 14) + tv('man', 'db', 0) + (n >= 8 ? 4 : 0);
   const v = 25, fres = 0.5 * 1.2 * A.cda * v * v + A.rr * kg * 9.81 + A.drag + 3;
-  const etaE = (0.24 - 0.011 * M.disp) * Math.max(0.3, 1 - A.misAvg * 1.4) * (thStuck === 'open' ? 0.92 : 1) * (cam.idle > 0.2 ? 0.95 : 1) * Math.min(1, flow) * (A.eta / 0.87) * (has('carb') && c('carb') < 0.35 ? 0.88 : 1);
-  A.l100 = fres * 100000 / (Math.max(0.02, etaE) * 34.2e6) + 0.45;
+  // fuel at a steady 90 km/h in top gear, worked out the way the engine burns it on the road (makeSim): the power to the wheels,
+  // the engine's own friction at those revs and the pumping work of a part-open throttle, at the engine's efficiency
+  // indicated efficiency (in the cylinders): ~34% for a sound petrol engine, less with a stuck-open thermostat, a wild cam, a
+  // choked intake or a worn carb; a two-stroke wastes more through its ports. Misfires are counted as they happen.
+  A.etaI = 0.34 * (thStuck === 'open' ? 0.92 : 1) * (cam.idle > 0.2 ? 0.95 : 1) * Math.min(1, flow) * (has('carb') && c('carb') < 0.35 ? 0.88 : 1) * (carEng(car) === 'i2_06' ? 0.8 : 1);
+  const rpm90 = 25 / A.r * A.gears[A.gears.length - 1] * A.fd * 30 / Math.PI, net90 = fres * 25 / Math.max(0.5, A.eta), thr90 = clamp((net90 / (rpm90 * Math.PI / 30)) / Math.max(1, A.tq(rpm90)), 0.05, 1);
+  A.l100 = fuelLs(A, rpm90, net90, thr90) / Math.max(0.3, 1 - A.misAvg * 1.4) * 3600 / 90 * 100;
 
   A.runs = A.fatal.length === 0;
   A.canDrive = A.noDrive.length === 0;
@@ -1523,6 +1550,12 @@ function traction(A, a) {
   if (lay === 'AWD' || lay === 'MA') return A.muF * Nf + A.muR * Nr;
   return A.muR * Nr;
 }
+// fuel burnt, litres a second. Friction from the textbook friction mean effective pressure of a petrol engine
+// (97 + 15k + 5k² kPa at k thousand rpm), pumping ~50 kPa at a closed throttle, ~0.4 kW + 80 W a litre for the pumps and the alternator.
+function fuelLs(A, rpm, Pnet, thr) {
+  const k = rpm / 1000, Vn = A.M.disp * 1e-3 * rpm / 120; // swept volume a second, four-stroke
+  return (Math.max(0, Pnet) + (97 + 15 * k + 5 * k * k) * 1e3 * Vn + 50e3 * clamp(1 - thr, 0, 1) * Vn + 400 + 80 * A.M.disp) / (A.etaI * 34.2e6);
+}
 function makeSim(car, A, o = {}) {
   const n = A.gears.length, Iw = 4.4;
   const s = {
@@ -1532,6 +1565,8 @@ function makeSim(car, A, o = {}) {
   };
   const clL0 = Math.max(0.05, Math.min(1, car.fl.cool.l * 1.35));
   const emit = (txt, sev, id) => s.ev.push({ txt, sev, id, t: s.t });
+  // nearly empty: in long corners and hard braking the last litres slosh away from the pickup and the engine stutters
+  const starve = inp => { const fl = fuelL(car); if (fl > 4) return 0; const g = Math.abs(inp.lat || 0) + Math.abs(s.a) / GRAV * 0.6, x = g - 0.25 - fl * 0.12; if (x <= 0) return 0; if (!s.starveW) { s.starveW = 1; emit('The engine cuts out in the corners — the last of the fuel is sloshing away from the pickup', 2, 'starve'); } return clamp(x * 1.6, 0, 1); };
   s.ratio = () => s.gear > 0 ? A.gears[s.gear - 1] * A.fd : 0;
   s.shift = d => {
     const ng = s.gear + d;
@@ -1569,6 +1604,7 @@ function makeSim(car, A, o = {}) {
     if (f.some(x => /dist|coil|wires/.test(x))) return { ok: false, msg: 'Cranks normally but never fires — no spark', snd: 'crank' };
     if (f.some(x => /fpump|ffilt|carb|tank|intake/.test(x))) return { ok: false, msg: 'Cranks normally but never catches — no fuel getting through', snd: 'crank' };
     if (f.length) return { ok: false, msg: 'Coughs once and dies', snd: 'crank' };
+    if (o.fuel && fuelL(car) <= 0.05) return { ok: false, msg: 'Cranks normally but never catches — the fuel tank is empty', snd: 'crank' };
     if (Math.random() < A.startProbOf(s.chg + 0.025)) { s.on = true; s.rpm = A.idle + 450; return { ok: true, msg: 'Engine started', snd: 'start' }; }
     return { ok: false, msg: 'Cranks slowly… did not catch. Try again.', snd: 'crank' };
   };
@@ -1580,7 +1616,7 @@ function makeSim(car, A, o = {}) {
     const bt = thr > 0.5 ? 1 : thr * 0.5;
     s.bf += (bt - s.bf) * Math.min(1, dt / Math.max(0.12, A.lag));
     s.mfT -= dt;
-    if (s.mfT <= 0) { s.mfT = 0.035; let m = 0; const lf = 0.75 + 0.5 * thr * (1 + s.bf * 0.6); for (const cy of A.cyl) if (Math.random() < Math.min(1, cy.mis * lf)) m++; s.mf = s.on ? m / A.cyl.length : 0; } // a weak spark fails more under load and boost
+    if (s.mfT <= 0) { s.mfT = 0.035; let m = 0; const lf = 0.75 + 0.5 * thr * (1 + s.bf * 0.6); for (const cy of A.cyl) if (Math.random() < Math.min(1, cy.mis * lf)) m++; s.mf = s.on ? m / A.cyl.length : 0; if (o.fuel && s.on) s.mf = Math.max(s.mf, starve(inp)); } // a weak spark fails more under load and boost
     // nitrous: sprays while the button is held, flat out, in gear and above the switch-on revs
     const nz = A.nos, np = car.parts.nos;
     s.nos = !!(nz && np && inp.nos && s.on && thr > 0.85 && s.gear > 0 && s.rpm > nz.minR && s.rpm < A.rl && nosFill(np) > 0);
@@ -1595,7 +1631,7 @@ function makeSim(car, A, o = {}) {
     const pkT = A.nm;
     const fric = s.rpm > 1 ? (0.06 + 0.1 * s.rpm / A.rl) * pkT * (s.on ? 1 : 1.6) : 0;
     const r = s.ratio(), wr = s.v / A.r * r * 30 / Math.PI;
-    const engaged = s.gear > 0 && s.shiftT <= 0 && A.canDrive;
+    const engaged = s.gear > 0 && s.shiftT <= 0 && A.canDrive && !(inp.clu > 0.5); // clu: the clutch pedal held down
     const launchR = Math.max(A.idle + 150, 1100 + 2600 * thr);
     let Tc = 0; s.cslip = false; s.launching = false;
     if (!engaged) {
@@ -1617,16 +1653,39 @@ function makeSim(car, A, o = {}) {
     }
     let F = Tc >= 0 ? Tc * r * A.eta / A.r : Tc * r / A.eta / A.r;
     const Fmax = traction(A, Math.max(0, s.a)) * (inp.tk ?? 1); // tk: how much the driven tyres can take right now (load, temperature, surface)
-    s.spin = false;
-    s.spinX = 1; if (F > Fmax) { s.spinX = F / Math.max(1, Fmax); F = Fmax * 0.9; s.spin = true; if (!s.launching) s.rpm = Math.min(A.rl + 30, s.rpm + (wr * 1.3 + 400 - s.rpm) * Math.min(1, dt * 6)); }
-    const brakeG = Math.min(A.brakeG * (inp.bk ?? 1), A.muBrake * (inp.bmu ?? 1)); // bk: hot, fading brakes · bmu: grip from downforce and tyre temperature
-    const Fb = s.brk * brakeG * A.kg * GRAV;
+    s.spin = false; s.tcOn = false; let F0 = F;
+    s.spinX = 1; if (F > Fmax) {
+      if (inp.tc) { F = Fmax * 0.97; s.tcOn = true; } // traction control: it trims the engine's torque to keep the tyres just under the slip that grips best
+      else { s.spinX = F / Math.max(1, Fmax); F = Fmax * 0.9; s.spin = true; if (!s.launching) s.rpm = Math.min(A.rl + 30, s.rpm + (wr * 1.3 + 400 - s.rpm) * Math.min(1, dt * 6)); } // a spinning tyre grips less than one rolling at the limit
+    }
+    if (s.tcOn && F0 > 0) engT *= F / F0;
+    // brakes: the pedal asks for a deceleration; the tyres can only give so much. Past that, the wheels lock and slide
+    // (sliding rubber grips ~20% less on tarmac, and the front wheels no longer steer) — unless ABS pumps the brakes, holding
+    // the tyres at the edge of locking, so the car stops nearly as hard and still steers. Without inp.abs (the AI, the bench
+    // tests) the driver brakes perfectly at the limit.
+    const dem = s.brk * A.brakeG * (inp.bk ?? 1), lim = A.muBrake * (inp.bmu ?? 1) * Math.sqrt(1 - 0.85 * (inp.latB || 0) ** 2); // bk: hot, fading brakes · bmu: grip from downforce, tyre temperature and the surface · latB: grip already used to turn
+    let brakeG = Math.min(dem, lim); s.lock = false; s.absOn = false;
+    if (inp.abs !== undefined && dem > lim * 1.02 && s.v > 1.5) { if (inp.abs) { brakeG = lim * (inp.absK ?? 0.95) * (1 - 0.3 * Math.min(1, Math.abs(inp.st || 0))); s.absOn = true; } else { brakeG = lim * (inp.lockK ?? 0.78); s.lock = true; } } // ABS lets the front wheels roll a little more while you steer
+    const Fb = brakeG * A.kg * GRAV;
     const Fres = 0.5 * 1.2 * (inp.cda ?? A.cda) * s.v * s.v + A.rr * A.kg * GRAV * (inp.rr ?? 1) + A.drag + (inp.res || 0); // res: cornering scrub, grass
     const meff = A.kg + (engaged && !s.launching && !s.cslip ? A.inertia * r * r / (A.r * A.r) : 0) + Iw / (A.r * A.r);
     let acc = (F - (s.v > 0.02 ? Fb + Fres : 0)) / meff;
     if (s.v <= 0.05 && F <= A.rr * A.kg * GRAV + Fb) { acc = 0; s.v = 0; }
     s.v = Math.max(0, s.v + acc * dt); s.a = acc; s.x += s.v * dt; s.t += dt;
     s.maxV = Math.max(s.maxV, s.v);
+    // fuel (fuelLs): what the cylinders must do — the power sent to the clutch, the engine's own friction, the pumping work of a
+    // part-open throttle and the accessories — at the engine's efficiency. A leaking tank loses fuel all the time.
+    if (o.fuel) {
+      const tk = car.parts.tank, leak = tk && tk.c < 0.4 ? (0.4 - tk.c) * 0.008 : 0;
+      let Ls = leak;
+      if (s.on) { const w = s.rpm * Math.PI / 30, idleLs = (0.25 + 0.3 * A.M.disp) / 3600 * Math.max(0.6, s.rpm / A.idle) * (thr < 0.05 && s.rpm > A.idle + 300 ? 0.5 : 1);
+        Ls += thr > 0.03 ? Math.max(idleLs, fuelLs(A, s.rpm, (engT - fric) * w, thr) / Math.max(0.3, 1 - s.mf * 0.8) * (thr > 0.85 ? 1.13 + (A.hasTurbo ? 0.12 * s.bf : 0) : 1)) : idleLs; } // flat out it runs rich (more so on boost) // closed throttle: only the carb's idle circuit (the wheels turn the engine)
+      if (Ls > 0) {
+        const f0 = fuelL(car), f1 = Math.max(0, f0 - Ls * dt); car.fuel = f1; A.kg -= (f0 - f1) * FUELD; s.fuelUsed = (s.fuelUsed || 0) + f0 - f1;
+        if (f1 < A.tank * 0.1 && !s.fuelW) { s.fuelW = 1; emit('Fuel warning light — ' + (f1 < 1.5 ? 'about a litre' : 'about ' + Math.round(f1) + ' litres') + ' left', 0, 'fuellow'); }
+        if (f1 <= 0 && s.on) { s.on = false; emit('Out of fuel — the engine coughed, spluttered and died', 3, 'nofuel'); }
+      }
+    }
     // heat
     const kw = s.on ? Math.max(0, engT) * s.rpm / 9549 : 0;
     s.load += (kw / Math.max(A.kw, 1) - s.load) * Math.min(1, dt / 4);
@@ -1678,9 +1737,15 @@ function makeSim(car, A, o = {}) {
     const bl = car.parts.tchain;
     if (s.on && bl && bl.c < 0.08 && Math.random() < (0.08 - bl.c) * 0.06 * dt * (0.3 + s.rpm / A.rl)) { s.on = false; snapChain(car); emit('CLANG — the timing chain broke. Engine stopped dead.', 3, 'chain'); }
     // auto shift
+    // the automatic: flat out it changes up near the red line; on a light, steady throttle it changes up early (quiet and
+    // frugal), and flooring it kicks it down a gear (a driver's car only — the AI keeps its racing shift points)
+    s.partT = thr > 0.05 && thr < 0.85 ? (s.partT || 0) + dt : 0;
     if (s.auto && s.on && s.shiftT <= 0 && A.canDrive) {
+      const early = o.player && s.partT > 0.6, upR = early ? A.idle + 1300 + (A.shiftR - A.idle - 1300) * clamp((thr - 0.25) / 0.6, 0, 1) : A.shiftR;
+      const nextR = s.gear > 0 && s.gear < n ? s.rpm * A.gears[s.gear] / A.gears[s.gear - 1] : 0, lowR = s.gear > 1 ? s.rpm * A.gears[s.gear - 2] / A.gears[s.gear - 1] : 1e9;
       if (s.gear === 0 && thr > 0.1) s.shift(1);
-      else if (s.gear > 0 && s.gear < n && s.rpm > A.shiftR && thr > 0.3 && !s.launching) s.shift(1);
+      else if (s.gear > 0 && s.gear < n && s.rpm > upR && thr > (early ? 0.05 : 0.3) && !s.launching && nextR > A.idle + 450) s.shift(1);
+      else if (o.player && thr > 0.9 && s.gear > 1 && s.rpm < A.shiftR * 0.55 && lowR < A.shiftR * 0.9) s.shift(-1); // kick-down
       else if (s.gear > 1 && s.rpm < A.rl * 0.34 && (s.brk > 0.1 || thr > 0.6)) s.shift(-1);
       else if (s.gear > 1 && s.v < 1.5) { s.gear = 1; }
     }
@@ -6231,6 +6296,8 @@ function openWin(w, keep) {
       b += `<table class="tbl stack"><thead><tr><th>Fluid</th><th>Level</th><th>Quality</th><th></th></tr></thead><tbody>${SERV.map(s => { const f = car.fl[s.id]; return `<tr><td>${s.n}<br><span class="small dim">${s.d}</span></td><td style="width:110px" data-l="Level">${bar(f.l)} ${pct(f.l)}</td><td style="width:110px" data-l="Quality">${bar(f.q)} ${pct(f.q)}</td><td class="n"><button class="chip" data-act="serv" data-s="${s.id}" data-full="0">Top up</button> <button class="chip" data-act="serv" data-s="${s.id}" data-full="1">Change · ${money(s.cost)}</button></td></tr>`; }).join('')}</tbody></table>`;
       const bt = car.parts.bat;
       b += `<p>Battery: ${bt ? `charge ${pct(bt.chg)} <button class="chip" data-act="charge">Charge</button>` : 'not fitted'} · Wheel alignment: ${pct(car.al)} <button class="chip" data-act="align" ${G.money < 40 ? 'disabled' : ''}>Align · €40</button></p>`;
+      const fu = fuelL(car), tk = tankL(car), room = tk - fu, fill = Math.ceil(room * FUELP), ten = Math.min(10, room), tkp = car.parts.tank;
+      b += `<p>Fuel: <b>${fu.toFixed(1)}</b> of ${tk} litres <span style="display:inline-block;width:110px;vertical-align:middle">${bar(fu / tk)}</span> ${room > 0.4 ? `<button class="chip" data-act="refuel" data-l="all" ${G.money < fill ? 'disabled' : ''}>Fill up · ${money(fill)}</button>${room > 11 ? ` <button class="chip" data-act="refuel" data-l="10" ${G.money < Math.ceil(10 * FUELP) ? 'disabled' : ''}>+10 L · ${money(Math.ceil(10 * FUELP))}</button>` : ''}` : '<span class="chip ok">full</span>'}${tkp && tkp.c < 0.4 ? ' <span class="chip bad">the tank leaks</span>' : ''}<br><span class="small dim">€${FUELP.toFixed(2)} a litre. A full tank weighs ${Math.round(tk * FUELD)} kg — a lighter car is quicker, but it has to last the race.</span></p>`;
       const nz = car.parts.nos; if (nz) b += `<p>Nitrous bottle: ${pct(nosFill(nz))} ${nosFill(nz) < 0.99 ? `<button class="chip" data-act="nosfill" ${G.money < nosCost(nz) ? 'disabled' : ''}>Refill · ${money(nosCost(nz))}</button>` : '<span class="chip ok">full</span>'}</p>`;
       const dirt = car.dirt || 0, clog = car.clog || 0;
       b += `<p>Mud on the body: ${pct(dirt)} ${dirt > 0.02 ? `<button class="chip" data-act="wash" ${G.money < 15 ? 'disabled' : ''}>Wash · €15</button>` : '<span class="chip ok">clean</span>'} · Radiator fins blocked: ${pct(clog)} ${clog > 0.02 ? `<button class="chip" data-act="declog" ${G.money < 25 ? 'disabled' : ''}>Blow out · €25</button>` : '<span class="chip ok">clear</span>'}</p>`;
@@ -6254,7 +6321,7 @@ function openWin(w, keep) {
     else {
       const why = driveBlock(car);
       b += `<p>${why ? `<b>Can’t drive yet:</b> ${esc(why)}` : 'Ready to roll. <span class="kb-only">Controls: <b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R</b> gear up · <b>F</b> gear down · <b>I</b> start the engine · <b>Esc</b> back to the garage.</span><span class="touch-only">Hold <b>Gas</b> and <b>Brake</b>, steer with ◀ ▶, change gear with <b>Gear −/+</b>. <b>Exit</b> takes you back to the garage.</span>'}</p>`;
-      b += `<p><label><input type="checkbox" data-act="autogb" ${G.auto ? 'checked' : ''}> Automatic gear changes</label> &nbsp; <label><input type="checkbox" data-act="escgb" ${G.esc !== false ? 'checked' : ''}> Stability control (ESC) on circuits</label></p>`;
+      b += `<p><label><input type="checkbox" data-act="autogb" ${G.auto ? 'checked' : ''}> Automatic gear changes</label> &nbsp; <label><input type="checkbox" data-act="escgb" ${G.esc !== false ? 'checked' : ''}> Stability control (ESC) on circuits</label> &nbsp; <label><input type="checkbox" data-act="absgb" ${G.abs !== false ? 'checked' : ''}> ABS</label> &nbsp; <label><input type="checkbox" data-act="tcgb" ${G.tc !== false ? 'checked' : ''}> Traction control</label></p><p class="small dim">Fuel: ${fuelL(car).toFixed(1)} of ${tankL(car)} litres${fuelL(car) < 3 ? ' — <b>fill up in Service first</b>' : ''}.</p>`;
       b += `<p class="streetlink"><b>Street races tonight</b> — night races through the city for cash, prize cars and pink slips. <button class="btn" data-act="open" data-w="street">Street races<kbd>Z</kbd></button></p>`;
       b += `<div class="grid"><div class="card2"><h3>Test drive</h3><p>A quiet road. Feel for symptoms, log 0–100 km/h and top speed. Wear is applied.</p><button class="btn pri" data-act="drive" data-m="test" ${why ? 'disabled' : ''}>Start test drive</button></div>`;
       for (const r of RACES) { const lock = level() < r.lv, done = (G.raceDone || {})[r.id]; b += `<div class="card2"><h3>${r.n}</h3><p>¼-mile drag race against ${r.d}. Entry ${money(r.fee)} · win ${money(r.prize)} + ${r.xp} XP.</p>${lock ? `<span class="lock">Unlocks at level ${r.lv}</span>` : ''}<button class="btn pri" data-act="drive" data-m="${r.id}" ${why || lock || car.job || done || G.money < r.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(r.fee)}</button></div>`; }
@@ -6278,7 +6345,8 @@ function openWin(w, keep) {
     <p class="touch-only"><b>On a phone:</b> tap <b>Edit</b> at the bottom (or tap the car) · pick Body, Chassis or Engine at the top · tap a part to select it · drag to turn, pinch to zoom · the <b>Parts</b> button on the right opens the list, where every part you can take off has its own <b>Remove</b> button.</p>
     <h3>Edit mode</h3><p>Press <b>Edit car</b> (or tap the car) to work on it. Pick a group at the top: <b>Body</b> shows the whole car, <b>Chassis</b> lifts the body away so the wheels, brakes, suspension and exhaust are in reach, and <b>Engine</b> shows the engine on its own. Click a part and it comes straight off into the <b>hotbar</b> along the bottom — that car’s own shelf. Parts you buy for the car go there too. Click a part in the hotbar to fit it — it swaps out whatever is in its place. The <b>⋯</b> on a hotbar part repairs, sells or shelves it. <b>Done</b> takes you back to the garage, where you return the car or drive it.</p>
     <h3>Tuning</h3><p>Most parts come in classes: <span class="cls c-stock">Stock</span> <span class="cls c-street">Street</span> <span class="cls c-sport">Sport</span> <span class="cls c-race">Race</span>. Better parts unlock as you level up. A turbo needs fuel to match (carburettor and pump) or it runs lean and knocks; forged pistons take high boost; grippy tyres and a strong clutch put the power down; carbon and fibreglass panels cut weight. A <b>nitrous kit</b> fits any car: hold <b>Shift</b> (or the N₂O button) at full throttle when you drive or race for a burst of extra power until the bottle runs dry, then refill it on the kit’s card or in Service. Too big a shot for the engine eats stock pistons. Check the result on the <b>Dyno</b>.</p>
-    <h3>Circuit racing</h3><p>In <b>Drive</b>, pick a circuit: <b>Practice</b> alone to set lap times, or <b>Race</b> three rivals for prize money (top three pay). Steer with A/D, and brake before the corners. Cars handle like real ones: the tyres slip at an angle, weight moves forward under braking and outward in a corner, too much speed makes the nose run wide (<b>understeer</b>), and lifting off or flooring it mid-corner can swing the tail out (<b>oversteer</b>). Locked brakes stop the car turning. Grass and gravel traps have little grip; tyre walls, armco and concrete walls stop you. <b>Stability control (ESC)</b>, on by default in the Drive window, catches slides; switch it off for power slides, but powerful cars will spin on full throttle. Pit lane: the lane beside the start straight, behind the pit wall, with garages and a 60 km/h sign. <b>T</b> puts you back on the track, <b>V</b> changes the camera: chase, far, bonnet, and cockpit, where the gauges and the steering wheel move. <b>Time trial</b>: three flying laps against gold, silver and bronze times worked out for your car — the medal pays once a day. <b>Mesa Speedway</b> is a banked oval: the 24° banking lets you take the turns far faster than on the flat; tuck in behind another car and its tow pulls you along.</p>
+    <h3>Circuit racing</h3><p>In <b>Drive</b>, pick a circuit: <b>Practice</b> alone to set lap times, or <b>Race</b> three rivals for prize money (top three pay). Steer with A/D, and brake before the corners. Cars handle like real ones: the tyres slip at an angle, weight moves forward under braking and outward in a corner, too much speed makes the nose run wide (<b>understeer</b>), and lifting off or flooring it mid-corner can swing the tail out (<b>oversteer</b>). Locked brakes stop the car turning and slide about 20% further. Grass and gravel traps have little grip; tyre walls, armco and concrete walls stop you. Driver aids, all on by default in the Drive window: <b>ABS</b> pumps the brakes so the wheels never lock — the car stops nearly as hard and still steers (it is less help on gravel, where a locked wheel digs in); <b>traction control</b> trims the power so the driven wheels don't spin; <b>stability control (ESC)</b> catches slides. Switch them off for power slides, but powerful cars will spin on full throttle. The body rides on its <b>springs and dampers</b>: it leans in corners, dives under braking and squats under power, and settles at once on good dampers — worn ones let it wallow and bounce, the grip moves about with it, and the tyres skip over kerbs. Sport and race springs and a stiffer anti-roll bar keep it flatter. The <b>automatic</b> changes up early on a light throttle and kicks down when you floor it. Pit lane: the lane beside the start straight, behind the pit wall, with garages and a 60 km/h sign. <b>T</b> puts you back on the track, <b>V</b> changes the camera: chase, far, bonnet, and cockpit, where the gauges and the steering wheel move. <b>Time trial</b>: three flying laps against gold, silver and bronze times worked out for your car — the medal pays once a day. <b>Mesa Speedway</b> is a banked oval: the 24° banking lets you take the turns far faster than on the flat; tuck in behind another car and its tow pulls you along.</p>
+    <h3>Fuel</h3><p>Every car has its real tank (26 litres in a Trabant, 120 in an F40) and burns fuel for the power it makes, plus the engine's own friction — a big V8 drinks three times what a small four does, and flat out it runs rich. Fuel weighs 0.75 kg a litre: a full tank is a heavier, slightly slower car. Low on fuel, it sloshes away from the pickup in long corners and the engine stutters; empty, it dies and won't restart. Fill up in <b>Service</b>, or stop in the <b>pit lane</b> on a circuit and the crew fills the tank (charged after the session). A leaking or rusted tank loses fuel all the time.</p>
     <h3>Tyres, brakes and aero</h3><p>The panel above the speedometer is the car’s telemetry. Each <b>tyre</b> has a temperature — blue is cold, green is in its window, yellow and red are too hot — and the tread left. Cold tyres grip less (warm them up on the first lap); sliding heats them, and an overheated tyre goes greasy and wears fast. Racing slicks need heat most of all. Worn through to the cords, a tyre blows. <b>Brakes</b> heat up with every stop; past the pads’ limit they fade (race pads take more heat, vented discs cool faster), and old brake fluid can boil — the pedal goes soft. <b>Aero</b>: old saloons lift at speed, a wing or a hypercar’s floor presses the car down (more grip in fast corners, more drag), and lowering the car cuts the lift. <b>Oil</b> thins as it gets hot (old oil more so); low oil sloshes away from the pickup in long fast corners and the bearings suffer. Over-revving on a downshift bends valves; a slipping clutch burns out; misfires get worse under load.</p>
     <h3>Crash damage</h3><p>Every hit is worked out from its energy: the speed, the angle, both cars' weights and what you hit — a concrete wall stops you dead, armco gives a little, a tyre wall soaks up most of it but bounces you back. The metal crumples where it was struck, as deep as the energy pushes it: bonnets fold, wings crumple, doors cave in. What sits behind takes the force too: a holed radiator steams and leaks coolant (it overheats), a cracked sump drains the oil, the fan or battery breaks, the windscreen cracks, and lamps, bumpers and grilles tear off and lie on the track (running over a piece can cut a tyre). A hit near a wheel bends the suspension: you see the wheel sit crooked, the car pulls, and the alignment won't hold until the arm or tie rod is replaced. Sliding along a wall scrapes the paint (respray it in Paint &amp; tuning). Other cars dent, spin and slow down as well. Dents add drag and lift, and down one side make the car wander at speed. Beat them out in the part list (Repair) or fit new panels; the body shell is fixed in Paint &amp; tuning.</p>
     <h3>Long grass and gravel</h3><p>On the road circuits the outer run-off grows long in patches. It slows you hard and hides rocks, tree stumps and ruts: a wheel that hits one bends the rim and suspension or punctures the tyre, and one that catches the floor holes the sump or flattens the exhaust. The radiator packs up with grass seed (the engine runs hot until you <b>blow it out</b> in Service), the car gets plastered in mud (<b>wash</b> it in Service) and the stalks whip the paint. Stop in it with a hot exhaust and the grass catches fire — drive out before it spreads into the car. Gravel traps throw stones that chip the paint and the windscreen.</p>
@@ -6416,6 +6484,7 @@ ACT.drop = d => { const car = liftCar(); if (G.money < 80 || (car.drop || 0) ===
 ACT.serv = d => { doService(liftCar(), d.s, d.full === '1'); refresh(); };
 ACT.nosfill = () => { const car = liftCar(), p = car && car.parts.nos; if (!p) return; const c = nosCost(p); if (G.money < c) return; book(-c, 'service', car, 'Nitrous refill'); p.n2o = 1; toast('Nitrous bottle filled · ' + money(c), 'good'); refresh(); };
 ACT.wash = () => { const car = liftCar(); if (!car || G.money < 15) return; book(-15, 'service', car, 'Car wash'); car.dirt = 0; bump(car); if (SC.car === car) { syncView(); SC.dirty = true; } toast('Washed — the mud and grass stains are off', 'good'); refresh(); };
+ACT.refuel = d => { const car = liftCar(); if (!car) return; const room = tankL(car) - fuelL(car), L = d.l === 'all' ? room : Math.min(room, +d.l || 0), cost = Math.ceil(L * FUELP); if (L <= 0.05 || G.money < cost) return; book(-cost, 'service', car, 'Fuel · ' + L.toFixed(1) + ' L'); car.fuel = Math.round((fuelL(car) + L) * 10) / 10; bump(car); toast('Filled ' + L.toFixed(1) + ' litres — ' + car.fuel.toFixed(1) + ' in the tank', 'good'); refresh(); };
 ACT.declog = () => { const car = liftCar(); if (!car || G.money < 25) return; book(-25, 'service', car, 'Radiator blown out'); car.clog = 0; toast('Radiator fins blown out with compressed air — it cools properly again', 'good'); refresh(); };
 ACT.align = () => { const car = liftCar(); if (G.money < 40) return; book(-40, 'service', car, 'Wheel alignment'); const bent = q => q && q.bend && Math.abs(q.bend[0]) + Math.abs(q.bend[1]) > 0.012, bad = WHEELS.filter(w => !car.parts['arm_' + w] || car.parts['arm_' + w].c < 0.25 || bent(car.parts['arm_' + w])).length + ['tierod_L', 'tierod_R'].filter(k => !car.parts[k] || car.parts[k].c < 0.25 || bent(car.parts[k])).length; car.al = bad ? 0.8 : 1; toast(bad ? 'Alignment won’t hold — bent or worn arms or tie rods: repair or replace them first' : 'Wheels aligned'); refresh(); };
 ACT.help = () => openWin('help');
@@ -6603,6 +6672,8 @@ ACT.bkoff = () => {
 addEventListener('online', () => { CL.at = 0; CL.chkAt = 0; });
 ACT.autogb = () => { G.auto = !G.auto; save(); };
 ACT.escgb = () => { G.esc = G.esc === false ? true : false; save(); };
+ACT.absgb = () => { G.abs = G.abs === false ? true : false; save(); };
+ACT.tcgb = () => { G.tc = G.tc === false ? true : false; save(); };
 // ===================== 3D previews: pictures of parts, engines and cars, and a viewer you can turn =====================
 // A second, small WebGL renderer draws each part, engine or car on its own. Pictures are made lazily (only once they
 // scroll into view), a few per frame, and cached. Clicking a picture opens the same object in a viewer you can turn.
@@ -6919,7 +6990,7 @@ function startDrive(mode, ev) { // ev: a street race from tonight's board (a dra
   const A = analyze(car), view = buildCar(car), g = view.g;
   const lane = race ? 2.1 : 2.3;
   view.root.position.set(0, 0, lane); scn.add(view.root);
-  DV = { car, A, view, g, piv: wheelPivots(view, g), mode, race, scn, sun: NS ? NS.sun : SC.dsun, night: NS && NS.night, s: makeSim(car, A, { temp: 70 }), keys: {}, hold: {}, z: lane, steer: 0, wang: 0, t: 0, seen: {}, acc: { idle: 0, load: 0, brake: 0, speed: 0, drive: 0, static: 0 }, log: [], res: {}, loadSum: 0, loadT: 0, phase: race ? 'count' : 'free', msgT: 0 };
+  DV = { car, A, view, g, piv: wheelPivots(view, g), mode, race, scn, sun: NS ? NS.sun : SC.dsun, night: NS && NS.night, s: makeSim(car, A, { temp: 70, fuel: true, player: true }), keys: {}, hold: {}, z: lane, steer: 0, wang: 0, t: 0, seen: {}, acc: { idle: 0, load: 0, brake: 0, speed: 0, drive: 0, static: 0 }, log: [], res: {}, loadSum: 0, loadT: 0, phase: race ? 'count' : 'free', msgT: 0 };
   DV.s.auto = G.auto; DV.s.gear = 1;
   const r0 = DV.s.start(); AU.fx(r0.snd); dmsg(r0.ok ? (race ? 'Get ready…' : 'Engine running — ' + (touchUI() ? 'hold Gas' : 'W to drive')) : r0.msg, 3);
   if (!r0.ok) note({ id: 'start', sev: 2, txt: 'Starting: ' + r0.msg });
@@ -6931,6 +7002,7 @@ function startDrive(mode, ev) { // ev: a street race from tonight's board (a dra
     $('#dlights').hidden = false;
   } else $('#dlights').hidden = true;
   if (NS) { headlights(view); nightLamps(view); }
+  applySag(view, car);
   for (const sy of A.sym) if (sy.when === 'static') note(sy);
   $('#dkeys').innerHTML = '<b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R</b> gear up · <b>F</b> gear down · <b>I</b> start engine' + (A.nos ? ' · <b>Shift</b> nitrous' : '') + ' · <b>Esc</b> ' + (ev ? 'give up' : 'garage') + (G.auto ? ' · auto gears' : ''); nosHud(A);
   SC.mode = 'drive';
@@ -6961,11 +7033,12 @@ function driveFrame(dt) {
   D.steer += (st - D.steer) * Math.min(1, dt * 5);
   const pv = s.v;
   const nos = D.phase !== 'count' && (D.keys.nos || D.hold.nos) ? 1 : 0;
-  for (let i = 0; i < 4; i++) s.step(dt / 4, { thr: D.inT, brk: D.inB, nos });
+  for (let i = 0; i < 4; i++) { s.step(dt / 4, { thr: D.inT, brk: D.inB, nos, clu: D.inC, abs: G.abs !== false, tc: G.tc !== false, lockK: LOCKK.road, absK: ABSK.road }); if (s.absOn) D.absT = 0.35; if (s.tcOn) D.tcT = 0.35; susStep(D, dt / 4, 0, s.a, 'road', Math.max(0, s.v)); }
+  D.absT = Math.max(0, (D.absT || 0) - dt); D.tcT = Math.max(0, (D.tcT || 0) - dt);
   while (s.ev.length) { const e = s.ev.shift(); note({ id: e.id, sev: e.sev, txt: e.txt }); if (e.sev >= 3) { dmsg(e.txt, 4); toast(e.txt, 'bad'); } if (/chain|seize|cut/.test(e.id)) { D.A = analyze(D.car); } }
   D.z = clamp(D.z - D.steer * Math.min(s.v, 18) * dt * 0.22, -4, 4);
   D.wang += (s.v / (D.g.R || D.g.r) + (s.spin ? 20 : 0)) * dt;
-  placeCar(D.view, D.piv, s, D.z, D.steer, D.wang);
+  placeCar(D.view, D.piv, s, D.z, D.steer, D.wang); D.view.root.rotation.z = 0; susPose(D.view, D.sus); // the body dives and squats on its springs
   // opponent
   if (D.ai) {
     const a = D.ai, go = D.phase !== 'count' && D.t - (D.t0 || 0) > a.react;
@@ -7005,7 +7078,7 @@ function driveFrame(dt) {
   $('#dspd').firstChild.textContent = Math.round(s.v * 3.6);
   $('#dgear').textContent = s.gear === 0 ? 'N' : s.gear;
   const rp = clamp(s.rpm / A.rl, 0, 1.05), ri2 = $('#drpm'); ri2.style.width = Math.min(100, rp * 100) + '%'; ri2.classList.toggle('red', rp > 0.92);
-  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C · ${(s.x / 1000).toFixed(2)} km` + (D.race && D.phase !== 'count' ? ` · ${(D.res.fin || D.t - D.t0).toFixed(2)} s` : '') + (s.on ? '' : ' · ENGINE OFF') + nosTxt(D);
+  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C · ${(s.x / 1000).toFixed(2)} km` + (D.race && D.phase !== 'count' ? ` · ${(D.res.fin || D.t - D.t0).toFixed(2)} s` : '') + (s.on ? '' : ' · ENGINE OFF') + (D.absT > 0 ? ' · ABS' : '') + (D.tcT > 0 ? ' · TC' : '') + fuelTxt(D) + nosTxt(D);
   if (D.msgT > 0) { D.msgT -= dt; if (D.msgT <= 0) $('#dmsg').textContent = ''; }
   AU.set({ rpm: s.rpm, cyl: A.M.cyl, db: A.db, thr: s.thr, on: s.on, mf: s.mf, boost: A.hasTurbo ? s.bf * Math.min(1, A.boostAt(s.rpm) / Math.max(0.01, A.boostBar)) : 0, squeal: D.inB > 0.3 && s.v > 2 && ['pads_FL', 'pads_FR', 'shoes_RL', 'shoes_RR'].some(k => D.car.parts[k] && D.car.parts[k].c < 0.2), grind: s.grind > 0 });
   if (D.night) nightStep(D.night, s.x, D.z, SC.dcam);
@@ -7027,6 +7100,7 @@ function endDrive() {
   $('#dhud').hidden = true; $('#dmsg').textContent = '';
   const car = D.car, s = D.s, km = s.x / 1000;
   if (car.parts.bat && Number.isFinite(s.chg)) car.parts.bat.chg = s.chg;
+  if (D.pitFuel > 0.05) book(-Math.round(D.pitFuel * FUELP), 'service', car, 'Fuel in the pits · ' + D.pitFuel.toFixed(1) + ' L');
   car.meas = car.meas || {};
   if (D.res.t100 && (!car.meas.t100 || D.res.t100 < car.meas.t100)) car.meas.t100 = D.res.t100;
   const q = D.res.qm || D.res.fin; if (q && (!car.meas.qm || q < car.meas.qm)) car.meas.qm = q;
@@ -7057,6 +7131,10 @@ ACT.drive = d => startDrive(d.m);
 const tyreF = (a, cap, B, C) => cap * Math.sin(C * Math.atan(B * a));
 const DRIVEF = { FF: 1, FR: 0, RR: 0, MR: 0, AWD: 0.4, MA: 0.35 }; // share of the drive on the front axle
 const SURF = { road: 1, kerb: 0.94, pit: 1, apron: 0.97, grass: 0.5, gravel: 0.42 };
+// braking at the limit: locked, sliding tyres against the grip at the edge of locking (on gravel a locked tyre ploughs a wedge
+// and stops about as well), and what ABS gets out of it (it cycles the brakes and struggles on loose ground)
+const LOCKK = { road: 0.78, kerb: 0.78, pit: 0.78, apron: 0.8, grass: 0.88, gravel: 1.02 }, ABSK = { road: 0.95, kerb: 0.92, pit: 0.95, apron: 0.94, grass: 0.86, gravel: 0.8 };
+function fuelTxt(D) { const f = fuelL(D.car), lo = f < D.A.tank * 0.1; return ' · ' + (lo ? '⚠ ' : '') + 'fuel ' + (f < 10 ? f.toFixed(1) : Math.round(f)) + ' L'; }
 const surfMu = (sf, A) => sf === 'grass' || sf === 'gravel' ? SURF[sf] + (1 - SURF[sf]) * (A.ofr || 0) * 0.35 : SURF[sf]; // off-road kit grips better off the tarmac
 // tyre compounds by tyre tier: best working temperature (°C), the width of the window, grip lost at its edges,
 // and how much sliding energy (MJ) a full tread takes before it is worn through
@@ -7092,10 +7170,12 @@ function vehStep(D, dt, dIn, surf) {
   const dfF = -qd * AE.clF * (AE.clF < 0 ? 1 - 0.3 * D.tow : 1), dfR = -qd * AE.clR; // + presses the axle down
   D.cdaNow = AE.cda * (1 + 1.8 * sb * sb) * (1 - 0.36 * D.tow); D.df = dfF + dfR;
   // weight on each axle: braking moves it forward, accelerating backward; banking presses the car into the track
-  const dFz = m * D.axf * A.cgH / L, Fz0f = mg * fb, Fz0r = mg * (1 - fb), bn = D.bankN;
+  // through the springs: part of the weight moves at once (through the suspension links), the rest as the body dives and leans
+  const Q = D.sus, SA = A.sus, axE = Q && SA ? 0.4 * D.axf + 0.6 * Q.p / SA.pitch : D.axf, ayE = Q && SA ? 0.35 * D.ay - 0.65 * Q.r / SA.roll : D.ay;
+  const dFz = m * axE * A.cgH / L, Fz0f = mg * fb, Fz0r = mg * (1 - fb), bn = D.bankN;
   const Fzf = Math.max(0.12 * Fz0f, (Fz0f - dFz) * bn + dfF), Fzr = Math.max(0.12 * Fz0r, (Fz0r + dFz) * bn + dfR);
   // ...and across: a corner loads the outside wheels (+ay is to the right, so it loads the left side)
-  const dl = m * D.ay * A.cgH / (D.g.tw * 2), dlF = dl * D.rollF, dlR = dl * (1 - D.rollF);
+  const dl = m * ayE * A.cgH / (D.g.tw * 2), dlF = dl * D.rollF, dlR = dl * (1 - D.rollF);
   const fz = [Fzf / 2 + dlF, Fzf / 2 - dlF, Fzr / 2 + dlR, Fzr / 2 - dlR];
   // each tyre's grip: compound at its temperature, tread left, punctures; a heavily loaded tyre grips a little less per kilo
   const bF = A.latF * D.gk * surf, bR = A.latR * D.gk * surf; let capF0 = 0, capR0 = 0, drvN = 0, drv0 = 0, allN = 0;
@@ -7109,7 +7189,8 @@ function vehStep(D, dt, dIn, surf) {
   const Fdr = m * Math.abs(s.a), Fxf = s.a >= 0 ? Fdr * dr : Fdr * 0.7, Fxr = s.a >= 0 ? Fdr * (1 - dr) : Fdr * 0.3; // brakes biased to the front, like a road car
   let capF = Math.sqrt(Math.max((0.12 * capF0) ** 2, capF0 ** 2 - Fxf ** 2)), capR = Math.sqrt(Math.max((0.12 * capR0) ** 2, capR0 ** 2 - Fxr ** 2));
   if (s.spin) { const sp = clamp(1.05 - 0.5 * ((s.spinX || 1.5) - 1), 0.55, 0.95); if (dr < 1) capR *= sp; if (dr > 0) capF *= 0.5 + sp * 0.5; } // a tyre spinning up holds less sideways — a lot less when it really lights up
-  if (D.inB > 0.9 && vx > 4 && s.a < -A.muBrake * GRAV * 0.85 * D.bmu) { D.lockT = 0.2; capF *= 0.45; } else D.lockT = Math.max(0, (D.lockT || 0) - dt); // locked fronts don't steer
+  if (Q) { capF *= 1 - (Q.lossF || 0); capR *= 1 - (Q.lossR || 0); } // worn dampers on a bumpy surface: the tyres skip and hop
+  if (s.lock && vx > 2) { D.lockT = 0.2; capF = 0.06 * capF0; } else D.lockT = Math.max(0, (D.lockT || 0) - dt); // locked fronts don't steer (with ABS they keep steering)
   const vs = Math.max(vx, 0.8), thF = Math.atan2(D.vy + a * D.r, vs);
   // steering assist: like a good driver, never ask the front tyres for more slip than they can use — and follow a slide (counter-steer)
   const ar = Math.atan2(D.vy - b * D.r, vs), lim = clamp(0.125 - Math.max(0, Math.abs(ar) - 0.07) * 1.3, 0.02, 0.125); // 0.125 rad: ~98% of the front tyres' peak force, without scrubbing them
@@ -7134,11 +7215,40 @@ function vehStep(D, dt, dIn, surf) {
   D.h = wrapA(D.h + D.r * dt);
   D.af = af; D.ar = ar; D.ay = (Fyf * Math.cos(delta) + Fyr) / m;
   D.res0 = Math.max(0, Fyf * Math.sin(delta) - m * D.vy * D.r * 0.5); // tyres pushed sideways scrub speed
+  D.latB = clamp(Math.abs(Fyf) / Math.max(1, capF0), 0, 0.95); // how much of the front grip is turning the car (less is left for braking)
   D.capF0 = capF0; D.capR0 = capR0; D.Fyf = Fyf; D.Fyr = Fyr; D.Fxf = Fxf; D.Fxr = Fxr;
   // what the drive and the brakes can use right now, against the car standing on level ground with cool, new tyres
   const latUse = clamp(Math.abs(dr >= 0.5 ? Fyf / Math.max(1, capF0) : Fyr / Math.max(1, capR0)), 0, 0.95);
   D.tk = clamp(drvN / Math.max(1, drv0) * surf * Math.sqrt(1 - latUse * latUse * 0.7), 0.15, 3);
   D.bmu = clamp(allN / mg * surf, 0.2, 3);
+}
+// ----- springs and dampers: the body rides on them. It leans in corners, dives under braking and squats under power, a
+// little after the forces that cause it, and it rises and falls over bumps. Good dampers settle it at once; worn ones let it
+// float and wallow, and on kerbs and rough ground the tyres skip and lose grip. The weight that moves through the springs
+// follows the body, so a car that is still rocking from the last corner has its grip moving about too.
+// Each surface: bumps as [wavenumber (rad/m), height (m)], and how much a bump unsettles the tyres.
+const SROUGH = { road: [[0.27, 0.006], [0.9, 0.003], [2.3, 0.0015]], pit: [[0.27, 0.003], [0.9, 0.002]], apron: [[0.5, 0.006], [1.6, 0.004]], kerb: [[0.27, 0.006], [5.2, 0.013, 1]], grass: [[0.6, 0.02], [1.7, 0.012], [4.1, 0.006]], gravel: [[0.8, 0.015], [2.9, 0.012], [7, 0.006]] };
+const SRK = { road: 0.05, pit: 0.03, apron: 0.1, kerb: 1, grass: 0.6, gravel: 0.8 };
+function bumpAt(sf, x) { let u = 0; for (const [k, h, sq] of SROUGH[sf] || SROUGH.road) { const sn = Math.sin(x * k + k * 7.3); u += h * (sq ? (sn > 0.3 ? 1 : 0) : sn); } return u; }
+function susStep(D, dt, ay, ax, sf, v) {
+  const S = D.A.sus; if (!S) return; const Q = D.sus || (D.sus = { r: 0, rv: 0, p: 0, pv: 0, h: 0, hv: 0, x: 0, uh: 0, up: 0, lossF: 0, lossR: 0 });
+  Q.x += v * dt; const L = D.A.wb, uf = bumpAt(sf, Q.x), ur = bumpAt(sf, Q.x - L), uh = (uf + ur) / 2, up = (uf - ur) / L * 0.6;
+  const uhv = (uh - Q.uh) / Math.max(dt, 1e-4), upv = (up - Q.up) / Math.max(dt, 1e-4); Q.uh = uh; Q.up = up;
+  const z = S.z, wr = S.wr, wn = S.wn, wp = wn * 1.1;
+  Q.rv += (wr * wr * (-ay * S.roll - Q.r) - 2 * z * wr * Q.rv) * dt; Q.r = clamp(Q.r + Q.rv * dt, -0.14, 0.14);
+  Q.pv += (wp * wp * (ax * S.pitch + up - Q.p) - 2 * z * wp * (Q.pv - upv)) * dt; Q.p = clamp(Q.p + Q.pv * dt, -0.09, 0.09);
+  Q.hv += (wn * wn * (uh - Q.h) - 2 * z * wn * (Q.hv - uhv)) * dt; Q.h = clamp(Q.h + Q.hv * dt, -0.08, 0.08);
+  const rk = (SRK[sf] ?? 0.05) * Math.min(1, v / 20), loss = zz => clamp(rk * Math.max(0, 0.28 / Math.max(zz, 0.03) - 1) * 0.06, 0, 0.2);
+  Q.lossF = loss(S.zF); Q.lossR = loss(S.zR);
+}
+// the body on its springs, drawn: lean, dive and bounce about the middle of the wheelbase, at the ground (the wheels stay put)
+const SPE = new THREE.Euler(), SPV = new THREE.Vector3(), SPV2 = new THREE.Vector3();
+function susPose(view, Q) {
+  const sp = view.sprung; if (!sp || !Q) return; const g = view.g, xm = ((g.xfA ?? 1.2) + (g.xrA ?? -1.2)) / 2;
+  const b = view.sag0 || (view.sag0 = { rx: sp.rotation.x, rz: sp.rotation.z, p: sp.position.clone() });
+  SPV2.set(xm, 0, 0).applyEuler(SPE.set(b.rx, 0, b.rz));
+  sp.rotation.set(b.rx - Q.r, 0, b.rz + Q.p); SPV.set(xm, 0, 0).applyEuler(sp.rotation); // the car is mirrored in the world (root.scale.z = −1): a lean is the other way round in here
+  sp.position.set(b.p.x + SPV2.x - SPV.x, b.p.y + SPV2.y - SPV.y + Q.h, b.p.z + SPV2.z - SPV.z);
 }
 // the slow part, once a frame: tyre and brake temperatures, wear, fade
 function dynSlow(D, dt, sf) {
@@ -8187,10 +8297,10 @@ function startCircuit(tid, mode, ev) { // ev: a street race from tonight's board
   const A = analyze(car), view = buildCar(car), nAI = mp ? 0 : race ? (ev ? ev.cars.length : 3) : 0, me = gridSpot(tr, mp ? ev.grid.findIndex(g => g.id === MP.id) : race ? nAI : 0);
   if (mode === 'trial') { const i = (tr.n - Math.round(Math.min(420, tr.len * 0.15) / tr.step)) % tr.n, q = tr.off[i]; Object.assign(me, { i, x: tr.c[i][0] - tr.tz[i] * q, z: tr.c[i][1] + tr.tx[i] * q, h: Math.atan2(tr.tz[i], tr.tx[i]) }); } // a run-up: the laps are flying laps
   view.root.rotation.order = 'YXZ'; C.scene.add(view.root);
-  DV = { car, A, view, g: view.g, piv: wheelPivots(view, view.g), mode: tid, circ: tr, C, race: race ? R0 : null, s: makeSim(car, A, { temp: 70 }), keys: {}, hold: {}, steer: 0, wang: 0, t: 0, t0: 0, seen: {}, acc: { idle: 0, load: 0, brake: 0, speed: 0, drive: 0, static: 0 }, log: [], res: {}, loadSum: 0, loadT: 0, phase: race ? 'count' : 'free', msgT: 0,
+  DV = { car, A, view, g: view.g, piv: wheelPivots(view, view.g), mode: tid, circ: tr, C, race: race ? R0 : null, s: makeSim(car, A, { temp: 70, fuel: true, player: true }), keys: {}, hold: {}, steer: 0, wang: 0, t: 0, t0: 0, seen: {}, acc: { idle: 0, load: 0, brake: 0, speed: 0, drive: 0, static: 0 }, log: [], res: {}, loadSum: 0, loadT: 0, phase: race ? 'count' : 'free', msgT: 0,
     px: me.x, pz: me.z, h: me.h, hint: me.i, f: me.i, cross: 0, cp: true, laps: [], lapStart: null, slide: 0, cam: 0, camH: me.h, ais: [], hudT: 0, vy: 0, r: 0, axf: 0, ay: 0, af: 0, ar: 0, lockT: 0, gk: (A.latG0 ?? A.latG) / Math.max(0.1, Math.min(A.latF, A.latR) * 0.93) * 0.97 * 1.04,
     trial: mode === 'trial' ? T0 : null, mp: mp ? { id: ev.id, at: ev.at } : null, lapTr: new Float32Array(tr.n).fill(NaN), bestTr: null };
-  initDyn(DV, race ? 34 : 30); fxInit(C); fxClear(C); tuftsReset(C); view.bend = bendsOf(car);
+  initDyn(DV, race ? 34 : 30); fxInit(C); fxClear(C); tuftsReset(C); view.bend = bendsOf(car); applySag(view, car);
   if (C.skid) { C.skid.count = 0; C.skidI = 0; }
   DV.needles = needlesOf(view); const ck = cockpitAt(view.g); DV.eye = ck.eye;
   if (DV.trial) { const pot = lapPotential(tr, A); DV.par = TT_PAR.map(f => pot * f); }
@@ -8214,7 +8324,7 @@ function startCircuit(tid, mode, ev) { // ev: a street race from tonight's board
   }
   $('#dlights').hidden = !race;
   for (const sy of A.sym) if (sy.when === 'static') note(sy);
-  $('#dkeys').innerHTML = '<b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R/F</b> gears · <b>I</b> start engine · <b>T</b> back on track · <b>V</b> camera (chase · far · bonnet · cockpit) · <b>Esc</b> ' + (race ? (ev ? 'give up' : 'retire') : 'garage') + (G.auto ? ' · auto gears' : '') + (G.esc === false ? ' · ESC off' : '') + (A.nos ? ' · <b>Shift</b> nitrous' : ''); nosHud(A);
+  $('#dkeys').innerHTML = '<b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R/F</b> gears · <b>I</b> start engine · <b>T</b> back on track · <b>V</b> camera (chase · far · bonnet · cockpit) · <b>Esc</b> ' + (race ? (ev ? 'give up' : 'retire') : 'garage') + (G.auto ? ' · auto gears' : '') + (G.esc === false ? ' · ESC off' : '') + (G.abs === false ? ' · ABS off' : '') + (G.tc === false ? ' · TC off' : '') + (A.nos ? ' · <b>Shift</b> nitrous' : ''); nosHud(A);
   const map = $('#rmap'); map.setAttribute('viewBox', `0 0 ${C.mw} ${C.mh}`); map.innerHTML = `<path d="${C.mapD}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="6" stroke-linejoin="round"/><path d="${C.mapD}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>` + DV.ais.map((a, i) => `<circle id="rm${i}" r="3.6" fill="#f1c40f" stroke="#123" stroke-width="1"/>`).join('') + `<circle id="rmme" r="4.6" fill="#ff5a4e" stroke="#fff" stroke-width="1.5"/>`; map.removeAttribute('hidden');
   $('#rpanel').hidden = false;
   SC.mode = 'drive';
@@ -8477,17 +8587,21 @@ function circFrame(dt) {
   const v = Math.max(0, s.v), muE = Math.min(A.latF, A.latR) * D.gk * GRAV, delta = -D.steer * Math.min(0.62, Math.max(0.62 / (1 + v * v / 90), (A.wb * muE / Math.max(1, v * v) + 0.12) * 1.25)); // ~35° of lock when parking; at speed, about what the tyres can use
   const pv = s.v, res = (D.res0 || 0) + (tallG ? A.kg * GRAV * (0.08 + 0.004 * v) : sf === 'grass' ? A.kg * GRAV * (0.05 + 0.002 * v) : sf === 'gravel' ? A.kg * GRAV * (0.2 + 0.006 * v) : 0) * (1 - 0.45 * (A.ofr || 0));
   const flats = D.w.filter(w => w.punct).length;
+  const aids = { abs: G.abs !== false, tc: G.tc !== false, lockK: LOCKK[sf] ?? 0.78, absK: ABSK[sf] ?? 0.95 };
   for (let i = 0; i < 4; i++) {
-    s.step(dt / 4, { thr: D.inT, brk: D.inB, nos: D.phase !== 'count' && (D.keys.nos || D.hold.nos) ? 1 : 0, res, cda: D.cdaNow, tk: D.tk, bk: D.bk, bmu: D.bmu, rr: 1 + flats * 0.9, leak: D.leak, lat: D.ay / GRAV });
+    s.step(dt / 4, { thr: D.inT, brk: D.inB, nos: D.phase !== 'count' && (D.keys.nos || D.hold.nos) ? 1 : 0, res, cda: D.cdaNow, tk: D.tk, bk: D.bk, bmu: D.bmu, rr: 1 + flats * 0.9, leak: D.leak, lat: D.ay / GRAV, clu: D.inC, latB: D.latB, st: D.steer, ...aids });
+    if (s.absOn) D.absT = 0.35; if (s.tcOn) D.tcT = 0.35;
     const mu = surfMu(sf, A) * (tallG ? 0.9 : 1); vehStep(D, dt / 8, delta, mu); vehStep(D, dt / 8, delta, mu);
+    susStep(D, dt / 4, D.ay, s.a, sf, Math.max(0, s.v));
   }
+  D.absT = Math.max(0, (D.absT || 0) - dt); D.tcT = Math.max(0, (D.tcT || 0) - dt);
   dynSlow(D, dt, sf);
   while (s.ev.length) { const e = s.ev.shift(); note({ id: e.id, sev: e.sev, txt: e.txt }); if (e.sev >= 3) { dmsg(e.txt, 4); toast(e.txt, 'bad'); } if (/chain|seize|cut|overrev/.test(e.id)) { D.A = analyze(D.car); } }
   const vm = (pv + s.v) / 2 - (D.vb || 0), ch = Math.cos(D.h), sh = Math.sin(D.h), car = D.car;
   D.px += (ch * vm - sh * D.vy) * dt; D.pz += (sh * vm + ch * D.vy) * dt;
   if (D.vb) D.vb = Math.max(0, D.vb - (2.5 + 7 * D.inB) * dt); // bounced back off a wall: it rolls back and stops
   D.slide = clamp((Math.max(Math.abs(D.af), Math.abs(D.ar)) - 0.09) / 0.12, 0, 1); D.over = Math.abs(D.ar) > Math.abs(D.af) + 0.03 ? 1 : 0;
-  const locked = D.inB > 0.9 && D.lockT > 0;
+  const locked = D.inB > 0.5 && D.lockT > 0;
   if (v > 3 && (D.slide > 0.3 || s.spin || locked)) skid(D);
   // tyre smoke from the tyres that slide or spin; dust off the grass and gravel
   const C0 = D.C, smoky = (D.slide > 0.45 && v > 6) || (s.spin && v < 30) || (locked && v > 8);
@@ -8508,6 +8622,8 @@ function circFrame(dt) {
   // what leaks out after a hit: steam from a holed radiator, oil from a cracked sump
   if (D.leak > 0 && car.fl.cool.l > 0.02 && s.temp > 50) { D.steamT = (D.steamT || 0) - dt; if (D.steamT <= 0) { D.steamT = 0.09; fxPuff(D.C, D.px + ch * (D.g.xF - 0.35), (D.py || 0) + D.g.yn * 0.9, D.pz + sh * (D.g.xF - 0.35), ch * v * 0.6, sh * v * 0.6, false, 0xffffff); } }
   if (D.oilLeak > 0 && car.fl.oil.l > 0) { car.fl.oil.l = Math.max(0, car.fl.oil.l - D.oilLeak * dt); D.oilChk = (D.oilChk || 0) - dt; if (D.oilChk <= 0) { D.oilChk = 2; reAnalyze(D); if (car.fl.oil.l < 0.3) dynNote(D, 'oillow', 3, 'Oil pressure light on — the sump has drained out through the crack. Stop before it seizes'); } }
+  // the pit lane: stop in it, off the gas, and the crew fills the tank (charged at the end of the session)
+  if (sf === 'pit' && Math.abs(s.v) < 0.3 && D.inT < 0.1) { const f = fuelL(car), room = A.tank - f, cash = G.money - (D.pitFuel || 0) * FUELP; if (room > 0.1 && cash > 1) { const add = Math.min(room, 1.6 * dt, cash / FUELP); car.fuel = f + add; A.kg += add * FUELD; D.pitFuel = (D.pitFuel || 0) + add; s.fuelW = car.fuel < A.tank * 0.1 ? s.fuelW : 0; s.starveW = 0; if (D.msgT <= 0.1) dmsg('Refuelling — ' + Math.round(car.fuel) + ' of ' + A.tank + ' litres', 0.4); } }
   // laps
   const l3 = locate(tr, D.px, D.pz, D.hint), f0 = D.f; D.f = l3.f; D.hint = l3.i;
   const nLaps = D.laps.length;
@@ -8523,7 +8639,7 @@ function circFrame(dt) {
   if (D.phase === 'done' && (D.t - D.doneT > (D.trial ? 3 : 6) || (D.race && D.ais.every(a => a.fin)))) { endDrive(); return; }
   // the car: on the banking it leans with the track
   D.wang += (s.v / (D.g.R || D.g.r) + (s.spin ? 20 : 0)) * dt;
-  placeCar2(D.view, D.piv, D.px, D.pz, D.h, -(D.dEff ?? delta) / 0.35, D.wang, clamp(-D.ay * 0.0042, -0.07, 0.07) - bankR, clamp(D.axf * 0.0045, -0.045, 0.045), 0, D.py);
+  placeCar2(D.view, D.piv, D.px, D.pz, D.h, -(D.dEff ?? delta) / 0.35, D.wang, -bankR, 0, 0, D.py); susPose(D.view, D.sus); // the body leans on its springs, the wheels stay on the road
   if (D.needles) gauges(D);
   // driving notes, as on the test road
   const ac = D.acc;
@@ -8540,7 +8656,8 @@ function circFrame(dt) {
   D.shake = Math.max(D.shake * Math.exp(-dt * 5), rumble * 0.35 + (v > 55 ? (v - 55) * 0.004 : 0));
   const sk = D.shake * (D.cam === 3 ? 0.012 : 0.06), jx = (Math.random() - 0.5) * sk, jy = (Math.random() - 0.5) * sk;
   if (D.cam >= 2) { // fixed to the car: the bumper, or the driver's eyes
-    D.view.root.updateMatrixWorld(true); const e = D.cam === 3 ? D.eye : [D.g.xws + 0.4, D.g.yb + 0.2 + (D.g.up || 0), 0], M = D.view.root.matrixWorld; // the bonnet camera sits just ahead of the windscreen
+    D.view.root.updateMatrixWorld(true); const e0 = D.cam === 3 ? D.eye : [D.g.xws + 0.4, D.g.yb + 0.2 + (D.g.up || 0), 0], sp = D.view.sprung, M = sp ? sp.matrixWorld : D.view.root.matrixWorld; // the bonnet camera sits just ahead of the windscreen; both ride on the body
+    const e = sp ? [e0[0], e0[1] - (D.g.up || 0), e0[2]] : e0;
     cam.position.copy(CV3.set(e[0], e[1], e[2]).applyMatrix4(M)); cam.position.y += jy; cam.up.set(0, 1, 0).applyMatrix3(CM3.setFromMatrix4(M)).normalize();
     cam.lookAt(CV4.set(e[0] + (D.cam === 3 ? 8 : 12), e[1] - (D.cam === 3 ? 0.45 : 0.15), e[2]).applyMatrix4(M)); cam.up.set(0, 1, 0);
     cam.fov = D.cam === 3 ? 66 + Math.min(8, v * 0.08) : 62 + Math.min(14, v * 0.2); cam.near = 0.05; cam.updateProjectionMatrix(); D.camInit = 0;
@@ -8557,7 +8674,7 @@ function circFrame(dt) {
   // HUD
   $('#dspd').firstChild.textContent = Math.round(s.v * 3.6); $('#dgear').textContent = s.gear === 0 ? 'N' : s.gear;
   const rp = clamp(s.rpm / A.rl, 0, 1.05), ri2 = $('#drpm'); ri2.style.width = Math.min(100, rp * 100) + '%'; ri2.classList.toggle('red', rp > 0.92);
-  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C` + (s.on ? '' : ' · ENGINE OFF') + (sf === 'grass' ? (tallAt(D.C, D.hint, D.q) ? ' · in the long grass' : ' · on the grass') : sf === 'gravel' ? ' · in the gravel' : sf === 'pit' ? ' · pit lane' : '') + (G.esc === false ? '' : D.escOn > 0 ? ' · ESC' : '') + nosTxt(D);
+  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C` + (s.on ? '' : ' · ENGINE OFF') + (sf === 'grass' ? (tallAt(D.C, D.hint, D.q) ? ' · in the long grass' : ' · on the grass') : sf === 'gravel' ? ' · in the gravel' : sf === 'pit' ? ' · pit lane' : '') + (G.esc === false ? '' : D.escOn > 0 ? ' · ESC' : '') + (D.absT > 0 ? ' · ABS' : '') + (D.tcT > 0 ? ' · TC' : '') + fuelTxt(D) + nosTxt(D);
   const mm = D.C.mapP(D.px, D.pz), me = $('#rmme'); me.setAttribute('cx', mm[0]); me.setAttribute('cy', mm[1]);
   D.ais.forEach((a, i) => { const p = D.C.mapP(a.x, a.z), el = $('#rm' + i); if (el) { el.setAttribute('cx', p[0]); el.setAttribute('cy', p[1]); } });
   D.hudT -= dt; if (D.hudT <= 0) { D.hudT = 0.15; circHud(D); telHud(D); }
@@ -8782,7 +8899,7 @@ function cleanCar(o) { // a car from someone else: rebuilt from scratch so nothi
     c.km = Math.round(clamp(+o.km || 0, 0, 2e6)); c.col = /^#[0-9a-f]{6}$/i.test(o.col) ? o.col : c.col;
     c.tint = clamp(+o.tint || 0, 0, 1); c.drop = [0, 20, 40, 60].includes(+o.drop) ? +o.drop : 0; if (typeof o.fin === 'string' && FIN[o.fin]) c.fin = o.fin; if (typeof o.rimf === 'string' && RIMSPEC[o.rimf]) c.rimf = o.rimf;
     for (const k of Object.keys(c.fl)) { const f = o.fl && o.fl[k]; if (f) c.fl[k] = { q: num01(f.q), l: num01(f.l) }; }
-    c.al = num01(o.al, 1); c.own = true;
+    c.al = num01(o.al, 1); c.own = true; if (Number.isFinite(+o.fuel)) c.fuel = Math.round(clamp(+o.fuel, 0, tankL(c)) * 10) / 10;
     return c;
   } catch (e) { return null; }
 }
