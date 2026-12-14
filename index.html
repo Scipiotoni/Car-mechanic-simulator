@@ -4829,22 +4829,30 @@ const SAVEKEY = 'blueprint-garage-3d-v1';
 const BUILD = '2026-12-14.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
 // Saving: every action that changes the garage saves, a timer saves anything else that changed (every 3 s, only when
 // something did), and the page saves once more as it is hidden, reloaded or closed. lastSave is what is in storage now.
-let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleWarned = false;
+let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleAt = 0, saveErr = '';
 let G = null;
 const LV = [0, 120, 300, 550, 900, 1400, 2000, 2800, 3800, 5000, 6500, 8200];
 const level = () => { let l = 1; for (let i = 1; i < LV.length; i++) if (G.xp >= LV[i]) l = i + 1; return l; };
 function addXP(n) { const l0 = level(); G.xp += Math.round(n); if (level() > l0) toast('Level ' + level() + '! New cars and parts unlocked', 'good'); }
 function save() {
   if (saveOff) { // a backup is being loaded, or another tab has saved a newer garage: don't write over it
-    if (staleTab && !staleWarned) { staleWarned = true; toast('Not saved: your garage is open in another tab. Reload this page to carry on from there.', 'bad'); }
+    if (staleTab && Date.now() - staleAt > 45000) staleAsk(); // keep reminding: nothing done in this tab is being kept
     return false;
   }
   const s = JSON.stringify(G);
   if (s === lastSave) return true;
-  try { localStorage.setItem(SAVEKEY, s); lastSave = s; return true; } catch (e) { }
-  try { localStorage.removeItem(BAKKEY); localStorage.removeItem(BADKEY); localStorage.setItem(SAVEKEY, s); lastSave = s; return true; } catch (e) { } // storage full: the spare copies go first
-  if (!saveWarned) { saveWarned = true; toast('Could not save: this browser’s storage is full. Download a backup from How to play (F1 or ?).', 'bad'); }
+  let err = null;
+  try { localStorage.setItem(SAVEKEY, s); lastSave = s; saveErr = ''; return true; } catch (e) { err = e; }
+  try { localStorage.removeItem(BAKKEY); localStorage.removeItem(BADKEY); localStorage.setItem(SAVEKEY, s); lastSave = s; saveErr = ''; return true; } catch (e) { err = e; } // storage full: the spare copies go first
+  const full = err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014);
+  saveErr = full ? 'this browser’s storage for the game is full' : 'this browser won’t let the game store anything (private browsing, or site data blocked in its settings)';
+  if (!saveWarned) { saveWarned = true; toast('Could not save: ' + saveErr + '. Download a backup from How to play (F1 or ?) — it has everything.', 'bad'); }
   return false;
+}
+function staleAsk() { // another tab saved the garage after this one: reload to carry on from there, or make this tab's garage the saved one
+  staleAt = Date.now();
+  showWin('Your garage is open in another tab', '<p>Your garage was saved from another tab or window after this one, so this tab stopped saving — it would undo that progress.</p><p><b>Reload</b> to carry on from where the other tab got to, or <b>keep playing here</b> to save this tab’s garage instead (it replaces what the other tab saved).</p>',
+    [{ t: 'Reload', p: 1, f: () => location.reload() }, { t: 'Keep playing here', f: () => { saveOff = staleTab = false; lastSave = ''; if (save()) toast('Saved — this tab’s garage is the one kept now', 'good'); } }], 'small');
 }
 function loadSave() {
   let s = null; try { s = localStorage.getItem(SAVEKEY); } catch (e) { return null; }
@@ -4878,8 +4886,7 @@ function saveWatch() { // keep saving: a timer for changes no action saved, the 
   addEventListener('beforeunload', () => { if (G && !saveOff) save(); });
   addEventListener('storage', e => { // another tab saved the garage: this tab is out of date, so it stops saving rather than undo that
     if (e.key !== SAVEKEY || saveOff || !G || e.newValue === lastSave) return;
-    saveOff = staleTab = true;
-    showWin('Your garage is open in another tab', '<p>Your garage was just saved from another tab or window, so what this tab shows is out of date. This tab stops saving so it can’t undo that progress.</p><p>Reload it to carry on from where the other tab is.</p>', [{ t: 'Reload', p: 1, f: () => location.reload() }], 'small');
+    saveOff = staleTab = true; staleAsk();
   });
   try { if (G.day >= 2 && navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); } catch (e) { } // ask the browser not to clear it when space runs low
 }
@@ -6419,7 +6426,12 @@ function saveBox() {
     + (g ? `<div class="saverow"><span class="small"><b>Spare copy</b>${when ? ' from ' + when : ''}, kept before the last update or the last backup you loaded: day ${g.day}, ${money(g.money)}, ${g.cars.length} car${g.cars.length === 1 ? '' : 's'}</span><button class="btn" data-act="saveback">Go back to it…</button></div>` : '')
     + (bad ? `<div class="saverow"><span class="small">A save that could not be loaded is kept too</span><button class="btn" data-act="savebad">Download it</button></div>` : '');
 }
-ACT.savedl = () => { if (save()) saveFile(JSON.stringify(G), saveName(G)); else toast('Could not save first, so there is nothing new to download', 'bad'); };
+ACT.savedl = () => { // always the garage as this tab has it, saved in the browser or not
+  const ok = save(); saveFile(JSON.stringify(G), saveName(G));
+  if (ok) return;
+  if (staleTab) toast('Downloaded the garage as this tab shows it. This tab isn’t saving because another tab saved after it — choose Keep playing here to save it in this browser too.', 'bad');
+  else if (saveErr) toast('Downloaded — it has everything. The game can’t save in this browser: ' + saveErr + '. Keep the file and load it with Load a backup…', 'bad');
+};
 ACT.savebad = () => { try { const t = localStorage.getItem(BADKEY); if (t) saveFile(t, saveName({}, '-unloaded')); } catch (e) { } };
 const saveAsk = (txt, g, what, go) => showWin('Load this garage?', `<p>${what}: day ${g.day}, ${money(g.money)}, ${g.cars.length} car${g.cars.length === 1 ? '' : 's'}, ${g.xp || 0} XP.</p><p>It replaces the garage you are playing now. Your current garage is kept as the spare copy, so you can switch back from How to play.</p>${go ? '<p class="small">From now on this browser backs up to this code.</p>' : clLink() ? '<p class="small">Online backup is on, so this garage is what gets backed up from now on.</p>' : ''}`, [{ t: 'Cancel', f: () => openWin('help') }, { t: 'Load it', p: 1, f: go || (() => saveUse(txt)) }], 'small');
 ACT.saveback = () => { let t = null; try { t = localStorage.getItem(BAKKEY); } catch (e) { } const g = t && saveCheck(t); if (g) saveAsk(t, g, 'The spare copy'); else toast('The spare copy can’t be loaded', 'bad'); };
