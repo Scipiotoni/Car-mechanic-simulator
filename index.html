@@ -847,7 +847,7 @@ const MODELS = [
   { id: 'udav', n: 'Shelby Cobra 427', yr: 1965, st: 'roadster', lay: 'FR', eng: 'v8_70', bay: 5, kg: 1150, cda: 0.74, fd: 3.07, gr: [2.32, 1.69, 1.29, 1.0], tr: 0.33, L: 3.96, W: 1.73, H: 1.18, wb: 2.29, doors: 2, price: 36000, lvl: 6, col: '#1f2f55', sport: 1, sty: { gr: 'mouth', nose: 0.1 } },
   { id: 'iskra', n: 'Lancia Stratos HF', yr: 1974, st: 'wedge', lay: 'MR', eng: 'v6_24d', bay: 3, kg: 980, cda: 0.62, fd: 4.1, gr: [2.92, 2.05, 1.55, 1.2, 0.95], tr: 0.31, L: 3.71, W: 1.75, H: 1.11, wb: 2.18, doors: 2, price: 26000, lvl: 6, col: '#7fb2d9', sport: 1, std: { wing: 0 } },
   { id: 'zubr', n: 'Lamborghini Miura', yr: 1967, st: 'mid60', lay: 'MR', eng: 'v12_39', bay: 5, kg: 1180, cda: 0.6, fd: 4.08, gr: [2.52, 1.73, 1.31, 1.03, 0.82], tr: 0.32, L: 4.36, W: 1.76, H: 1.06, wb: 2.5, doors: 2, price: 72000, lvl: 8, col: '#e07a30', sport: 1 },
-  { id: 'arktur', n: 'Porsche 959', yr: 1986, st: 'fastback', lay: 'RR', eng: 'b6_28tt', bay: 3, kg: 1350, cda: 0.5, fd: 4.0, gr: [3.5, 2.06, 1.41, 1.0, 0.79], tr: 0.33, L: 4.26, W: 1.84, H: 1.28, wb: 2.27, doors: 2, price: 88000, lvl: 9, col: '#b9bec4', sport: 1, std: { wing: 1, tire: 2 } },
+  { id: 'arktur', n: 'Porsche 959', yr: 1986, st: 'fastback', lay: 'RR', drv: 'RA', eng: 'b6_28tt', bay: 3, kg: 1350, cda: 0.5, fd: 4.0, gr: [3.5, 2.06, 1.41, 1.0, 0.79], tr: 0.33, L: 4.26, W: 1.84, H: 1.28, wb: 2.27, doors: 2, price: 88000, lvl: 9, col: '#b9bec4', sport: 1, std: { wing: 1, tire: 2 } },
   { id: 'furia', n: 'Ferrari F40', yr: 1987, st: 'wedge', lay: 'MR', eng: 'v8_29tt', bay: 4, kg: 1250, cda: 0.5, fd: 3.6, gr: [2.85, 1.9, 1.4, 1.06, 0.82], tr: 0.33, L: 4.36, W: 1.97, H: 1.12, wb: 2.45, doors: 2, price: 95000, lvl: 9, col: '#c84b3a', sport: 1, std: { wing: 2, hood: 1, elid: 1, door: 1 } },
   { id: 'bizon', n: 'Lamborghini Diablo VT', yr: 1993, st: 'wedge', lay: 'MA', eng: 'v12_57', bay: 5, kg: 1625, cda: 0.55, fd: 3.83, gr: [2.31, 1.52, 1.12, 0.88, 0.7], tr: 0.34, L: 4.46, W: 2.04, H: 1.11, wb: 2.65, doors: 2, price: 130000, lvl: 10, col: '#7a1e22', sport: 1, std: { wing: 1, tire: 2 } },
   { id: 'kondor', n: 'Pagani Zonda C12', yr: 2002, st: 'hyper', lay: 'MR', eng: 'v12_60', bay: 5, kg: 1280, cda: 0.5, fd: 3.6, gr: [2.6, 1.8, 1.36, 1.08, 0.88, 0.74], tr: 0.34, L: 4.4, W: 2.04, H: 1.15, wb: 2.73, doors: 2, price: 185000, lvl: 11, col: '#b9bec4', sport: 1, std: { wing: 2, elid: 2, tire: 2, rim: 1 } },
@@ -867,7 +867,8 @@ const TANKL = { duro: 26, kosmo: 39, zorya: 40, moskva: 46, lynx: 43, taiga: 45,
 const FUELD = 0.745, FUELP = 1.6; // kg a litre · € a litre
 const tankL = car => TANKL[car.m] || 50;
 const fuelL = car => Number.isFinite(car.fuel) ? clamp(car.fuel, 0, tankL(car)) : tankL(car) * 0.6; // an old save without a fuel level: a bit over half a tank
-const LAYN = { FF: 'front engine · FWD', FR: 'front engine · RWD', RR: 'rear engine · RWD', MR: 'mid engine · RWD', AWD: 'front engine · 4x4', MA: 'mid engine · 4x4' };
+const LAYN = { FF: 'front engine · FWD', FR: 'front engine · RWD', RR: 'rear engine · RWD', MR: 'mid engine · RWD', AWD: 'front engine · 4x4', MA: 'mid engine · 4x4', RA: 'rear engine · 4x4' };
+const layD = M => M.drv || M.lay; // the driven wheels: the layout, unless the car says otherwise (the 959: rear engine, four-wheel drive)
 // ----- a car's real specs: the model with whatever engine is fitted -----
 const SPEC = {};
 function specFor(mid, eid) {
@@ -1311,7 +1312,7 @@ function analyze(car) {
   A.gears = gr.map(g => close ? last * Math.pow(g / last, 0.78) : g);
   A.fd = M.fd * (close ? 1.06 : 1);
   const G2 = F.gear;
-  A.eta = ({ FF: 0.9, FR: 0.87, RR: 0.89, MR: 0.89, AWD: 0.81, MA: 0.84 })[M.lay] * hl(c('gbox'), 0.3, 0.86) * (has('gbox') ? (0.955 + 0.045 * Math.min(1, G2.l / 0.6)) * (0.985 + 0.015 * G2.q) : 0.88) * hl(c('shaft'), 0.3, 0.9) * hl(c('axle'), 0.3, 0.9);
+  A.eta = ({ FF: 0.9, FR: 0.87, RR: 0.89, MR: 0.89, AWD: 0.81, MA: 0.84, RA: 0.84 })[layD(M)] * hl(c('gbox'), 0.3, 0.86) * (has('gbox') ? (0.955 + 0.045 * Math.min(1, G2.l / 0.6)) * (0.985 + 0.015 * G2.q) : 0.88) * hl(c('shaft'), 0.3, 0.9) * hl(c('axle'), 0.3, 0.9);
   A.gbC = has('gbox') ? c('gbox') * (G2.l < 0.3 ? 0.6 : 1) : 0; A.lsd = M.lay === 'FF' ? 0 : tv('axle', 'lsd', 0);
 
   // ---------- wheels & suspension ----------
@@ -1558,9 +1559,9 @@ const GRAV = 9.81;
 function traction(A, a) {
   const sh = A.kg * a * A.cgH / A.wb;
   const Nf = Math.max(0, A.kg * GRAV * A.fb - sh), Nr = Math.max(0, A.kg * GRAV * (1 - A.fb) + sh);
-  const lay = A.M.lay;
+  const lay = layD(A.M);
   if (lay === 'FF') return A.muF * Nf;
-  if (lay === 'AWD' || lay === 'MA') return A.muF * Nf + A.muR * Nr;
+  if (lay === 'AWD' || lay === 'MA' || lay === 'RA') return A.muF * Nf + A.muR * Nr;
   return A.muR * Nr;
 }
 // fuel burnt, litres a second. Friction from the textbook friction mean effective pressure of a petrol engine
@@ -2414,7 +2415,7 @@ function carGeom(car) {
   const sleek = SLKS.includes(M.st), g = { M, L, W, H, r, wb, xF, xR, xfA, xrA, tw: W / 2 - 0.15, ar: r * (sleek ? 1.09 : 1.16), drop, sleek };
   g.ys = (sleek ? Math.max(0.16, r * 0.52) : Math.max(0.19, r * 0.72)) - drop; g.yb = Math.max(H * st.belt, r * 2.16 + 0.05) - drop; g.yr = H - drop; // belt line clears the wheel arches
   g.xws = X(st.ws); g.xrf = X(st.rf); g.xrr = X(st.rr); g.xdk = X(st.dk);
-  g.rear = M.lay === 'RR'; g.ff = M.lay === 'FF'; g.mid = M.lay === 'MR' || M.lay === 'MA'; g.awdM = M.lay === 'MA'; g.back = g.rear || g.mid; g.open = !!st.open;
+  g.rear = M.lay === 'RR'; g.ff = M.lay === 'FF'; g.mid = M.lay === 'MR' || M.lay === 'MA'; g.awdM = M.lay === 'MA' || M.drv === 'RA'; g.back = g.rear || g.mid; g.open = !!st.open;
   if (g.open) { g.yr = g.yb + 0.3; g.xrf = g.xws - 0.2; g.xrr = g.xrf; }
   g.st = st; g.nose = st.nose || 0; g.yn = g.yb - g.nose;
   if (sleek) { g.yn = Math.min(g.yn, r + 0.15); g.nose = g.yb - g.yn; } // low, sloping nose
@@ -4829,6 +4830,42 @@ function updTags() {
   const lg = $('#dleg'); if (lg) lg.innerHTML = `<b>Damage view</b> · ${seen ? `<span class="b">${bad} broken</span> · <span class="w">${worn} worn</span> · ${seen - bad - worn} good` : 'nothing you can judge from here'}${SC.edit ? '' : ' · <small>outside of the car</small>'} <button class="chip" data-act="cview">Hide <kbd>C</kbd></button>`;
 }
 // ===================== engine sound (Web Audio) =====================
+// Engine sound. Each engine gets its own waveform, built from the orders of its firing: order 1 is once per engine
+// cycle (two turns of the crank), and the cylinders fire at order = cyl (a two-stroke fires on every turn: 2 × cyl).
+// The layout adds its own beat: a cross-plane V8 fires each bank unevenly (the burble at orders 2, 4 and 6), a flat-plane
+// V8 is two fours (bright and hard), a flat-four with unequal pipes thrums at order 2, a flat-six howls at order 3, a V12
+// is smooth and shrill. On load the high orders come up; off the throttle the sound goes hollow and the beat shows.
+const XPLANE = new Set(['v8_50', 'v8_70', 'v8_50q', 'v8_53']), TWOSTROKE = new Set(['i2_06']);
+function engRecipe(id, cyl) {
+  const E = ENG[id] || { cyl: cyl || 4, cfg: 'I' }, c = E.cyl, two = TWOSTROKE.has(id);
+  const r = { k: two ? 2 * c : c, sub: [], fall: 1, two };
+  if (two) { r.sub = [[2, 0.35], [1, 0.12], [6, 0.2]]; r.fall = 0.6; } // the two-stroke's buzz: every harmonic, strong
+  else switch (E.cfg + c) {
+    case 'I4': r.sub = [[2, 0.12], [6, 0.06]]; break;
+    case 'V4': r.sub = [[2, 0.5], [1, 0.22], [3, 0.18], [6, 0.14]]; break;
+    case 'B4': r.sub = [[2, 0.45], [1, 0.1], [6, 0.12]]; break;
+    case 'I6': r.sub = [[3, 0.14], [9, 0.08]]; r.fall = 1.15; break;
+    case 'B6': r.sub = [[3, 0.45], [9, 0.22], [1, 0.08]]; break;
+    case 'V6': r.sub = [[3, 0.35], [2, 0.1], [9, 0.15]]; break;
+    case 'V8': if (XPLANE.has(id)) r.sub = [[4, 0.55], [2, 0.32], [6, 0.3], [1, 0.1], [3, 0.14], [5, 0.12], [7, 0.1], [12, 0.18]];
+      else { r.sub = [[4, 0.18], [12, 0.1]]; r.fall = 0.85; } break;
+    case 'V12': r.sub = [[6, 0.4], [3, 0.08], [18, 0.2]]; r.fall = 0.8; break;
+    case 'W16': r.sub = [[8, 0.45], [4, 0.15], [24, 0.12]]; r.fall = 0.95; break;
+    default: r.sub = [[1, 0.2]];
+  }
+  return r;
+}
+function engAmps(r, load) { // harmonic amplitudes of one engine cycle, on load or off it
+  const N = Math.max(64, r.k * 5), a = new Float32Array(N + 1);
+  for (let m = 1; m * r.k <= N; m++) a[m * r.k] += Math.pow(m, -r.fall * (load ? 1 : 1.6)) * (m === 2 && !load ? 0.7 : 1);
+  for (const [o, v] of r.sub) a[o] += v * (load ? 1 : 1.35);
+  return a;
+}
+function engWave(c, a) { // fixed scattered phases: the pulses don't line up into one spike
+  const re = new Float32Array(a.length), im = new Float32Array(a.length);
+  for (let i = 1; i < a.length; i++) { const ph = i * 2.39996; re[i] = a[i] * Math.cos(ph); im[i] = a[i] * Math.sin(ph); }
+  return c.createPeriodicWave(re, im);
+}
 const AU = {
   ctx: null, muted: false, n: {},
   init() {
@@ -4836,53 +4873,79 @@ const AU = {
     try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; this.ctx = new AC(); } catch (e) { this.ctx = null; return false; }
     const c = this.ctx, n = this.n;
     n.master = c.createGain(); n.master.gain.value = this.muted ? 0 : 0.55; n.master.connect(c.destination);
-    n.eng = c.createGain(); n.eng.gain.value = 0;
-    n.lp = c.createBiquadFilter(); n.lp.type = 'lowpass'; n.lp.frequency.value = 600; n.lp.Q.value = 2;
+    // the engine: two voices (on load, off load) → drive → shaper → tone → rev limiter → level → cabin → out
+    n.cab = c.createBiquadFilter(); n.cab.type = 'lowpass'; n.cab.frequency.value = 12000; n.cab.Q.value = 0.5; n.cab.connect(n.master); // the bulkhead, from the driver's seat
+    n.eng = c.createGain(); n.eng.gain.value = 0; n.eng.connect(n.cab);
+    n.lim = c.createGain(); n.lim.gain.value = 1; n.lim.connect(n.eng);
+    n.limo = c.createOscillator(); n.limo.type = 'square'; n.limo.frequency.value = 12; n.limd = c.createGain(); n.limd.gain.value = 0; n.limo.connect(n.limd).connect(n.lim.gain);
+    n.lp = c.createBiquadFilter(); n.lp.type = 'lowpass'; n.lp.frequency.value = 600; n.lp.Q.value = 1.1;
+    n.drv = c.createGain(); n.drv.gain.value = 0.8;
     n.shp = c.createWaveShaper(); const cv = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 2.2); } n.shp.curve = cv;
-    n.o1 = c.createOscillator(); n.o1.type = 'sawtooth'; n.o2 = c.createOscillator(); n.o2.type = 'square';
-    const g1 = c.createGain(), g2 = c.createGain(); g1.gain.value = 0.55; g2.gain.value = 0.35;
-    n.o1.connect(g1).connect(n.shp); n.o2.connect(g2).connect(n.shp); n.shp.connect(n.lp).connect(n.eng).connect(n.master);
+    n.o1 = c.createOscillator(); n.o2 = c.createOscillator(); n.o2.detune.value = 7; // a few cents apart: the two never quite line up
+    n.g1 = c.createGain(); n.g2 = c.createGain(); n.g1.gain.value = 0.5; n.g2.gain.value = 0.5;
+    n.o1.connect(n.g1).connect(n.drv); n.o2.connect(n.g2).connect(n.drv); n.drv.connect(n.shp).connect(n.lp).connect(n.lim);
+    this.engId = undefined; this.vc = {}; this.voice(null, 4);
     const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), dd = buf.getChannelData(0);
     for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1;
     n.noise = c.createBufferSource(); n.noise.buffer = buf; n.noise.loop = true;
     n.bp = c.createBiquadFilter(); n.bp.type = 'bandpass'; n.bp.frequency.value = 300; n.bp.Q.value = 0.8;
-    n.ng = c.createGain(); n.ng.gain.value = 0;
-    n.noise.connect(n.bp).connect(n.ng).connect(n.eng);
+    n.ng = c.createGain(); n.ng.gain.value = 0; // combustion and intake noise, pulsing with the firing
+    n.noise.connect(n.bp).connect(n.ng).connect(n.lim);
+    n.amo = c.createOscillator(); n.amo.type = 'sine'; n.amd = c.createGain(); n.amd.gain.value = 0; n.amo.connect(n.amd).connect(n.ng.gain);
     n.hp = c.createBiquadFilter(); n.hp.type = 'highpass'; n.hp.frequency.value = 1800;
     n.gg = c.createGain(); n.gg.gain.value = 0; n.noise.connect(n.hp).connect(n.gg).connect(n.master);
-    n.tb = c.createOscillator(); n.tb.type = 'sine'; n.tbg = c.createGain(); n.tbg.gain.value = 0; n.tb.connect(n.tbg).connect(n.master);
+    n.tb = c.createOscillator(); n.tb.type = 'sine'; n.tbg = c.createGain(); n.tbg.gain.value = 0; n.tb.connect(n.tbg).connect(n.cab); // the turbo: the shaft's whistle and the rush of air
+    n.twb = c.createBiquadFilter(); n.twb.type = 'bandpass'; n.twb.Q.value = 1.4; n.twg = c.createGain(); n.twg.gain.value = 0; n.noise.connect(n.twb).connect(n.twg).connect(n.cab);
     n.sq = c.createOscillator(); n.sq.type = 'sine'; n.sq.frequency.value = 2950; n.sqg = c.createGain(); n.sqg.gain.value = 0; n.sq.connect(n.sqg).connect(n.master);
     // wind past the car, the drum of kerbs, gravel under the tyres, and the scrub of a slide
     n.wbp = c.createBiquadFilter(); n.wbp.type = 'bandpass'; n.wbp.frequency.value = 700; n.wbp.Q.value = 0.5; n.wg = c.createGain(); n.wg.gain.value = 0; n.noise.connect(n.wbp).connect(n.wg).connect(n.master);
     n.rb = c.createOscillator(); n.rb.type = 'square'; n.rb.frequency.value = 40; n.rbl = c.createBiquadFilter(); n.rbl.type = 'lowpass'; n.rbl.frequency.value = 160; n.rbg = c.createGain(); n.rbg.gain.value = 0; n.rb.connect(n.rbl).connect(n.rbg).connect(n.master);
     n.gvl = c.createBiquadFilter(); n.gvl.type = 'lowpass'; n.gvl.frequency.value = 900; n.gvg = c.createGain(); n.gvg.gain.value = 0; n.noise.connect(n.gvl).connect(n.gvg).connect(n.master);
     n.slb = c.createBiquadFilter(); n.slb.type = 'bandpass'; n.slb.frequency.value = 1400; n.slb.Q.value = 3; n.slg = c.createGain(); n.slg.gain.value = 0; n.noise.connect(n.slb).connect(n.slg).connect(n.master);
-    for (const o of [n.o1, n.o2, n.noise, n.tb, n.sq, n.rb]) o.start();
+    // rain: a hiss outside, a drumming on the roof from inside; and the spray thrown up by the tyres on a wet road
+    n.rnb = c.createBiquadFilter(); n.rnb.type = 'bandpass'; n.rnb.frequency.value = 3200; n.rnb.Q.value = 0.6; n.rng = c.createGain(); n.rng.gain.value = 0; n.noise.connect(n.rnb).connect(n.rng).connect(n.master);
+    n.spl = c.createBiquadFilter(); n.spl.type = 'lowpass'; n.spl.frequency.value = 1300; n.spg = c.createGain(); n.spg.gain.value = 0; n.noise.connect(n.spl).connect(n.spg).connect(n.master);
+    for (const o of [n.o1, n.o2, n.noise, n.tb, n.sq, n.rb, n.limo, n.amo]) o.start();
     return true;
   },
   mute(m) { this.muted = m; if (this.ctx) this.n.master.gain.setTargetAtTime(m ? 0 : 0.55, this.ctx.currentTime, 0.05); },
+  voice(id, cyl) { // this engine's waveforms (made once per engine)
+    const c = this.ctx, n = this.n; this.engId = id;
+    const key = id || 'x' + cyl, v = this.vc[key] || (this.vc[key] = (r => ({ k: r.k, on: engWave(c, engAmps(r, 1)), off: engWave(c, engAmps(r, 0)) }))(engRecipe(id, cyl)));
+    n.o1.setPeriodicWave(v.on); n.o2.setPeriodicWave(v.off); this.k = v.k;
+  },
   // per-frame update from simulation state
   set(st) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, n = this.n, k = 0.03;
-    const f = Math.max(18, st.rpm / 60 * st.cyl / 2);
-    n.o1.frequency.setTargetAtTime(f, t, k); n.o2.frequency.setTargetAtTime(f / 2, t, k);
-    const loud = clamp((st.db - 68) / 32, 0, 1);
-    n.lp.frequency.setTargetAtTime(260 + st.rpm * 0.32 + loud * 900 + st.thr * 500, t, k);
-    const run = st.on && st.rpm > 100;
-    n.eng.gain.setTargetAtTime(run ? (0.09 + 0.2 * st.thr) * (0.55 + loud * 0.6) * (1 - st.mf * 0.9) : 0, t, st.mf > 0 ? 0.006 : 0.04);
-    n.ng.gain.setTargetAtTime(run ? (0.05 + 0.18 * st.thr) * (0.3 + loud) : 0, t, k);
+    if (st.eng !== this.engId) this.voice(st.eng, st.cyl);
+    const f0 = Math.max(3, st.rpm / 120); // once per engine cycle; the cylinders fire at this.k times that
+    n.o1.frequency.setTargetAtTime(f0, t, k); n.o2.frequency.setTargetAtTime(f0, t, k); n.amo.frequency.setTargetAtTime(f0 * this.k, t, k);
+    const loud = clamp((st.db - 68) / 32, 0, 1), run = st.on && st.rpm > 100, ins = st.inside || 0, b = run ? st.boost || 0 : 0;
+    const load = clamp(st.thr * (1 + b * 0.5), 0, 1);
+    n.g1.gain.setTargetAtTime(0.2 + 0.8 * load, t, 0.05); n.g2.gain.setTargetAtTime(0.95 - 0.6 * load, t, 0.05);
+    n.drv.gain.setTargetAtTime(0.7 + 1.3 * load * (0.5 + loud * 0.5), t, 0.05); // working hard, the exhaust note goes rough
+    n.lp.frequency.setTargetAtTime(300 + st.rpm * 0.4 + loud * 1100 + load * 900, t, k);
+    n.eng.gain.setTargetAtTime(run ? (0.12 + 0.17 * load) * (0.55 + loud * 0.6) * (1 - st.mf * 0.9) * (1 + ins * 0.1) : 0, t, st.mf > 0 ? 0.006 : 0.04);
+    const lim = run && !!st.lim; // the rev limiter cuts the sparks a dozen times a second
+    n.limd.gain.setTargetAtTime(lim ? 0.45 : 0, t, 0.01); n.lim.gain.setTargetAtTime(lim ? 0.55 : 1, t, 0.01);
+    const ng = run ? (0.05 + 0.18 * load) * (0.3 + loud) : 0;
+    n.ng.gain.setTargetAtTime(ng * 0.55, t, k); n.amd.gain.setTargetAtTime(ng * 0.45, t, k);
     n.bp.frequency.setTargetAtTime(140 + st.rpm * 0.13, t, k);
-    n.tb.frequency.setTargetAtTime(2200 + st.rpm * 0.55, t, k);
-    n.tbg.gain.setTargetAtTime(run ? st.boost * 0.035 : 0, t, 0.08);
-    n.sqg.gain.setTargetAtTime(st.squeal ? 0.028 : 0, t, 0.03);
+    n.cab.frequency.setTargetAtTime(12000 - ins * 10900, t, 0.05);
+    n.tb.frequency.setTargetAtTime(1400 + b * 5200 + st.rpm * 0.08, t, 0.12); // the shaft spins up with the boost
+    n.tbg.gain.setTargetAtTime(b ** 1.5 * 0.04, t, 0.08);
+    n.twb.frequency.setTargetAtTime(600 + b * 1800, t, 0.1); n.twg.gain.setTargetAtTime(b * load * 0.05, t, 0.08);
+    n.sqg.gain.setTargetAtTime(st.squeal ? 0.028 * (1 - ins * 0.4) : 0, t, 0.03);
     n.gg.gain.setTargetAtTime(st.grind ? 0.12 : 0, t, 0.02);
-    n.wg.gain.setTargetAtTime((st.wind || 0) ** 2 * 0.16, t, 0.1); n.wbp.frequency.setTargetAtTime(400 + (st.wind || 0) * 900, t, 0.1);
+    n.wg.gain.setTargetAtTime((st.wind || 0) ** 2 * 0.16 * (1 - ins * 0.55), t, 0.1); n.wbp.frequency.setTargetAtTime(400 + (st.wind || 0) * 900 - ins * 200, t, 0.1);
     n.rbg.gain.setTargetAtTime((st.rumble || 0) * 0.16, t, 0.02); n.rb.frequency.setTargetAtTime(18 + (st.rumble || 0) * 40, t, 0.05);
     n.gvg.gain.setTargetAtTime((st.gravel || 0) * 0.14, t, 0.05);
-    n.slg.gain.setTargetAtTime((st.slide || 0) * 0.06, t, 0.05);
+    n.slg.gain.setTargetAtTime((st.slide || 0) * 0.06 * (1 - ins * 0.4), t, 0.05);
+    n.rnb.frequency.setTargetAtTime(3200 - ins * 2500, t, 0.1); n.rng.gain.setTargetAtTime((st.rain || 0) * (0.05 + ins * 0.06), t, 0.2);
+    n.spg.gain.setTargetAtTime((st.spray || 0) * 0.1 * (1 - ins * 0.4), t, 0.1);
   },
-  silence() { if (!this.ctx) return; const t = this.ctx.currentTime, n = this.n; for (const g of [n.eng, n.ng, n.tbg, n.sqg, n.gg, n.wg, n.rbg, n.gvg, n.slg]) g.gain.setTargetAtTime(0, t, 0.05); },
+  silence() { if (!this.ctx) return; const t = this.ctx.currentTime, n = this.n; for (const g of [n.eng, n.ng, n.amd, n.limd, n.tbg, n.twg, n.sqg, n.gg, n.wg, n.rbg, n.gvg, n.slg, n.rng, n.spg]) g.gain.setTargetAtTime(0, t, 0.05); },
   // one-shot sounds for starting attempts
   fx(kind, arg) {
     if (!this.ctx || this.muted) return;
@@ -4910,7 +4973,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-14.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+const BUILD = '2026-12-14.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
 // Saving: every action that changes the garage saves, a timer saves anything else that changed (every 3 s, only when
 // something did), and the page saves once more as it is hidden, reloaded or closed. lastSave is what is in storage now.
 let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleAt = 0, saveErr = '';
@@ -5541,7 +5604,7 @@ function renderSide() {
   const close = `<button class="xbtn sideclose" data-act="sidetog" aria-label="Close parts list">✕</button>`;
   if (!car) { el.innerHTML = `<div class="sidehead"><h2>Empty lift</h2></div><p class="dim">Pick a car from <button class="chip" data-act="open" data-w="parking">Parking</button>, buy one in the <button class="chip" data-act="open" data-w="market">Car market</button>, tow a wreck home from the <button class="chip" data-act="open" data-w="yard">Scrapyards</button> or accept a customer <button class="chip" data-act="open" data-w="orders">Job</button>.</p>`; return; }
   const M = MB[car.m], sl = carSlots(car);
-  const SP = specOf(car), meta = `${M.yr} · ${esc(ENG[SP.eng].n)}${SP.eng !== M.eng ? ' (swapped)' : ''} · ${LAYN[M.lay]} · ${car.km.toLocaleString('en-GB')} km`;
+  const SP = specOf(car), meta = `${M.yr} · ${esc(ENG[SP.eng].n)}${SP.eng !== M.eng ? ' (swapped)' : ''} · ${LAYN[layD(M)]} · ${car.km.toLocaleString('en-GB')} km`;
   if (!SC.edit) { // garage: the car card — pick a group to start editing
     const rows = CATS.map(([id, n]) => { const st = layStats(car, id); return `<button class="layrow" data-act="edit" data-l="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAYI[id]}</svg><span><b>${n}</b><small>${st.on}/${st.n} parts${st.off ? ' · <span class="w">' + st.off + ' off</span>' : ''}${st.worn ? ' · <span class="w">' + st.worn + ' worn</span>' : ''}</small></span><i>›</i></button>`; }).join('');
     const A = analyze(car), perf = A.runs ? `<div class="perf"><span><b>${Math.round(A.hp)}</b> hp</span><span><b>${Math.round(A.nm)}</b> Nm</span><span><b>${Math.round(A.kg)}</b> kg</span>${A.hasTurbo ? '<span><b>' + A.boostBar.toFixed(1) + '</b> bar</span>' : ''}<button class="chip" data-act="open" data-w="dyno">Dyno<kbd>Y</kbd></button></div>` : `<div class="perf"><span class="dim">Engine won’t run yet</span><button class="chip" data-act="open" data-w="dyno">Dyno<kbd>Y</kbd></button></div>`;
@@ -6214,7 +6277,7 @@ function openWin(w, keep) {
   } else if (w === 'market') {
     b += `${honNote('market') ? `<p class="honn">${esc(honNote('market'))}</p>` : ''}<p class="dim">Prices follow condition. Project cars come with their parts in a box; barn finds are missing some for good. ${free > 0 ? '' : '<b>Parking is full.</b>'}</p><div class="grid">` + G.market.map(l => {
       const c = l.car, M = MB[c.m], miss = carSlots(c).filter(s => !c.parts[s.k]).length, lock = M.lvl > level();
-      return `<div class="card2">${carPic(c, `<p><b>${esc(l.kn)}</b> · asking <b>${money(l.ask)}</b></p>`)}<div class="row"><h3>${esc(M.n)}</h3><span class="price">${money(l.ask)}</span></div>${l.collector ? '<span class="ystate ys-ok">Collector’s car · for you first</span>' : ''}<p class="small dim">${M.yr} · ${esc(ENG[carEng(c)].n)} · ${specOf(c).hp} hp new · ${LAYN[M.lay]} · ${c.km.toLocaleString('en-GB')} km · ${esc(l.kn)}${miss ? ' · ' + miss + ' parts off' : ''}${c.box.length ? ' (' + c.box.length + ' in the box)' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${M.lvl}</span>` : ''}<button class="btn pri" data-act="buycar" data-id="${l.id}" ${lock || free <= 0 || G.money < l.ask ? 'disabled' : ''}>Buy</button></div>`;
+      return `<div class="card2">${carPic(c, `<p><b>${esc(l.kn)}</b> · asking <b>${money(l.ask)}</b></p>`)}<div class="row"><h3>${esc(M.n)}</h3><span class="price">${money(l.ask)}</span></div>${l.collector ? '<span class="ystate ys-ok">Collector’s car · for you first</span>' : ''}<p class="small dim">${M.yr} · ${esc(ENG[carEng(c)].n)} · ${specOf(c).hp} hp new · ${LAYN[layD(M)]} · ${c.km.toLocaleString('en-GB')} km · ${esc(l.kn)}${miss ? ' · ' + miss + ' parts off' : ''}${c.box.length ? ' (' + c.box.length + ' in the box)' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${M.lvl}</span>` : ''}<button class="btn pri" data-act="buycar" data-id="${l.id}" ${lock || free <= 0 || G.money < l.ask ? 'disabled' : ''}>Buy</button></div>`;
     }).join('') + '</div>';
   } else if (w === 'handover') {
     const c = UI.ho && carById(UI.ho.id) && carById(UI.ho.id).job ? hoCalc() : null;
@@ -6244,7 +6307,7 @@ function openWin(w, keep) {
     else b += `<div class="grid">` + L.map(l => {
       const c = l.car, M = MB[c.m], W = WRECK[l.kind], miss = carSlots(c).filter(s => !s.opt && !c.parts[s.k]).length, lock = M.lvl > level(), tot = l.ask + l.tow;
       const st = `<span class="ystate ys-${W.c}">${esc(W.n)}${l.tag ? ' · ' + esc(l.tag) : ''}</span>${l.special ? '<span class="ystate ys-ok">Kept for you</span>' : ''}`;
-      return `<div class="card2">${carPic(c, `<p>${st}</p><p class="quote">“${esc(l.say)}”</p><p class="small">Price <b>${money(l.ask)}</b> + tow ${money(l.tow)}</p>`)}<div class="row"><h3>${esc(M.n)}</h3><span class="price">${money(l.ask)}</span></div>${st}<p class="quote">“${esc(l.say)}”<span>— the yard</span></p><p class="small dim">${M.yr} · ${esc(c.parts.block ? ENG[carEng(c)].n : 'no engine')} · ${LAYN[M.lay]} · ${c.km.toLocaleString('en-GB')} km${miss ? ' · ' + miss + ' parts missing' : ''}${c.box.length ? ' (' + c.box.length + ' loose in the boot)' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${M.lvl}</span>` : ''}<button class="btn pri" data-act="buyyard" data-id="${l.id}" ${lock || free <= 0 || G.money < tot ? 'disabled' : ''}>Buy &amp; tow · ${money(tot)}</button></div>`;
+      return `<div class="card2">${carPic(c, `<p>${st}</p><p class="quote">“${esc(l.say)}”</p><p class="small">Price <b>${money(l.ask)}</b> + tow ${money(l.tow)}</p>`)}<div class="row"><h3>${esc(M.n)}</h3><span class="price">${money(l.ask)}</span></div>${st}<p class="quote">“${esc(l.say)}”<span>— the yard</span></p><p class="small dim">${M.yr} · ${esc(c.parts.block ? ENG[carEng(c)].n : 'no engine')} · ${LAYN[layD(M)]} · ${c.km.toLocaleString('en-GB')} km${miss ? ' · ' + miss + ' parts missing' : ''}${c.box.length ? ' (' + c.box.length + ' loose in the boot)' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${M.lvl}</span>` : ''}<button class="btn pri" data-act="buyyard" data-id="${l.id}" ${lock || free <= 0 || G.money < tot ? 'disabled' : ''}>Buy &amp; tow · ${money(tot)}</button></div>`;
     }).join('') + '</div>';
   } else if (w === 'parking') {
     const cost = 2500 * (G.cap - 3);
@@ -6368,6 +6431,7 @@ function openWin(w, keep) {
     <h3>Circuit racing</h3><p>In <b>Drive</b>, pick a circuit: <b>Practice</b> alone to set lap times, or <b>Race</b> three rivals for prize money (top three pay). Steer with A/D, and brake before the corners. Cars handle like real ones: the tyres slip at an angle, weight moves forward under braking and outward in a corner, too much speed makes the nose run wide (<b>understeer</b>), and lifting off or flooring it mid-corner can swing the tail out (<b>oversteer</b>). Locked brakes stop the car turning and slide about 20% further. Grass and gravel traps have little grip; tyre walls, armco and concrete walls stop you. Driver aids, all on by default in the Drive window: <b>ABS</b> pumps the brakes so the wheels never lock — the car stops nearly as hard and still steers (it is less help on gravel, where a locked wheel digs in); <b>traction control</b> trims the power so the driven wheels don't spin; <b>stability control (ESC)</b> catches slides. Switch them off for power slides, but powerful cars will spin on full throttle. The body rides on its <b>springs and dampers</b>: it leans in corners, dives under braking and squats under power, and settles at once on good dampers — worn ones let it wallow and bounce, the grip moves about with it, and the tyres skip over kerbs. Sport and race springs and a stiffer anti-roll bar keep it flatter. The <b>automatic</b> changes up early on a light throttle and kicks down when you floor it. Pit lane: the lane beside the start straight, behind the pit wall, with garages and a 60 km/h sign. <b>T</b> puts you back on the track, <b>V</b> changes the camera: chase, far, bonnet, and cockpit, where the gauges and the steering wheel move. <b>Time trial</b>: three flying laps against gold, silver and bronze times worked out for your car — the medal pays once a day. <b>Mesa Speedway</b> is a banked oval: the 24° banking lets you take the turns far faster than on the flat; tuck in behind another car and its tow pulls you along.</p>
     <h3>Fuel</h3><p>Every car has its real tank (26 litres in a Trabant, 120 in an F40) and burns fuel for the power it makes, plus the engine's own friction — a big V8 drinks three times what a small four does, and flat out it runs rich. Fuel weighs 0.75 kg a litre: a full tank is a heavier, slightly slower car. Low on fuel, it sloshes away from the pickup in long corners and the engine stutters; empty, it dies and won't restart. Fill up in <b>Service</b>, or stop in the <b>pit lane</b> on a circuit and the crew fills the tank (charged after the session). A leaking or rusted tank loses fuel all the time.</p>
     <h3>Driving controls</h3><p><b>W</b>/<b>S</b> or the arrows: gas and brake · <b>A</b>/<b>D</b>: steer · <b>R</b>/<b>F</b>: gear up and down · <b>C</b> (held): the clutch — a change with the clutch down is quicker and kinder to a worn gearbox · <b>G</b>: automatic or manual gear changes · <b>I</b>: start the engine · <b>V</b>: camera (chase, far, bonnet, driver's seat) · <b>L</b>: headlights (auto, off, dipped, main beam) · <b>Z</b>/<b>X</b>: left and right indicators, which cancel themselves once you've turned · <b>H</b>: hazard lights · <b>K</b>: wipers (auto, off, intermittent, normal, fast) · <b>M</b>: mirrors (auto shows them in the bonnet and driver's-seat views) · <b>T</b>: back on the track. The brake lamps light when you brake; a smashed lamp stays dark, and with a headlamp gone the beam is weaker. In the driver's seat the dials, the wheel and the pedals move, rain and snow land on the windscreen, the wipers sweep it, a cracked screen shows its cracks and a broken door mirror its own. The dash under the speedometer has the warning lamps of a real car (indicators, beam, ABS, traction control, oil, charging, temperature, fuel, engine, brakes), the fuel gauge, the boost gauge for a turbo, and how far each pedal is pressed. <b>A game controller</b> works too: left stick to steer, the triggers are the throttle and brake (as far as you press them), the bumpers change gear, A is nitrous, X the clutch, Y the camera, B the mirrors, the d-pad the indicators, lights and wipers, Start the engine, Back puts you on the track. It rumbles over kerbs, grass and gravel, with wheelspin, when the ABS works or a wheel locks, at the rev limiter and in a crash.</p>
+    <h3>The engine's sound</h3><p>Every engine sounds like its layout: you hear the cylinders firing, at a pitch that follows the revs. A V8 with a cross-plane crank burbles (each bank fires unevenly), a flat-plane V8 or a four is hard and even, a flat-four thrums, a flat-six howls, a V12 shrieks, and the Trabant's two-stroke buzzes. Under load the note is louder and rougher; lift off and it goes hollow. At the rev limiter it stutters, a misfire makes it stumble, a turbo whistles as the boost builds, and from the driver's seat it is muffled by the bulkhead. Rain hisses outside and drums on the roof inside, and the tyres hiss through standing water.</p>
     <h3>Weather and the time of day</h3><p>Each circuit session has its own weather and starts at its own hour; pick them in the <b>Drive</b> window or leave them to chance (Changeable: showers come and go, rain can stop and the track dry out). The clock runs 20× fast, so the sun moves across the sky, sets, and the lamps come on; at night there are only the headlights, the moon and the stars. The air temperature follows the hour and the weather, and sets how warm the tyres, brakes and engine run — on a cold day the tyres take longer to work. <b>Rain</b> wets the track: about a fifth less grip (more with worn tread, far more on slicks), the painted kerbs and the grass much worse. Water collects in the same <b>puddles</b> every lap; hit one too fast and the tyres ride up on the water (<b>aquaplaning</b>) — new tread clears deep water up to about 90 km/h, a worn tyre lets go 20 km/h sooner, a wide one sooner too — and water under one side tugs the car towards it. <b>Snow</b> settles on the track: about a third of the grip. On a <b>frost</b> the puddles are ice — a seventh of the grip — until the sun melts them. The rivals slow down for the conditions too.</p>
     <h3>Tyres, brakes and aero</h3><p>The panel above the speedometer is the car’s telemetry. Each <b>tyre</b> has a temperature — blue is cold, green is in its window, yellow and red are too hot — and the tread left. Cold tyres grip less (warm them up on the first lap); sliding heats them, and an overheated tyre goes greasy and wears fast. Racing slicks need heat most of all. Worn through to the cords, a tyre blows. <b>Brakes</b> heat up with every stop; past the pads’ limit they fade (race pads take more heat, vented discs cool faster), and old brake fluid can boil — the pedal goes soft. <b>Aero</b>: old saloons lift at speed, a wing or a hypercar’s floor presses the car down (more grip in fast corners, more drag), and lowering the car cuts the lift. <b>Oil</b> thins as it gets hot (old oil more so); low oil sloshes away from the pickup in long fast corners and the bearings suffer. Over-revving on a downshift bends valves; a slipping clutch burns out; misfires get worse under load.</p>
     <h3>Crash damage</h3><p>Every hit is worked out from its energy: the speed, the angle, both cars' weights and what you hit — a concrete wall stops you dead, armco gives a little, a tyre wall soaks up most of it but bounces you back. The metal crumples where it was struck, as deep as the energy pushes it: bonnets fold, wings crumple, doors cave in. What sits behind takes the force too: a holed radiator steams and leaks coolant (it overheats), a cracked sump drains the oil, the fan or battery breaks, the windscreen cracks, and lamps, bumpers and grilles tear off and lie on the track (running over a piece can cut a tyre). A hit near a wheel bends the suspension: you see the wheel sit crooked, the car pulls, and the alignment won't hold until the arm or tie rod is replaced. Sliding along a wall scrapes the paint (respray it in Paint &amp; tuning). Other cars dent, spin and slow down as well. Dents add drag and lift, and down one side make the car wander at speed. Beat them out in the part list (Repair) or fit new panels; the body shell is fixed in Paint &amp; tuning.</p>
@@ -6886,7 +6950,7 @@ function pvInfo(sp) {
     const c = sp.car, M = MB[c.m], A = analyze(c), miss = carSlots(c).filter(s => !c.parts[s.k] && !s.opt).length, sh = c.parts.shell ? c.parts.shell.c : 0;
     const bad = carSlots(c).filter(s => c.parts[s.k] && c.parts[s.k].c < 0.25).length, dent = carSlots(c).filter(s => c.parts[s.k] && (c.parts[s.k].dent || (c.parts[s.k].dents || []).length)).length;
     const eng = !c.parts.block ? 'missing' : c.seized ? 'seized' : !A.runs ? 'won’t run' : A.startProb < 0.2 ? 'won’t start' : 'runs';
-    return `${sp.extra || ''}<table class="tbl"><tbody><tr><th>Year</th><td>${M.yr}</td></tr><tr><th>Engine</th><td>${esc(ENG[carEng(c)].n)} · <b>${eng}</b></td></tr><tr><th>Layout</th><td>${LAYN[M.lay]}</td></tr><tr><th>Odometer</th><td>${c.km.toLocaleString('en-GB')} km</td></tr><tr><th>Body shell</th><td>${bar(sh)} ${sh < 0.6 ? 'rusty · ' : ''}${pct(sh)}</td></tr><tr><th>Parts missing</th><td>${miss || 'none'}${c.box.length ? ' · ' + c.box.length + ' loose in the boot' : ''}</td></tr><tr><th>Parts under 25%</th><td>${bad}</td></tr>${dent ? `<tr><th>Crash damage</th><td>${dent} bent part${dent > 1 ? 's' : ''}</td></tr>` : ''}</tbody></table><p class="small dim">Press <b>See through</b> to look into the engine bay and under the body. Missing parts are simply not there.</p>`;
+    return `${sp.extra || ''}<table class="tbl"><tbody><tr><th>Year</th><td>${M.yr}</td></tr><tr><th>Engine</th><td>${esc(ENG[carEng(c)].n)} · <b>${eng}</b></td></tr><tr><th>Layout</th><td>${LAYN[layD(M)]}</td></tr><tr><th>Odometer</th><td>${c.km.toLocaleString('en-GB')} km</td></tr><tr><th>Body shell</th><td>${bar(sh)} ${sh < 0.6 ? 'rusty · ' : ''}${pct(sh)}</td></tr><tr><th>Parts missing</th><td>${miss || 'none'}${c.box.length ? ' · ' + c.box.length + ' loose in the boot' : ''}</td></tr><tr><th>Parts under 25%</th><td>${bad}</td></tr>${dent ? `<tr><th>Crash damage</th><td>${dent} bent part${dent > 1 ? 's' : ''}</td></tr>` : ''}</tbody></table><p class="small dim">Press <b>See through</b> to look into the engine bay and under the body. Missing parts are simply not there.</p>`;
   }
   if (sp.kind === 'eng') { const E = ENG[sp.e]; return `<p>${E.hp} hp · ${E.cyl} cylinders · ${E.kg} kg · ${SZN[E.sz]}</p><p class="small">Mounts ${E.mt.split('').map(x => MOUNTN[x]).join(', ')}${E.turbo !== undefined ? ' · factory turbo' : E.tc ? ' · turbo-ready' : ''}</p><p class="small dim">${sp.bare ? 'Just the block: build the rest of the engine onto it part by part.' : 'Built and ready to drop in: block, head, pistons, crank, cam, carburettor, ignition, alternator and the rest.'}</p>`; }
   const t = T[sp.t], tt = t.tiers[sp.tier], inf = tierInfo(sp.t, sp.tier);
@@ -7105,7 +7169,7 @@ function driveFrame(dt) {
   const rp = clamp(s.rpm / A.rl, 0, 1.05), ri2 = $('#drpm'); ri2.style.width = Math.min(100, rp * 100) + '%'; ri2.classList.toggle('red', rp > 0.92);
   $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C · ${(s.x / 1000).toFixed(2)} km` + (D.race && D.phase !== 'count' ? ` · ${(D.res.fin || D.t - D.t0).toFixed(2)} s` : '') + (s.on ? '' : ' · ENGINE OFF') + (D.absT > 0 ? ' · ABS' : '') + (D.tcT > 0 ? ' · TC' : '') + fuelTxt(D) + nosTxt(D);
   if (D.msgT > 0) { D.msgT -= dt; if (D.msgT <= 0) $('#dmsg').textContent = ''; }
-  AU.set({ rpm: s.rpm, cyl: A.M.cyl, db: A.db, thr: s.thr, on: s.on, mf: s.mf, boost: A.hasTurbo ? s.bf * Math.min(1, A.boostAt(s.rpm) / Math.max(0.01, A.boostBar)) : 0, squeal: D.inB > 0.3 && s.v > 2 && ['pads_FL', 'pads_FR', 'shoes_RL', 'shoes_RR'].some(k => D.car.parts[k] && D.car.parts[k].c < 0.2), grind: s.grind > 0 });
+  AU.set({ rpm: s.rpm, cyl: A.M.cyl, eng: A.M.eng, db: A.db, thr: s.thr, on: s.on, mf: s.mf, lim: s.limiter, boost: A.hasTurbo ? s.bf * Math.min(1, A.boostAt(s.rpm) / Math.max(0.01, A.boostBar)) : 0, squeal: D.inB > 0.3 && s.v > 2 && ['pads_FL', 'pads_FR', 'shoes_RL', 'shoes_RR'].some(k => D.car.parts[k] && D.car.parts[k].c < 0.2), grind: s.grind > 0 });
   if (D.night) nightStep(D.night, s.x, D.z, SC.dcam);
   ctlLamps(D, dt, !!D.night); dashHud(D); padRumble(D, dt, { kerb: 0, rough: 0, spin: s.spin && s.v > 1, abs: D.absT > 0, lock: false, lim: s.limiter, aqua: 0 });
   SC.r.render(D.scn, SC.dcam); mirDraw(D, D.scn);
@@ -7155,7 +7219,7 @@ ACT.drive = d => startDrive(d.m);
 // Every tyre has a temperature (a fast surface layer over a slow carcass) and wears with the energy of its sliding.
 // Every brake heats with the energy it soaks up, fades when the pads pass their limit, and old fluid can boil.
 const tyreF = (a, cap, B, C) => cap * Math.sin(C * Math.atan(B * a));
-const DRIVEF = { FF: 1, FR: 0, RR: 0, MR: 0, AWD: 0.4, MA: 0.35 }; // share of the drive on the front axle
+const DRIVEF = { FF: 1, FR: 0, RR: 0, MR: 0, AWD: 0.4, MA: 0.35, RA: 0.3 }; // share of the drive on the front axle
 const SURF = { road: 1, kerb: 0.94, pit: 1, apron: 0.97, grass: 0.5, gravel: 0.42 };
 // braking at the limit: locked, sliding tyres against the grip at the edge of locking (on gravel a locked tyre ploughs a wedge
 // and stops about as well), and what ABS gets out of it (it cycles the brakes and struggles on loose ground)
@@ -7205,7 +7269,7 @@ function vehStep(D, dt, dIn, surf) {
   const fz = [Fzf / 2 + dlF, Fzf / 2 - dlF, Fzr / 2 + dlR, Fzr / 2 - dlR];
   // each tyre's grip: compound at its temperature, tread left, punctures; a heavily loaded tyre grips a little less per kilo
   const bF = A.latF * D.gk * surf, bR = A.latR * D.gk * surf; let capF0 = 0, capR0 = 0, drvN = 0, drv0 = 0, allN = 0;
-  const dr = DRIVEF[A.M.lay] ?? 0, stL = (mg * (s.a >= 0 ? 1 : 1) * A.cgH / L) * Math.max(0, s.a) / GRAV;
+  const dr = DRIVEF[layD(A.M)] ?? 0, stL = (mg * (s.a >= 0 ? 1 : 1) * A.cgH / L) * Math.max(0, s.a) / GRAV;
   for (let i = 0; i < 4; i++) {
     const w = W4[i], z = Math.max(fz[i], 30), z0 = (i < 2 ? Fz0f : Fz0r) / 2, ls = 1 - 0.12 * (z / z0 - 1); w.fz = z; w.g = tyreGrip(w) * (w.wxk ?? 1);
     w.mu = (i < 2 ? bF : bR) * w.g * ls; if (i < 2) capF0 += w.mu * z; else capR0 += w.mu * z;
@@ -7278,7 +7342,7 @@ function susPose(view, Q) {
 }
 // the slow part, once a frame: tyre and brake temperatures, wear, fade
 function dynSlow(D, dt, sf) {
-  const s = D.s, A = D.A, car = D.car, vx = Math.max(0, s.v), W4 = D.w, m = A.kg, dr = DRIVEF[A.M.lay] ?? 0, P = car.parts;
+  const s = D.s, A = D.A, car = D.car, vx = Math.max(0, s.v), W4 = D.w, m = A.kg, dr = DRIVEF[layD(A.M)] ?? 0, P = car.parts;
   const off = sf === 'grass' || sf === 'gravel', TAMB = D.tAmb ?? 22, wetC = 1 + 1.6 * (D.wx ? D.wx.wet + D.wx.cover : 0); // the air temperature; water and snow cool the rubber and the brakes
   for (let i = 0; i < 4; i++) {
     const w = W4[i], fr = i < 2, capA = fr ? D.capF0 : D.capR0, share = capA > 0 ? w.mu * w.fz / capA : 0.5;
@@ -9156,7 +9220,7 @@ function circFrame(dt) {
   // sound: engine, tyres, wind, kerbs, and pops from a loud exhaust when you lift at high revs
   if (thr0 > 0.8 && thr === 0 && s.on && s.rpm > A.rl * 0.6 && A.db > 84 && Math.random() < 0.7) AU.fx('pop', clamp((A.db - 80) / 20, 0.3, 1));
   if (thr0 > 0.8 && thr === 0 && A.hasTurbo && s.bf > 0.5) AU.fx('bov');
-  AU.set({ rpm: s.rpm, cyl: A.M.cyl, db: A.db, thr: s.thr, on: s.on, mf: s.mf, boost: A.hasTurbo ? s.bf * Math.min(1, A.boostAt(s.rpm) / Math.max(0.01, A.boostBar)) : 0, squeal: (D.slide > 0.35 && s.v > 8) || locked || (D.inB > 0.3 && s.v > 2 && ['pads_FL', 'pads_FR'].some(k => D.car.parts[k] && D.car.parts[k].c < 0.2)), grind: s.grind > 0, wind: clamp(v / 75, 0, 1), rumble: sf === 'kerb' ? clamp(v / 20, 0, 1) : 0, gravel: grass ? clamp(v / 20, 0, 1) : 0, slide: clamp(D.slide, 0, 1) });
+  AU.set({ rpm: s.rpm, cyl: A.M.cyl, eng: A.M.eng, db: A.db, thr: s.thr, on: s.on, mf: s.mf, lim: s.limiter, inside: D.cam === 3 ? 1 : D.cam === 2 ? 0.4 : 0, rain: D.wx ? D.wx.rain : 0, spray: D.wx ? D.wx.wet * clamp(v / 30, 0, 1) : 0, boost: A.hasTurbo ? s.bf * Math.min(1, A.boostAt(s.rpm) / Math.max(0.01, A.boostBar)) : 0, squeal: (D.slide > 0.35 && s.v > 8) || locked || (D.inB > 0.3 && s.v > 2 && ['pads_FL', 'pads_FR'].some(k => D.car.parts[k] && D.car.parts[k].c < 0.2)), grind: s.grind > 0, wind: clamp(v / 75, 0, 1), rumble: sf === 'kerb' ? clamp(v / 20, 0, 1) : 0, gravel: grass ? clamp(v / 20, 0, 1) : 0, slide: clamp(D.slide, 0, 1) });
   dashHud(D);
   SC.r.render(D.C.scene, SC.dcam); mirDraw(D, D.C.scene);
 }
