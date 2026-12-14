@@ -1691,7 +1691,7 @@ function makeSim(car, A, o = {}) {
     s.load += (kw / Math.max(A.kw, 1) - s.load) * Math.min(1, dt / 4);
     if (inp.leak) car.fl.cool.l = Math.max(0, car.fl.cool.l - inp.leak * dt); // a holed radiator
     const clNow = Math.min(1, car.fl.cool.l * 1.35), cA = A.coolCap; A.coolCap = cA * clNow / clL0;
-    let tgt = s.on ? A.tempAt(s.load) : 22; A.coolCap = cA;
+    let tgt = s.on ? A.tempAt(s.load) + ((inp.amb ?? 22) - 22) * 0.35 : (inp.amb ?? 22); A.coolCap = cA; // the thermostat holds most of a cold day off
     if (s.on && tgt > A.tSet) tgt -= Math.min(8, s.v * 0.15);
     s.temp += (tgt - s.temp) * Math.min(1, dt / (s.temp < tgt ? 16 : 28));
     if (s.on && s.temp > 132) { s.on = false; emit('Engine cut out — severe overheating', 3, 'cut'); if (car.parts.gasket) car.parts.gasket.c = Math.max(0, car.parts.gasket.c - 0.25); }
@@ -6322,6 +6322,7 @@ function openWin(w, keep) {
       const why = driveBlock(car);
       b += `<p>${why ? `<b>Can’t drive yet:</b> ${esc(why)}` : 'Ready to roll. <span class="kb-only">Controls: <b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R</b> gear up · <b>F</b> gear down · <b>I</b> start the engine · <b>Esc</b> back to the garage.</span><span class="touch-only">Hold <b>Gas</b> and <b>Brake</b>, steer with ◀ ▶, change gear with <b>Gear −/+</b>. <b>Exit</b> takes you back to the garage.</span>'}</p>`;
       b += `<p><label><input type="checkbox" data-act="autogb" ${G.auto ? 'checked' : ''}> Automatic gear changes</label> &nbsp; <label><input type="checkbox" data-act="escgb" ${G.esc !== false ? 'checked' : ''}> Stability control (ESC) on circuits</label> &nbsp; <label><input type="checkbox" data-act="absgb" ${G.abs !== false ? 'checked' : ''}> ABS</label> &nbsp; <label><input type="checkbox" data-act="tcgb" ${G.tc !== false ? 'checked' : ''}> Traction control</label></p><p class="small dim">Fuel: ${fuelL(car).toFixed(1)} of ${tankL(car)} litres${fuelL(car) < 3 ? ' — <b>fill up in Service first</b>' : ''}.</p>`;
+      b += `<div class="wxsel"><span class="small">Circuit weather</span> <div class="seg">${Object.entries(WXK).map(([k, n]) => `<button class="btn ${(G.wx || 'auto') === k ? 'on' : ''}" data-act="wxsel" data-v="${k}">${n}</button>`).join('')}</div> <span class="small">Start time</span> <div class="seg">${Object.entries(TODK).map(([k, n]) => `<button class="btn ${(G.tod || 'auto') === k ? 'on' : ''}" data-act="todsel" data-v="${k}">${n}</button>`).join('')}</div><p class="small dim">Changeable: the weather picks itself and can turn during the session. On the track the clock runs 20× fast, so a long race can run into the dusk. Online races are always dry, at midday.</p></div>`;
       b += `<p class="streetlink"><b>Street races tonight</b> — night races through the city for cash, prize cars and pink slips. <button class="btn" data-act="open" data-w="street">Street races<kbd>Z</kbd></button></p>`;
       b += `<div class="grid"><div class="card2"><h3>Test drive</h3><p>A quiet road. Feel for symptoms, log 0–100 km/h and top speed. Wear is applied.</p><button class="btn pri" data-act="drive" data-m="test" ${why ? 'disabled' : ''}>Start test drive</button></div>`;
       for (const r of RACES) { const lock = level() < r.lv, done = (G.raceDone || {})[r.id]; b += `<div class="card2"><h3>${r.n}</h3><p>¼-mile drag race against ${r.d}. Entry ${money(r.fee)} · win ${money(r.prize)} + ${r.xp} XP.</p>${lock ? `<span class="lock">Unlocks at level ${r.lv}</span>` : ''}<button class="btn pri" data-act="drive" data-m="${r.id}" ${why || lock || car.job || done || G.money < r.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(r.fee)}</button></div>`; }
@@ -6347,6 +6348,7 @@ function openWin(w, keep) {
     <h3>Tuning</h3><p>Most parts come in classes: <span class="cls c-stock">Stock</span> <span class="cls c-street">Street</span> <span class="cls c-sport">Sport</span> <span class="cls c-race">Race</span>. Better parts unlock as you level up. A turbo needs fuel to match (carburettor and pump) or it runs lean and knocks; forged pistons take high boost; grippy tyres and a strong clutch put the power down; carbon and fibreglass panels cut weight. A <b>nitrous kit</b> fits any car: hold <b>Shift</b> (or the N₂O button) at full throttle when you drive or race for a burst of extra power until the bottle runs dry, then refill it on the kit’s card or in Service. Too big a shot for the engine eats stock pistons. Check the result on the <b>Dyno</b>.</p>
     <h3>Circuit racing</h3><p>In <b>Drive</b>, pick a circuit: <b>Practice</b> alone to set lap times, or <b>Race</b> three rivals for prize money (top three pay). Steer with A/D, and brake before the corners. Cars handle like real ones: the tyres slip at an angle, weight moves forward under braking and outward in a corner, too much speed makes the nose run wide (<b>understeer</b>), and lifting off or flooring it mid-corner can swing the tail out (<b>oversteer</b>). Locked brakes stop the car turning and slide about 20% further. Grass and gravel traps have little grip; tyre walls, armco and concrete walls stop you. Driver aids, all on by default in the Drive window: <b>ABS</b> pumps the brakes so the wheels never lock — the car stops nearly as hard and still steers (it is less help on gravel, where a locked wheel digs in); <b>traction control</b> trims the power so the driven wheels don't spin; <b>stability control (ESC)</b> catches slides. Switch them off for power slides, but powerful cars will spin on full throttle. The body rides on its <b>springs and dampers</b>: it leans in corners, dives under braking and squats under power, and settles at once on good dampers — worn ones let it wallow and bounce, the grip moves about with it, and the tyres skip over kerbs. Sport and race springs and a stiffer anti-roll bar keep it flatter. The <b>automatic</b> changes up early on a light throttle and kicks down when you floor it. Pit lane: the lane beside the start straight, behind the pit wall, with garages and a 60 km/h sign. <b>T</b> puts you back on the track, <b>V</b> changes the camera: chase, far, bonnet, and cockpit, where the gauges and the steering wheel move. <b>Time trial</b>: three flying laps against gold, silver and bronze times worked out for your car — the medal pays once a day. <b>Mesa Speedway</b> is a banked oval: the 24° banking lets you take the turns far faster than on the flat; tuck in behind another car and its tow pulls you along.</p>
     <h3>Fuel</h3><p>Every car has its real tank (26 litres in a Trabant, 120 in an F40) and burns fuel for the power it makes, plus the engine's own friction — a big V8 drinks three times what a small four does, and flat out it runs rich. Fuel weighs 0.75 kg a litre: a full tank is a heavier, slightly slower car. Low on fuel, it sloshes away from the pickup in long corners and the engine stutters; empty, it dies and won't restart. Fill up in <b>Service</b>, or stop in the <b>pit lane</b> on a circuit and the crew fills the tank (charged after the session). A leaking or rusted tank loses fuel all the time.</p>
+    <h3>Weather and the time of day</h3><p>Each circuit session has its own weather and starts at its own hour; pick them in the <b>Drive</b> window or leave them to chance (Changeable: showers come and go, rain can stop and the track dry out). The clock runs 20× fast, so the sun moves across the sky, sets, and the lamps come on; at night there are only the headlights, the moon and the stars. The air temperature follows the hour and the weather, and sets how warm the tyres, brakes and engine run — on a cold day the tyres take longer to work. <b>Rain</b> wets the track: about a fifth less grip (more with worn tread, far more on slicks), the painted kerbs and the grass much worse. Water collects in the same <b>puddles</b> every lap; hit one too fast and the tyres ride up on the water (<b>aquaplaning</b>) — new tread clears deep water up to about 90 km/h, a worn tyre lets go 20 km/h sooner, a wide one sooner too — and water under one side tugs the car towards it. <b>Snow</b> settles on the track: about a third of the grip. On a <b>frost</b> the puddles are ice — a seventh of the grip — until the sun melts them. The rivals slow down for the conditions too.</p>
     <h3>Tyres, brakes and aero</h3><p>The panel above the speedometer is the car’s telemetry. Each <b>tyre</b> has a temperature — blue is cold, green is in its window, yellow and red are too hot — and the tread left. Cold tyres grip less (warm them up on the first lap); sliding heats them, and an overheated tyre goes greasy and wears fast. Racing slicks need heat most of all. Worn through to the cords, a tyre blows. <b>Brakes</b> heat up with every stop; past the pads’ limit they fade (race pads take more heat, vented discs cool faster), and old brake fluid can boil — the pedal goes soft. <b>Aero</b>: old saloons lift at speed, a wing or a hypercar’s floor presses the car down (more grip in fast corners, more drag), and lowering the car cuts the lift. <b>Oil</b> thins as it gets hot (old oil more so); low oil sloshes away from the pickup in long fast corners and the bearings suffer. Over-revving on a downshift bends valves; a slipping clutch burns out; misfires get worse under load.</p>
     <h3>Crash damage</h3><p>Every hit is worked out from its energy: the speed, the angle, both cars' weights and what you hit — a concrete wall stops you dead, armco gives a little, a tyre wall soaks up most of it but bounces you back. The metal crumples where it was struck, as deep as the energy pushes it: bonnets fold, wings crumple, doors cave in. What sits behind takes the force too: a holed radiator steams and leaks coolant (it overheats), a cracked sump drains the oil, the fan or battery breaks, the windscreen cracks, and lamps, bumpers and grilles tear off and lie on the track (running over a piece can cut a tyre). A hit near a wheel bends the suspension: you see the wheel sit crooked, the car pulls, and the alignment won't hold until the arm or tie rod is replaced. Sliding along a wall scrapes the paint (respray it in Paint &amp; tuning). Other cars dent, spin and slow down as well. Dents add drag and lift, and down one side make the car wander at speed. Beat them out in the part list (Repair) or fit new panels; the body shell is fixed in Paint &amp; tuning.</p>
     <h3>Long grass and gravel</h3><p>On the road circuits the outer run-off grows long in patches. It slows you hard and hides rocks, tree stumps and ruts: a wheel that hits one bends the rim and suspension or punctures the tyre, and one that catches the floor holes the sump or flattens the exhaust. The radiator packs up with grass seed (the engine runs hot until you <b>blow it out</b> in Service), the car gets plastered in mud (<b>wash</b> it in Service) and the stalks whip the paint. Stop in it with a hot exhaust and the grass catches fire — drive out before it spreads into the car. Gravel traps throw stones that chip the paint and the windscreen.</p>
@@ -6672,6 +6674,8 @@ ACT.bkoff = () => {
 addEventListener('online', () => { CL.at = 0; CL.chkAt = 0; });
 ACT.autogb = () => { G.auto = !G.auto; save(); };
 ACT.escgb = () => { G.esc = G.esc === false ? true : false; save(); };
+ACT.wxsel = d => { G.wx = d.v; save(); refresh(); };
+ACT.todsel = d => { G.tod = d.v; save(); refresh(); };
 ACT.absgb = () => { G.abs = G.abs === false ? true : false; save(); };
 ACT.tcgb = () => { G.tc = G.tc === false ? true : false; save(); };
 // ===================== 3D previews: pictures of parts, engines and cars, and a viewer you can turn =====================
@@ -7181,7 +7185,7 @@ function vehStep(D, dt, dIn, surf) {
   const bF = A.latF * D.gk * surf, bR = A.latR * D.gk * surf; let capF0 = 0, capR0 = 0, drvN = 0, drv0 = 0, allN = 0;
   const dr = DRIVEF[A.M.lay] ?? 0, stL = (mg * (s.a >= 0 ? 1 : 1) * A.cgH / L) * Math.max(0, s.a) / GRAV;
   for (let i = 0; i < 4; i++) {
-    const w = W4[i], z = Math.max(fz[i], 30), z0 = (i < 2 ? Fz0f : Fz0r) / 2, ls = 1 - 0.12 * (z / z0 - 1); w.fz = z; w.g = tyreGrip(w);
+    const w = W4[i], z = Math.max(fz[i], 30), z0 = (i < 2 ? Fz0f : Fz0r) / 2, ls = 1 - 0.12 * (z / z0 - 1); w.fz = z; w.g = tyreGrip(w) * (w.wxk ?? 1);
     w.mu = (i < 2 ? bF : bR) * w.g * ls; if (i < 2) capF0 += w.mu * z; else capR0 += w.mu * z;
     const dShare = i < 2 ? dr : 1 - dr; if (dShare > 0) { drvN += z * w.g * ls * dShare; drv0 += ((i < 2 ? Fz0f - stL : Fz0r + stL) / 2) * dShare; }
     allN += z * w.g * ls;
@@ -7199,7 +7203,7 @@ function vehStep(D, dt, dIn, surf) {
   // road cars are set up to run out of front grip first (roll stiffness, alignment): a touch less at the front, a touch more at the back
   let Fyf = -tyreF(af, capF * 0.93, 13, 1.4), Fyr = -tyreF(ar, capR * 1.07, 21, 1.2);
   const Fya = qd * AE.yaw; // dents down one side push the nose sideways at speed
-  let Mz = a * (Fyf * Math.cos(delta) + Fya) - b * Fyr;
+  let Mz = a * (Fyf * Math.cos(delta) + Fya) - b * Fyr + (D.pudM || 0); // pudM: standing water dragging at the wheels on one side
   // stability control (on unless switched off): trims a yaw that runs away from what the steering asks for
   D.escOn = Math.max(0, (D.escOn || 0) - dt);
   const muF = capF0 / Math.max(1, Fzf);
@@ -7253,14 +7257,14 @@ function susPose(view, Q) {
 // the slow part, once a frame: tyre and brake temperatures, wear, fade
 function dynSlow(D, dt, sf) {
   const s = D.s, A = D.A, car = D.car, vx = Math.max(0, s.v), W4 = D.w, m = A.kg, dr = DRIVEF[A.M.lay] ?? 0, P = car.parts;
-  const off = sf === 'grass' || sf === 'gravel';
+  const off = sf === 'grass' || sf === 'gravel', TAMB = D.tAmb ?? 22, wetC = 1 + 1.6 * (D.wx ? D.wx.wet + D.wx.cover : 0); // the air temperature; water and snow cool the rubber and the brakes
   for (let i = 0; i < 4; i++) {
     const w = W4[i], fr = i < 2, capA = fr ? D.capF0 : D.capR0, share = capA > 0 ? w.mu * w.fz / capA : 0.5;
     const Fy = Math.abs(fr ? D.Fyf : D.Fyr) * share, al = Math.abs(fr ? D.af : D.ar), Fx = (fr ? D.Fxf : D.Fxr) / 2;
     const driven = s.a >= 0 && (fr ? dr > 0 : dr < 1);
     const vLat = vx * Math.sin(Math.min(al, 1.2)), vLon = (fr && D.lockT > 0) ? vx * 0.8 : s.spin && driven ? 1 + ((s.spinX || 1.5) - 1) * 5 + vx * 0.05 : vx * 0.05 * Math.min(1.5, Fx / Math.max(1, w.mu * w.fz));
     const Pf = (Fy * vLat + Fx * vLon) * (off ? 0.3 : 1), Ps = 0.55 * Pf, Pr = A.rr * w.fz * vx * 0.6; // sliding heats the tread; flexing heats the carcass
-    w.T += (Ps - (10 + 1.6 * vx) * (w.T - TAMB) - 80 * (w.T - w.Tc)) / 1200 * dt; // the air and the road cool the tread
+    w.T += (Ps - (10 + 1.6 * vx) * wetC * (w.T - TAMB) - 80 * (w.T - w.Tc)) / 1200 * dt; // the air and the road cool the tread
     w.Tc += (Pr + 80 * (w.T - w.Tc) - (5 + 0.4 * vx) * (w.Tc - TAMB)) / 9000 * dt;
     // wear: sliding energy against what the tread can take; too hot (blistering) or too cold (graining) wears it faster
     const c = w.cmp, hot = Math.max(0, (w.T - c.opt - c.win) / c.win), cold = w.T < c.opt - c.win ? 0.3 : 0;
@@ -7274,7 +7278,7 @@ function dynSlow(D, dt, sf) {
   let fF = 0, fR = 0, calMax = 0;
   for (let i = 0; i < 4; i++) {
     const w = W4[i], fr = i < 2, sh = fr ? 0.35 : 0.15, C = fr ? 4200 : 5200;
-    w.bT += (Pb * sh - (3 + 1.25 * vx) * w.cool * (1 + (w.bT - TAMB) / 700) * (w.bT - TAMB)) / C * dt;
+    w.bT += (Pb * sh - (3 + 1.25 * vx) * w.cool * (1 + (w.bT - TAMB) / 700) * (w.bT - TAMB) * (1 + (wetC - 1) * 0.25)) / C * dt;
     w.cT += (TAMB + (w.bT - TAMB) * 0.55 - w.cT) * Math.min(1, dt / 25); calMax = Math.max(calMax, w.cT); D.bMax = Math.max(D.bMax || 0, w.bT);
     w.bF = 1 - 0.5 * clamp((w.bT - w.pad.f0) / (w.pad.f1 - w.pad.f0), 0, 1);
     if (fr) fF += w.bF / 2; else fR += w.bF / 2;
@@ -7891,7 +7895,7 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
   if (pit.size) {
     const pr = runsOf(Uint8Array.from({ length: n }, (_, i) => pit.has(i) ? 1 : 0), n), wr = runsOf(Uint8Array.from({ length: n }, (_, i) => wall.has(i) ? 1 : 0), n), sd = pitSd;
     const pitT = canvasTex(256, 256, (x, w, h) => noise(x, w, h, '#4b4d51', 0.16, 9000)); pitT.wrapS = pitT.wrapT = THREE.RepeatWrapping;
-    const asph = new THREE.MeshStandardMaterial({ map: pitT, roughness: 0.92, side: THREE.DoubleSide }), whiteM = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.7, side: THREE.DoubleSide });
+    const asph = new THREE.MeshStandardMaterial({ map: pitT, roughness: 0.92, side: THREE.DoubleSide, userData: { wxr: 1 } }), whiteM = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.7, side: THREE.DoubleSide });
     const lane = new THREE.Mesh(ribbon(tr, pr, i => [PQ(tr, i, sd * (W + 0.1), 0.021), PQ(tr, i, sd * (pitOut + 0.6), 0.021)], 8), asph); lane.receiveShadow = true; s.add(lane);
     s.add(new THREE.Mesh(ribbon(tr, pr, i => [PQ(tr, i, sd * (pitIn - 0.08), 0.03), PQ(tr, i, sd * (pitIn + 0.08), 0.03)], 4), whiteM));
     const yel = new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.7, side: THREE.DoubleSide });
@@ -7946,9 +7950,9 @@ function buildOval(id) {
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (x, w, h) => noise(x, w, h, '#6f8c46', 0.18, 6000), [gw / 14, gd / 14]), roughness: 1, color: tr.col })); grass.rotation.x = -Math.PI / 2; grass.position.set(cx, 0, cz); grass.receiveShadow = true; s.add(grass);
   const P = (i, q, y = 0) => [tr.c[i][0] - tr.tz[i] * q, elevAt(tr, i, q) + y, tr.c[i][1] + tr.tx[i] * q], all = [[0, n]];
   const asphT = canvasTex(256, 256, (x, w, h) => noise(x, w, h, '#47494d', 0.16, 9000)); asphT.wrapS = asphT.wrapT = THREE.RepeatWrapping;
-  const road = new THREE.Mesh(ribbon(tr, all, i => [P(i, W, 0.02), P(i, -wq, 0.02)], 14), new THREE.MeshStandardMaterial({ map: asphT, roughness: 0.9, side: THREE.DoubleSide })); road.receiveShadow = true; s.add(road);
+  const road = new THREE.Mesh(ribbon(tr, all, i => [P(i, W, 0.02), P(i, -wq, 0.02)], 14), new THREE.MeshStandardMaterial({ map: asphT, roughness: 0.9, side: THREE.DoubleSide })); road.receiveShadow = true; road.material.userData.wxr = 1; s.add(road);
   const apT = canvasTex(128, 128, (x, w, h) => noise(x, w, h, '#5c5f63', 0.14, 3000)); apT.wrapS = apT.wrapT = THREE.RepeatWrapping;
-  s.add(new THREE.Mesh(ribbon(tr, all, i => [P(i, W + 10, 0.018), P(i, W, 0.018)], 10), new THREE.MeshStandardMaterial({ map: apT, roughness: 0.95, side: THREE.DoubleSide })));
+  s.add(new THREE.Mesh(ribbon(tr, all, i => [P(i, W + 10, 0.018), P(i, W, 0.018)], 10), new THREE.MeshStandardMaterial({ map: apT, roughness: 0.95, side: THREE.DoubleSide, userData: { wxr: 1 } })));
   const line = (q0, q1, col) => s.add(new THREE.Mesh(ribbon(tr, all, i => [P(i, q0, 0.03), P(i, q1, 0.03)], 4), new THREE.MeshStandardMaterial({ color: col, roughness: 0.7, side: THREE.DoubleSide })));
   line(W + 0.05, W - 0.2, 0xf2c230); line(-W + 0.55, -W + 0.4, 0xf2f2ee); line(W + 10, W + 9.8, 0xf2f2ee);
   s.add(new THREE.Mesh(ribbon(tr, all, i => { const q = tr.off[i]; return [P(i, q + 1.1, 0.026), P(i, q - 1.1, 0.026)]; }, 10), new THREE.MeshBasicMaterial({ color: 0x15161a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })));
@@ -7974,7 +7978,7 @@ function buildOval(id) {
   const limP = new Float32Array(n).fill(W + 60), limN = new Float32Array(n).fill(wq + 0.2); for (const i of pit) limP[i] = pitOut;
   const pr = runsOf(Uint8Array.from({ length: n }, (_, i) => pit.has(i) ? 1 : 0), n), wr = runsOf(Uint8Array.from({ length: n }, (_, i) => wall.has(i) ? 1 : 0), n);
   const pitT = canvasTex(256, 256, (x, w, h) => noise(x, w, h, '#4b4d51', 0.16, 9000)); pitT.wrapS = pitT.wrapT = THREE.RepeatWrapping;
-  s.add(new THREE.Mesh(ribbon(tr, pr, i => [P(i, pitOut + 0.6, 0.021), P(i, W + 10, 0.021)], 8), new THREE.MeshStandardMaterial({ map: pitT, roughness: 0.92, side: THREE.DoubleSide })));
+  s.add(new THREE.Mesh(ribbon(tr, pr, i => [P(i, pitOut + 0.6, 0.021), P(i, W + 10, 0.021)], 8), new THREE.MeshStandardMaterial({ map: pitT, roughness: 0.92, side: THREE.DoubleSide, userData: { wxr: 1 } })));
   const concW = new THREE.MeshStandardMaterial({ color: 0xc9cbcd, roughness: 0.9, side: THREE.DoubleSide });
   for (const [y0, y1, q0, q1] of [[0, 1.05, wallQ - 0.3, wallQ - 0.3], [0, 1.05, wallQ + 0.3, wallQ + 0.3], [1.05, 1.05, wallQ - 0.3, wallQ + 0.3]]) s.add(new THREE.Mesh(ribbon(tr, wr, i => [P(i, q0, y0), P(i, q1, y1)], 4), concW));
   const bays = []; for (const [st, len] of pr) for (let k = 14; k < len - 14; k += 3) bays.push((st + k) % n);
@@ -8021,7 +8025,7 @@ function buildCircuit(id) {
   }
   // asphalt, lines, kerbs
   const asphT = canvasTex(256, 256, (x, w, h) => noise(x, w, h, '#45474b', 0.16, 9000)); asphT.wrapS = asphT.wrapT = THREE.RepeatWrapping;
-  const road = new THREE.Mesh(stripGeo(tr, -W, W, 0.02, 12, tr.w / 12), new THREE.MeshStandardMaterial({ map: asphT, roughness: 0.92 })); road.receiveShadow = true; s.add(road);
+  const road = new THREE.Mesh(stripGeo(tr, -W, W, 0.02, 12, tr.w / 12), new THREE.MeshStandardMaterial({ map: asphT, roughness: 0.92, userData: { wxr: 1 } })); road.receiveShadow = true; s.add(road);
   const white = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.7 });
   for (const sd of [1, -1]) s.add(new THREE.Mesh(stripGeo(tr, sd * (W - 0.45), sd * (W - 0.3), 0.03, 10), white));
   const kp = [], kc = [], red = [0.78, 0.18, 0.15], wh = [0.95, 0.95, 0.93];
@@ -8135,7 +8139,7 @@ function nightLamps(view) { // headlamps and tail lamps glow at night
 }
 function headlights(view) { // a real light for the player's own headlamps
   const g = view.g, sp = new THREE.SpotLight(0xfff0d6, 2.4, 75, 0.46, 0.55, 1.3);
-  sp.position.set(g.L / 2 - 0.25, 0.7, 0); sp.target.position.set(g.L / 2 + 25, -1.2, 0); view.root.add(sp); view.root.add(sp.target);
+  sp.position.set(g.L / 2 - 0.25, 0.7, 0); sp.target.position.set(g.L / 2 + 25, -1.2, 0); view.root.add(sp); view.root.add(sp.target); return sp;
 }
 const asphTex = (rx, ry) => canvasTex(256, 256, (x, w, h) => noise(x, w, h, '#2f3134', 0.14, 9000), [rx, ry]);
 function mergeGeo(list) { // non-indexed geometries with positions and normals → one geometry
@@ -8293,7 +8297,7 @@ function startCircuit(tid, mode, ev) { // ev: a street race from tonight's board
   const why = driveBlock(car); if (why) { toast('Can’t drive: ' + why, 'bad'); return; }
   const T0 = TRACKS.find(t => t.id === tid), mp = mode === 'mp', race = mode === 'race' || mp, R0 = mp ? { ...T0, laps: ev.laps, mp: ev } : ev ? { ...T0, laps: ev.laps, street: ev } : T0;
   if (race && !ev) { if (G.money < T0.fee || car.job) return; book(-T0.fee, 'race', car, 'Entry · ' + T0.n); G.raceDone = G.raceDone || {}; G.raceDone['c_' + tid] = 1; }
-  closeWin(); if (SC.edit) exitEdit(); const C = buildCircuit(tid), tr = C.tr; AU.init();
+  closeWin(); if (SC.edit) exitEdit(); const C = buildCircuit(tid), tr = C.tr; AU.init(); wxScan(C); // before the cars go in: the scene's own materials only
   const A = analyze(car), view = buildCar(car), nAI = mp ? 0 : race ? (ev ? ev.cars.length : 3) : 0, me = gridSpot(tr, mp ? ev.grid.findIndex(g => g.id === MP.id) : race ? nAI : 0);
   if (mode === 'trial') { const i = (tr.n - Math.round(Math.min(420, tr.len * 0.15) / tr.step)) % tr.n, q = tr.off[i]; Object.assign(me, { i, x: tr.c[i][0] - tr.tz[i] * q, z: tr.c[i][1] + tr.tx[i] * q, h: Math.atan2(tr.tz[i], tr.tx[i]) }); } // a run-up: the laps are flying laps
   view.root.rotation.order = 'YXZ'; C.scene.add(view.root);
@@ -8303,21 +8307,22 @@ function startCircuit(tid, mode, ev) { // ev: a street race from tonight's board
   initDyn(DV, race ? 34 : 30); fxInit(C); fxClear(C); tuftsReset(C); view.bend = bendsOf(car); applySag(view, car);
   if (C.skid) { C.skid.count = 0; C.skidI = 0; }
   DV.needles = needlesOf(view); const ck = cockpitAt(view.g); DV.eye = ck.eye;
-  if (DV.trial) { const pot = lapPotential(tr, A); DV.par = TT_PAR.map(f => pot * f); }
+  wxStart(DV, mp); if (DV.tAmb < 22) for (const w of DV.w) w.T = w.Tc = DV.tAmb + (race ? 12 : 8); // cold air, cold tyres
+  if (DV.trial) { const pot = lapPotential(tr, A) / Math.sqrt(DV.wxG); DV.par = TT_PAR.map(f => pot * f); } // in the wet the medal times are slower too
   DV.s.auto = G.auto; DV.s.gear = 1;
   const r0 = DV.s.start(); AU.fx(r0.snd); dmsg(r0.ok ? (race ? 'Get ready…' : DV.trial ? 'Time trial — ' + TT_LAPS + ' flying laps. Push!' : 'Practice — ' + (touchUI() ? 'hold Gas' : 'W to drive') + '. Laps are timed') : r0.msg, 3);
   if (!r0.ok) note({ id: 'start', sev: 2, txt: 'Starting: ' + r0.msg });
   const pool = [...(T0.ai || [])].sort(() => Math.random() - 0.5);
-  if (C.night) { headlights(view); nightLamps(view); }
+  if (C.night) { headlights(view); nightLamps(view); } else { DV.hl = headlights(view); DV.hl.intensity = 0; DV.lampsLit = false; }
   if (mp) ev.grid.forEach((g, slot) => { // the other drivers: their cars, drawn where their own games say they are
     if (g.id === MP.id) return;
-    const oc = cleanCar(g.car) || makeCar('kosmo', { stock: true, km: 0 }), ov = buildCar(oc), sp = gridSpot(tr, slot); ov.root.rotation.order = 'YXZ'; C.scene.add(ov.root); if (C.night) nightLamps(ov);
+    const oc = cleanCar(g.car) || makeCar('kosmo', { stock: true, km: 0 }), ov = buildCar(oc), sp = gridSpot(tr, slot); ov.root.rotation.order = 'YXZ'; C.scene.add(ov.root); if (C.night) nightLamps(ov); else beamPool(ov);
     const a = { remote: g.id, car: oc, view: ov, piv: wheelPivots(ov, ov.g), who: g.name, s: { v: 0 }, x: sp.x, z: sp.z, h: sp.h, lane: 0, cross: 0, f: sp.i, fi: sp.i, laps: [], buf: [], wang: 0 };
     placeCar2(ov, a.piv, sp.x, sp.z, sp.h, 0, 0, 0, 0); DV.ais.push(a);
   });
   for (let k = 0; k < nAI; k++) {
     const oc = ev ? ev.cars[k] : tidy(makeCar(pool[k % pool.length], { neglect: rnd(0, 0.12) }), 0.8, 0.98); if (!ev) { oc.col = pick(PAINTS)[1]; if (chance(T0.up)) upgradeAI(oc); }
-    const OA = analyze(oc), ov = buildCar(oc); ov.root.rotation.order = 'YXZ'; C.scene.add(ov.root); if (C.night) nightLamps(ov);
+    const OA = analyze(oc), ov = buildCar(oc); ov.root.rotation.order = 'YXZ'; C.scene.add(ov.root); if (C.night) nightLamps(ov); else beamPool(ov);
     const sp = gridSpot(tr, k), d = tr.ll[sp.i], skill = ev ? ev.sk[k] : clamp(0.88 + T0.up * 0.05 + rnd(-0.03, 0.03), 0.82, 0.97);
     const a = { car: oc, A: OA, view: ov, piv: wheelPivots(ov, ov.g), s: makeSim(oc, OA, { temp: 85, fastShift: true }), who: ev ? ev.who[k] : person(), d, fi: sp.i, f: sp.i, cp: true, lane: sp.q - tr.off[sp.i], laneT: 0, avoidT: 0, cross: 0, laps: [], lapStart: null, prof: speedProfile(tr, OA, skill), react: rnd(0.15, 0.45), wang: 0, x: sp.x, z: sp.z, h: sp.h };
     a.s.on = true; a.s.rpm = OA.idle; a.s.auto = true; a.s.gear = 1; DV.ais.push(a);
@@ -8340,6 +8345,263 @@ function placeCar2(view, piv, x, z, h, steer, wang, roll, pitch, yawOff = 0, y =
 // a bent suspension arm (or tie rod) leaves the wheel crooked: [toe, camber] in radians, as the car's own rotations
 function bendOf(car, w) { const a = car.parts['arm_' + w], t = w[0] === 'F' ? car.parts['tierod_' + w[1]] : null, b = [(a && a.bend ? a.bend[0] : 0) + (t && t.bend ? t.bend[0] : 0), a && a.bend ? a.bend[1] : 0]; return b[0] || b[1] ? b : null; }
 function bendsOf(car) { const o = {}; for (const w of WHEELS) { const b = bendOf(car, w); if (b) o[w] = b; } return o; }
+// ===================== weather and the time of day on the circuits =====================
+// Each session has its own weather. Rain wets the track (the water film grows while it falls and dries off afterwards, faster in
+// the sun), puddles collect in the same places on every lap, snow settles and frost freezes the puddles into ice. Grip follows:
+// a wet road grips ~20–35% less (more with worn tread, far more on slicks), wet kerbs and grass are worse, packed snow grips about
+// a third as well as dry tarmac and ice a seventh. A tyre that meets standing water too fast rides up on it (aquaplaning): good tread
+// pumps the water away up to ~95 km/h in 3 mm of water, a worn tyre lets go at ~65, a wide one earlier — and the water drags at the
+// wheel, so a puddle under one side tugs the car towards it. The air temperature sets how warm the tyres, brakes and engine run.
+// The sun moves (time runs 20× faster on the track): it rises, crosses the sky and sets, the light and the shadows go with it, the
+// lamps come on at dusk and in heavy rain, and at night there are only the headlights, the moon and the stars.
+const WXK = { auto: 'Changeable', dry: 'Dry', rain: 'Rain', storm: 'Storm', snow: 'Snow', frost: 'Frost' };
+const TODK = { auto: 'Any time', morning: 'Morning', noon: 'Midday', evening: 'Evening', night: 'Night' };
+const TOD0 = { morning: 7.1, noon: 12.5, evening: 18.1, night: 22.5 }, WX_RATE = 20;
+function wxNew(sel, fixed) {
+  const W = { kind: 'dry', rain: 0, rainT: 0, snow: 0, snowT: 0, wet: 0, cover: 0, ice: 0, cloud: 0.15, cloudT: 0.15, wind: rnd(0, 3), windA: rnd(0, Math.PI * 2), ev: [], t: 0 };
+  let k = fixed ? 'dry' : sel || 'auto';
+  if (k === 'auto') { const r = Math.random(); k = r < 0.5 ? 'dry' : r < 0.7 ? 'showers' : r < 0.86 ? 'rain' : r < 0.94 ? 'snow' : 'frost'; }
+  W.kind = k;
+  if (k === 'dry') W.cloud = W.cloudT = fixed ? 0.1 : rnd(0, 0.35);
+  else if (k === 'showers') { // dry spells and showers: the track dries, then gets wet again
+    W.cloud = W.cloudT = rnd(0.45, 0.7); W.wet = chance(0.4) ? rnd(0.1, 0.4) : 0; let t = rnd(25, 150);
+    for (let j = 0; j < 3; j++) { const d = rnd(50, 160); W.ev.push([t, { rainT: rnd(0.3, 0.85), cloudT: 0.92 }], [t + d, { rainT: 0, cloudT: rnd(0.4, 0.7) }]); t += d + rnd(80, 240); }
+  } else if (k === 'rain' || k === 'storm') {
+    const st = k === 'storm'; W.cloud = W.cloudT = 1; W.rain = W.rainT = st ? rnd(0.85, 1) : rnd(0.4, 0.8); W.wet = st ? 1 : rnd(0.55, 0.95); W.wind = st ? rnd(6, 12) : rnd(1, 5);
+    if (sel === 'auto' && chance(0.5)) W.ev.push([rnd(120, 360), { rainT: 0, cloudT: 0.6 }]); else W.ev.push([rnd(90, 240), { rainT: st ? rnd(0.6, 1) : rnd(0.25, 0.9) }]);
+  } else if (k === 'snow') { W.cloud = W.cloudT = 1; W.snow = W.snowT = rnd(0.35, 0.85); W.cover = rnd(0.6, 1); W.wind = rnd(0.5, 4); }
+  else if (k === 'frost') { W.cloud = W.cloudT = rnd(0, 0.25); W.ice = 1; }
+  return W;
+}
+function todNew(sel, fixed) { if (fixed) return 13; if (TOD0[sel]) return TOD0[sel] + rnd(-0.3, 0.3); const r = Math.random(); return r < 0.7 ? rnd(8, 16.5) : r < 0.86 ? rnd(17.3, 19.3) : (rnd(21, 28) % 24); }
+// the sun at a mid-northern latitude in spring: up at ~6, highest (55°) at noon, down at ~18:20
+function sunAt(h) {
+  const lat = 0.785, dec = 0.17, H = (h - 12) * Math.PI / 12, se = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H), el = Math.asin(se);
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(lat) - Math.tan(dec) * Math.cos(lat));
+  return { el, az, day: smoothstep(-0.07, 0.2, se), dusk: Math.exp(-((((el * 57.3) - 4) / 9) ** 2)) };
+}
+const wxTemp = (W, h) => { // the air: coldest before dawn, warmest at three in the afternoon
+  const th = 0.5 + 0.5 * Math.cos((h - 15) * Math.PI / 12);
+  return W.kind === 'snow' ? -4 + 3 * th : W.kind === 'frost' ? -5 + 7 * th * (1 - 0.5 * W.cloud) : W.kind === 'rain' || W.kind === 'storm' ? 8 + 5 * th : W.kind === 'showers' ? 9 + 8 * th : 11 + 14 * th * (1 - 0.4 * W.cloud);
+};
+// light for the sky: a few reflection maps, made once
+const ENVS = {};
+function envOf(k) {
+  if (ENVS[k]) return ENVS[k]; if (k === 'day') return ENVS.day = SC.dscene.environment;
+  const c = { over: [0x8e959c, 0xb4bac0, 0x4c5040], dusk: [0xc99070, 0x6f86b8, 0x3c3a30], night: [0x0b111e, 0x131b2e, 0x050607] }[k];
+  const es = new THREE.Scene(), bm = x => new THREE.MeshBasicMaterial({ color: x, side: THREE.BackSide });
+  es.add(new THREE.Mesh(new THREE.BoxGeometry(20, 10, 20), [bm(c[0]), bm(c[0]), bm(c[1]), bm(c[2]), bm(c[0]), bm(c[0])]));
+  const pm = new THREE.PMREMGenerator(SC.r); ENVS[k] = pm.fromScene(es, 0.03).texture; pm.dispose(); return ENVS[k];
+}
+// once per circuit scene: sort its materials (the road, the ground, the leaves), and make the rain, snow, spray, puddles and stars
+const WXC = new THREE.Color(), WXC2 = new THREE.Color(), WXN = new THREE.Vector3(), WXM = new THREE.Matrix3(), WXQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+// wet, snowy and frosty ground is drawn by the track's own materials: a few lines added to their shaders. Everything that faces up
+// (the road, the grass, roofs, the tops of the trees) darkens and shines when wet, takes patchy snow, or a white rime in a frost
+const WXU = { uSnow: { value: 0 }, uWet: { value: 0 }, uFrost: { value: 0 } };
+const WX_GLSL = `
+uniform float uSnow, uWet, uFrost, uWxK; varying vec3 vWxN; varying vec3 vWxP;
+float wxH(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float wxNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wxH(i), wxH(i + vec2(1.0, 0.0)), f.x), mix(wxH(i + vec2(0.0, 1.0)), wxH(i + vec2(1.0, 1.0)), f.x), f.y); }`;
+const WX_FRAG = `
+float wxUp = uWxK == 2.0 ? smoothstep(0.05, 0.55, normalize(vWxN).y) : smoothstep(0.45, 0.85, normalize(vWxN).y), wxRd = uWxK == 1.0 ? 1.0 : 0.0;
+float wxN = wxNz(vWxP.xz * 0.3) * 0.6 + wxNz(vWxP.xz * 1.9) * 0.4;
+float wxW = wxUp * clamp(uWet * 1.5 - 0.5 * wxN, 0.0, 1.0);
+float wxS = wxUp * clamp((uSnow * 1.6 - 0.6 + (wxN - 0.5) * 0.9) * (1.0 - 0.25 * wxRd), 0.0, 1.0);
+float wxF = uFrost * wxUp * (1.0 - wxRd * 0.85) * smoothstep(0.25, 0.7, wxN);
+diffuseColor.rgb *= 1.0 - wxW * mix(0.22, 0.45, wxRd);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.84, 0.9), wxF * 0.6);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), wxS);`;
+const WX_ROUGH = `
+roughnessFactor = mix(roughnessFactor, wxRd > 0.5 ? 0.2 : roughnessFactor * 0.65, wxW);
+roughnessFactor = mix(roughnessFactor, 0.8, wxS);`;
+function wxPatch(m, kind) { // kind: 0 anything, 1 the road (shinier when wet, its snow thinner), 2 leaves
+  if (m.userData.wxp || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return; m.userData.wxp = 1;
+  const K = { value: kind };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, WXU); sh.uniforms.uWxK = K;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWxN; varying vec3 vWxP;')
+      .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n{ vec3 wn = objectNormal;\n#ifdef USE_INSTANCING\n wn = mat3(instanceMatrix) * wn;\n#endif\n vWxN = mat3(modelMatrix) * wn; }')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wp = instanceMatrix * wp;\n#endif\n vWxP = (modelMatrix * wp).xyz; }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + WX_GLSL).replace('#include <color_fragment>', '#include <color_fragment>\n' + WX_FRAG).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + WX_ROUGH);
+  };
+  m.customProgramCacheKey = () => 'wx'; m.needsUpdate = true;
+}
+function wxScan(C) {
+  if (C.wxs || C.city) return C.wxs; const s = C.scene, tr = C.tr, W = tr.w / 2, L = { road: [], ground: [], leaf: [] }, seen = new Set();
+  s.updateMatrixWorld(true);
+  s.traverse(m => {
+    if (!m.isMesh || !m.material) return; const mt = m.material; if (Array.isArray(mt) || !mt.isMeshStandardMaterial || mt.userData.wxSkip || seen.has(mt)) return;
+    let ny = 0; const nr = m.geometry && m.geometry.attributes.normal;
+    if (nr && !m.isInstancedMesh) { WXN.set(0, 0, 0); const st = Math.max(1, Math.floor(nr.count / 60)); for (let i = 0; i < nr.count; i += st) WXN.x += nr.getX(i), WXN.y += nr.getY(i), WXN.z += nr.getZ(i); WXN.applyMatrix3(WXM.getNormalMatrix(m.matrixWorld)).normalize(); ny = WXN.y; }
+    const c = mt.color, blue = c.b > c.r * 1.25 && c.b > c.g * 1.1, green = c.g > c.r * 1.08 && c.g >= c.b;
+    const k = mt.userData.wxr ? 'road' : ny > 0.75 && !blue ? 'ground' : (green || (m.isInstancedMesh && mt.map)) ? 'leaf' : 'other';
+    seen.add(mt); if (!L[k]) L[k] = []; L[k].push(mt); wxPatch(mt, k === 'road' ? 1 : k === 'leaf' ? 2 : 0);
+  });
+  // puddles: in the same places every lap, mostly by the edges where the water runs to
+  const R = seeded(hashStr(tr.id || 'trk') % 100000 + 7), pud = [], nP = Math.max(10, Math.round(tr.len / 70));
+  for (let j = 0; j < nP; j++) { const i = Math.floor(R() * tr.n); if (tr.bank && Math.abs(tr.bank[i]) > 0.05) continue; const edge = R() < 0.7, sd = R() < 0.5 ? 1 : -1; pud.push({ i, q: edge ? sd * (W - 0.6 - R() * 2.4) : (R() * 2 - 1) * (W - 1.5), len: 3 + R() * 7, wid: 1.4 + R() * 2.6, d: 3 + R() * 6 }); }
+  const pudB = new Map(); for (const p of pud) { const b = Math.floor(p.i / 8); for (const bb of [b - 1, b, b + 1]) { const k2 = ((bb % Math.ceil(tr.n / 8)) + Math.ceil(tr.n / 8)) % Math.ceil(tr.n / 8); if (!pudB.has(k2)) pudB.set(k2, []); pudB.get(k2).push(p); } }
+  const pm = new THREE.MeshStandardMaterial({ color: 0x23282f, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }); pm.userData.wxSkip = 1;
+  const pim = new THREE.InstancedMesh(new THREE.CircleGeometry(0.5, 20), pm, pud.length); pim.receiveShadow = true; pim.visible = false; s.add(pim);
+  // rain: streaks round the camera · snow: flakes · spray: the mist thrown up by the tyres
+  const NR = 2200, rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NR * 6), 3));
+  const rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xc4ccd6, transparent: true, opacity: 0.35, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; s.add(rain);
+  const NS = 2600, sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NS * 3), 3));
+  const snow = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false })); snow.frustumCulled = false; snow.visible = false; s.add(snow);
+  const mist = canvasTex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+  const spray = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xdfe5ec, map: mist, transparent: true, opacity: 0.22, depthWrite: false }), 320); spray.material.userData.wxSkip = 1; spray.frustumCulled = false; spray.count = 0; s.add(spray);
+  // the night sky
+  const sky = new THREE.Group(), NST = 900, sp = new Float32Array(NST * 3); for (let i = 0; i < NST; i++) { const a = Math.random() * Math.PI * 2, y = rnd(0.08, 1), r = Math.sqrt(1 - y * y); sp.set([Math.cos(a) * r * 800, y * 800, Math.sin(a) * r * 800], i * 3); }
+  const stg = new THREE.BufferGeometry(); stg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  const stars = new THREE.Points(stg, new THREE.PointsMaterial({ color: 0xdfe6ff, size: 1.5, sizeAttenuation: false, fog: false, transparent: true, opacity: 0 })); sky.add(stars);
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(16, 28), new THREE.MeshBasicMaterial({ color: 0xeef1ff, fog: false, transparent: true, opacity: 0 })); moon.position.set(-420, 330, -500); moon.lookAt(0, 0, 0); sky.add(moon);
+  const sunD = new THREE.Mesh(new THREE.CircleGeometry(22, 28), new THREE.MeshBasicMaterial({ color: 0xfff3d0, fog: false, transparent: true, opacity: 0 })); sky.add(sunD); s.add(sky);
+  let hemi = null; s.traverse(o => { if (o.isHemisphereLight && !hemi) hemi = o; });
+  return C.wxs = { L, pud, pudB, pim, pm, rain, snow, spray, sp: [], sky, stars, moon, sunD, hemi, hemi0: hemi && hemi.intensity, rp: null, sn: null, applied: '' };
+}
+function pudNear(C, si) { const X = C.wxs, nb = Math.ceil(C.tr.n / 8), b = ((Math.floor(si / 8) % nb) + nb) % nb; return X.pudB.get(b) || []; }
+// the session's start: weather, clock, and the first look of the place
+function wxStart(D, fixed) {
+  const C = D.C; D.wxOn = !C.city; D.wx = wxNew(G.wx, fixed || C.city); D.tod = C.city ? 23 : todNew(G.tod, fixed); D.wxT = 0;
+  const X = wxScan(C); D.sunS = sunAt(D.tod); D.tAmb = C.city ? 16 : wxTemp(D.wx, D.tod);
+  if (X) { X.rp = null; X.sn = null; X.sp = []; X.spray.count = 0; wxLook(D, true); }
+  wxGripNow(D);
+}
+// every frame: the clock, the weather, the water on the track, and how it all looks
+function wxStep(D, dt) {
+  const W = D.wx; if (!W) return; D.wxT += dt; W.t += dt;
+  if (D.wxOn) D.tod = (D.tod + dt * WX_RATE / 3600) % 24;
+  const S = D.sunS = sunAt(D.tod);
+  while (W.ev.length && W.ev[0][0] <= W.t) Object.assign(W, W.ev.shift()[1]);
+  W.rain += (W.rainT - W.rain) * Math.min(1, dt / 25); W.snow += (W.snowT - W.snow) * Math.min(1, dt / 30); W.cloud += (W.cloudT - W.cloud) * Math.min(1, dt / 40);
+  const T = D.tAmb = wxTemp(W, D.tod);
+  // the water film: it builds while it rains and dries off afterwards (sun and wind dry it faster); snow settles; ice thaws above 0 °C
+  if (W.rain > 0.02) W.wet = Math.min(1, W.wet + W.rain * (1 - W.wet * 0.7) * dt / 45);
+  else if (W.wet > 0) W.wet = Math.max(0, W.wet - dt * (0.0012 + 0.004 * S.day * (1 - W.cloud) + 0.0004 * W.wind) * (T > 0 ? 1 : 0.2));
+  if (W.snow > 0.02) W.cover = Math.min(1, W.cover + W.snow * (1 - W.cover) * dt / 70); else if (T > 1.5) W.cover = Math.max(0, W.cover - dt * 0.0015);
+  if (W.ice > 0 && T > 0.5) { const m = Math.min(W.ice, dt * (T - 0.5) * 0.0016 * (0.4 + S.day * (1 - W.cloud))); W.ice -= m; W.wet = Math.min(1, W.wet + m * 0.6); } // the sun on it melts it faster
+  wxGripNow(D);
+  if (D.C.wxs) wxLook(D, false, dt);
+}
+// grip from the weather for the track as a whole (the AI drives to it too) — the tyres' own share is per wheel (wxWheels)
+function wxGripNow(D) { const W = D.wx; D.wxG = clamp((1 - 0.27 * W.wet) * (1 - W.cover * 0.68) * (W.ice > 0.2 ? 0.96 : 1), 0.12, 1); }
+function wxSurf(D, sf) { // the surface under the car: wet kerbs (painted) and wet grass are slipperier still; packed snow on anything
+  const W = D.wx; if (!W) return 1; let g = 1;
+  if (W.wet > 0.02) g *= 1 - W.wet * (sf === 'kerb' ? 0.22 : sf === 'grass' ? 0.3 : sf === 'gravel' ? 0.06 : 0.03);
+  if (W.cover > 0.02) g = lerp(g, sf === 'gravel' || sf === 'grass' ? 0.55 : 0.34, W.cover);
+  return g;
+}
+// each wheel: how wet the tread is working, standing water (aquaplaning, the drag of the water), ice patches
+function wxWheels(D, loc) {
+  const W = D.wx, C = D.C, tr = D.circ, A = D.A, v = Math.max(0, D.s.v); D.pudF = 0; D.pudM = 0; D.aqua = 0; D.onIce = 0;
+  if (!W) return;
+  const a = A.wb * (1 - A.fb), b = A.wb * A.fb, tw = D.g.tw, th = Math.atan2(tr.tz[loc.i], tr.tx[loc.i]), ph = wrapA(D.h - th), cp = Math.cos(ph), sn = Math.sin(ph);
+  const lvl = C.wxs ? clamp((W.wet - 0.35) / 0.55, 0, 1) * (W.cover > 0.4 ? 0 : 1) : 0, iceOn = C.wxs && W.ice > 0.05 && W.cover < 0.4;
+  for (let k = 0; k < 4; k++) {
+    const w = D.w[k], tread = clamp(w.c0 - w.wear, 0, 1), slick = /slick/.test(w.cmp.n);
+    let g = W.wet > 0.02 ? 1 - W.wet * (0.18 + 0.2 * (1 - tread) + (slick ? 0.38 : 0)) : 1; // the tread pumps the water out of the contact patch
+    if (D.tAmb < 7 && !W.cover) g *= 1 - (7 - D.tAmb) * 0.004; // cold, hard rubber
+    if (lvl > 0 || iceOn) {
+      const lx = k < 2 ? a : -b, lz = k % 2 === 0 ? tw : -tw, si = loc.i + (lx * cp - lz * sn) / tr.step, qq = loc.q + (lx * sn + lz * cp);
+      let depth = 0;
+      for (const p of pudNear(C, si)) { let di = si - p.i; if (di > tr.n / 2) di -= tr.n; else if (di < -tr.n / 2) di += tr.n; const u = di * tr.step / (p.len / 2), vq = (qq - p.q) / (p.wid / 2), r2 = u * u + vq * vq; if (r2 < 1) depth = Math.max(depth, p.d * (1 - r2 * 0.6)); }
+      if (depth > 0 && iceOn) { g = Math.min(g, 0.14 + 0.5 * (1 - W.ice)); D.onIce++; }
+      const mm = depth * lvl;
+      if (mm > 0.4) {
+        const wid = (A.tw[w.k] || 175) / 1000, vaq = (slick ? 11 : 16 + 11 * tread) * Math.pow(3 / Math.max(1, mm), 0.4) * (1 - 1.6 * (wid - 0.165));
+        const aq = clamp(1 - (v - vaq) / 8, 0.06, 1) * (1 - 0.015 * mm); g *= aq; if (aq < 0.5) D.aqua = Math.max(D.aqua, k < 2 ? 2 : 1);
+        const Fw = 0.5 * 1000 * wid * mm / 1000 * v * v * 0.9; D.pudF += Fw; D.pudM += Fw * lz; // the water drags at the wheel: one side in a puddle pulls the car that way
+        if (v > 9 && Math.random() < 0.5) { const ch = Math.cos(D.h), sh = Math.sin(D.h); wxSprayAt(C, D.px + ch * lx - sh * lz, (D.py || 0) + 0.2, D.pz + sh * lx + ch * lz, ch * v * 0.3 - sh * Math.sign(lz) * 4, sh * v * 0.3 + ch * Math.sign(lz) * 4, 1.4); }
+      }
+    }
+    w.wxk = g;
+  }
+}
+// spray: a short-lived mist puff
+function wxSprayAt(C, x, y, z, vx, vz, s = 1) { const X = C.wxs; if (!X) return; if (X.sp.length >= 320) X.sp.shift(); X.sp.push({ x, y, z, vx: vx + rnd(-1, 1), vy: rnd(0.6, 1.8), vz: vz + rnd(-1, 1), t: 0, life: rnd(0.5, 1.1) * s, s }); }
+// how it looks: sky, sun and moon, fog, wet and snowy ground, puddles, rain, snow, spray, lamps
+function wxLook(D, first, dt = 0) {
+  const C = D.C, X = C.wxs, W = D.wx, S = D.sunS, s = C.scene, cam = SC.dcam;
+  const day = S.day, ov = W.cloud, dk = S.dusk * (1 - ov * 0.75);
+  // sky and fog
+  WXC.set(0xa6cdea).lerp(WXC2.set(0x8d959e), ov); WXC.lerp(WXC2.set(0xe0946a), dk * 0.55); const night = WXC2.set(ov > 0.6 ? 0x0a0d13 : 0x060a16);
+  s.background.copy(night).lerp(WXC, day); s.fog.color.copy(s.background);
+  const vis = 1 - 0.72 * Math.max(W.rain, W.snow * 1.15) - 0.1 * ov; s.fog.near = 25 + 140 * vis; s.fog.far = (C.oval ? 1100 : 900) * (0.2 + 0.8 * vis) * (0.55 + 0.45 * day);
+  if (X.hemi) { X.hemi.intensity = 0.07 + (0.78 - 0.32 * ov) * day; X.hemi.color.set(0xe2f0ff).lerp(WXC2.set(0xffc49a), dk * 0.5); }
+  // the sun by day, the moon by night (it lights a little and casts soft shadows)
+  const up = day > 0.02, el = up ? Math.max(0.09, S.el) : 0.75, az = up ? S.az : 2.4;
+  D.sunDir = [-Math.cos(el) * Math.sin(az) * 36, Math.sin(el) * 36, Math.cos(el) * Math.cos(az) * 36];
+  C.sun.intensity = up ? 1.12 * day * (1 - 0.82 * ov) : 0.2 * (1 - 0.8 * ov); C.sun.color.set(up ? 0xfff1d6 : 0x9fb3e6); if (up) C.sun.color.lerp(WXC2.set(0xff9a55), dk * 0.8);
+  const envK = day < 0.15 ? 'night' : dk > 0.45 ? 'dusk' : ov > 0.6 ? 'over' : 'day'; if (s.environment !== envOf(envK)) s.environment = envOf(envK);
+  X.sky.position.copy(cam.position); X.stars.material.opacity = clamp(1 - day * 5, 0, 1) * (1 - ov) * 0.8; X.moon.material.opacity = clamp(1 - day * 3, 0, 1) * (1 - ov * 0.9);
+  X.sunD.position.set(D.sunDir[0] * 22, D.sunDir[1] * 22, D.sunDir[2] * 22); X.sunD.lookAt(0, 0, 0); X.sunD.material.opacity = up ? clamp(day * 3, 0, 1) * (1 - ov) : 0; X.sunD.material.color.set(0xfff3d0).lerp(WXC2.set(0xff8a40), dk);
+  // wet, snowy, frosty ground: only when something has changed
+  const key = [W.wet, W.cover, W.ice, day].map(x => Math.round(x * 40)).join(',');
+  if (key !== X.applied) {
+    X.applied = key; WXU.uWet.value = W.wet; WXU.uSnow.value = W.cover; WXU.uFrost.value = clamp(W.ice * (W.kind === 'frost' ? 1 : 0.4), 0, 1);
+    // the puddles (and in a frost, the ice)
+    const lvl = clamp((W.wet - 0.35) / 0.55, 0, 1), iceOn = W.ice > 0.05, M = FXM, tr = C.tr;
+    X.pim.visible = (lvl > 0.02 || iceOn) && W.cover < 0.4;
+    if (X.pim.visible) {
+      X.pm.color.set(iceOn ? 0xcfe0ee : 0x23282f); X.pm.opacity = iceOn ? 0.35 + 0.3 * W.ice : 0.82; X.pm.roughness = iceOn ? 0.12 : 0.03;
+      X.pud.forEach((p, j) => { const k = iceOn ? 0.9 : Math.sqrt(lvl), P = PQ(tr, p.i, p.q, elevAt(tr, p.i, p.q) + 0.035), th = Math.atan2(tr.tz[p.i], tr.tx[p.i]);
+        FXQ.setFromEuler(FXE.set(0, -th, 0)).multiply(WXQ); /* flat on the road, its length along the track */ M.compose(FXV.set(P[0], P[1], P[2]), FXQ, FXSC.set(p.len * k, p.wid * k, 1)); X.pim.setMatrixAt(j, M); });
+      X.pim.instanceMatrix.needsUpdate = true;
+    }
+  }
+  // falling rain and snow, round the camera (the streaks lean with the wind and with your own speed)
+  const v = DV && DV.s ? Math.max(0, DV.s.v) : 0, h = DV ? DV.h : 0, wx = Math.cos(W.windA) * W.wind - Math.cos(h) * v, wz = Math.sin(W.windA) * W.wind - Math.sin(h) * v;
+  const nR = Math.round(2200 * clamp(W.rain, 0, 1)); X.rain.visible = nR > 20;
+  if (X.rain.visible) {
+    const P = X.rain.geometry.attributes.position, a = P.array, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+    if (!X.rp) { X.rp = new Float32Array(2200 * 3); for (let i = 0; i < 2200; i++) X.rp.set([cx + rnd(-30, 30), cy + rnd(-6, 22), cz + rnd(-30, 30)], i * 3); }
+    const rp = X.rp, fall = 9 + W.rain * 2;
+    for (let i = 0; i < nR; i++) { const j = i * 3; rp[j] += Math.cos(W.windA) * W.wind * dt; rp[j + 1] -= fall * dt; rp[j + 2] += Math.sin(W.windA) * W.wind * dt;
+      if (rp[j + 1] < cy - 6 || Math.abs(rp[j] - cx) > 30 || Math.abs(rp[j + 2] - cz) > 30) { rp[j] = cx + rnd(-30, 30); rp[j + 1] = cy + rnd(8, 22); rp[j + 2] = cz + rnd(-30, 30); }
+      const k = i * 6; a[k] = rp[j]; a[k + 1] = rp[j + 1]; a[k + 2] = rp[j + 2]; a[k + 3] = rp[j] - wx * 0.035; a[k + 4] = rp[j + 1] + fall * 0.045; a[k + 5] = rp[j + 2] - wz * 0.035; }
+    P.needsUpdate = true; X.rain.geometry.setDrawRange(0, nR * 2); X.rain.material.opacity = 0.22 + 0.25 * W.rain; X.rain.material.color.set(day > 0.3 ? 0xc4ccd6 : 0x7c8796);
+  }
+  const nS = Math.round(2600 * clamp(W.snow, 0, 1)); X.snow.visible = nS > 20;
+  if (X.snow.visible) {
+    const P = X.snow.geometry.attributes.position, a = P.array, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+    if (!X.sn) { X.sn = new Float32Array(2600 * 3); for (let i = 0; i < 2600; i++) X.sn.set([cx + rnd(-25, 25), cy + rnd(-5, 15), cz + rnd(-25, 25)], i * 3); }
+    const sn = X.sn, t = W.t;
+    for (let i = 0; i < nS; i++) { const j = i * 3; sn[j] += (Math.cos(W.windA) * W.wind + Math.sin(t * 1.3 + i) * 0.6) * dt; sn[j + 1] -= (1 + (i % 7) * 0.08) * dt; sn[j + 2] += (Math.sin(W.windA) * W.wind + Math.cos(t * 1.1 + i * 0.7) * 0.6) * dt;
+      if (sn[j + 1] < cy - 5 || Math.abs(sn[j] - cx) > 25 || Math.abs(sn[j + 2] - cz) > 25) { sn[j] = cx + rnd(-25, 25); sn[j + 1] = cy + rnd(4, 15); sn[j + 2] = cz + rnd(-25, 25); }
+      a[j] = sn[j]; a[j + 1] = sn[j + 1]; a[j + 2] = sn[j + 2]; }
+    P.needsUpdate = true; X.snow.geometry.setDrawRange(0, nS); X.snow.material.color.set(day > 0.3 ? 0xffffff : 0x9aa4b6);
+  }
+  // spray
+  const sp = X.spray; let n = 0;
+  for (let i = X.sp.length - 1; i >= 0; i--) { const p = X.sp[i]; p.t += dt; if (p.t >= p.life) { X.sp.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * 2.5; p.vz *= 1 - dt * 2.5; p.vy -= 1.5 * dt;
+    const f = p.t / p.life, sz = (0.6 + 2.2 * f) * p.s * (f > 0.7 ? (1 - f) / 0.3 : 1); FXM.compose(FXV.set(p.x, Math.max(0.1, p.y), p.z), cam.quaternion, FXSC.set(sz * 1.6, sz * 1.1, 1)); sp.setMatrixAt(n++, FXM); } // soft mist, turned to the camera
+  sp.count = n; if (n) sp.instanceMatrix.needsUpdate = true; sp.material.color.set(day > 0.3 ? 0xdfe5ec : 0x55606c);
+  // lamps: on at dusk, at night and in heavy rain or snow
+  const lamps = day < 0.45 || W.rain > 0.45 || W.snow > 0.35 || ov > 0.92 && day < 0.7; D.lampsAuto = lamps;
+}
+// the mist the tyres throw up on a wet track, and the light of the cars' lamps
+function wxCars(D, dt) {
+  const W = D.wx, C = D.C; if (!W || !C.wxs) return;
+  const on = D.lampsAuto; if (on !== D.lampsLit) { D.lampsLit = on; lampGlow(D.view, on); for (const a of D.ais) { lampGlow(a.view, on); if (a.view.pool) a.view.pool.visible = on; } }
+  if (D.hl) { const hb = (D.hlMode ?? (on ? 1 : 0)); D.hl.intensity = hb === 2 ? 3.6 : hb === 1 ? 2.4 : 0; D.hl.distance = hb === 2 ? 140 : 75; D.hl.angle = hb === 2 ? 0.36 : 0.46; }
+  for (const a of D.ais) if (a.view.pool) a.view.pool.material.opacity = 0.42 * (1 - D.sunS.day);
+  if (W.wet < 0.15) return;
+  D.sprT = (D.sprT || 0) - dt; if (D.sprT > 0) return; D.sprT = 0.045;
+  const k = W.wet * (W.cover > 0.4 ? 0.2 : 1);
+  const emit = (x, z, h, v, b, tw) => { if (v < 9 || Math.random() > k * Math.min(1, v / 30)) return; const c = Math.cos(h), s = Math.sin(h); for (const sd of [1, -1]) wxSprayAt(C, x - c * b - s * sd * tw, 0.35, z - s * b + c * sd * tw, c * v * 0.55, s * v * 0.55, 0.8 + v / 40); };
+  emit(D.px, D.pz, D.h, Math.max(0, D.s.v), D.A.wb * D.A.fb + 0.3, D.g.tw);
+  for (const a of D.ais) emit(a.x, a.z, a.h, a.s.v || 0, (a.view.g.wb || 2.4) * 0.45 + 0.3, a.view.g.tw);
+}
+// lamps glow (k: on or off), reversibly
+function lampGlow(view, on) { view.root.traverse(m => { if (!m.material) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt.userData && mt.userData.kind === 'lamp' && mt.userData.ei > 0) mt.emissiveIntensity = mt.userData.ei * (on ? 7 : 1); }); }
+// a cheap pool of headlight on the road in front of a rival's car
+function beamPool(view) { const K = nightKit(), m = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.4), new THREE.MeshBasicMaterial({ map: K.pool, color: 0xfff0d0, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); m.rotation.x = -Math.PI / 2; m.position.set(view.g.L / 2 + 4.6, 0.06, 0); m.visible = false; view.root.add(m); view.pool = m; }
+function wxHud(D) {
+  const W = D.wx; if (!W) return ''; const hh = Math.floor(D.tod), mm = Math.floor((D.tod - hh) * 60), T = Math.round(D.tAmb);
+  const ic = W.snow > 0.1 ? '❄' : W.rain > 0.5 ? '🌧' : W.rain > 0.08 ? '🌦' : D.sunS.day < 0.2 ? '🌙' : W.cloud > 0.6 ? '☁' : '☀';
+  const st = W.cover > 0.3 ? 'snow on the track' : W.ice > 0.05 ? 'ice patches' : W.wet > 0.6 ? 'standing water' : W.wet > 0.25 ? 'wet' : W.wet > 0.05 ? 'damp' : 'dry';
+  return `<p class="wx">${ic} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${T < 0 ? '−' + -T : T} °C · track ${st}</p>`;
+}
 // ----- long grass: the outer part of the run-off is left to grow, in patches. Driving into it is slow and it is no lawn:
 // it hides rocks, tree stumps and ruts that bend wheels and hole sumps, it packs the radiator with seeds and chaff (the engine
 // runs hot), it throws mud up the sides, and a hot exhaust left standing in dry grass sets it alight.
@@ -8542,11 +8804,12 @@ function aiStep(D, a, dt) {
   a.avoidT -= dt; if (a.avoidT <= 0 && !blocked) a.laneT = 0;
   if (D.phase === 'done' && a.fin) tgt = Math.min(tgt, 14);
   if (a.dmgF) tgt *= 1 - a.dmgF; // a battered car is driven slower: bent wheels, a smashed nose
+  if (D.wxG < 0.99) tgt *= Math.sqrt(D.wxG) * (D.sunS && D.sunS.day < 0.2 ? 0.97 : 1); // the wet, the snow, the dark
   if (a.spinT > 0) tgt = 0; else if (a.rejoin) tgt = Math.min(tgt, 6); // spun: it stops, turns round and rejoins
   const thr = !go ? 0.32 : a.s.v < tgt - 0.4 ? 1 : a.s.v < tgt + 0.8 ? 0.3 : 0, brk = !go ? 1 : a.s.v > tgt + 1.2 ? clamp((a.s.v - tgt) / 5, 0.25, 1) : 0;
   a.tow = (a.tow || 0) + (towOf(D, a.x, a.z, a.h, false) - (a.tow || 0)) * Math.min(1, dt * 3);
   const nos = go && thr === 1 && a.s.v < tgt - 6 ? 1 : 0; // the AI sprays on the straights
-  for (let k = 0; k < 4; k++) a.s.step(dt / 4, { thr, brk, nos, cda: a.A.cda * (1 - 0.36 * a.tow) });
+  for (let k = 0; k < 4; k++) a.s.step(dt / 4, { thr, brk, nos, cda: a.A.cda * (1 - 0.36 * a.tow), bmu: D.wxG ?? 1, tk: D.wxG ?? 1, amb: D.tAmb });
   aiKnock(D, a, dt);
   const rate = Math.min(1.8, 0.5 + a.s.v * 0.05) * dt; if (!a.vq) a.lane += clamp(a.laneT - a.lane, -rate, rate);
   const f0 = a.fi; a.d += a.s.v * dt; if (a.d >= L) a.d -= L;
@@ -8587,11 +8850,12 @@ function circFrame(dt) {
   const v = Math.max(0, s.v), muE = Math.min(A.latF, A.latR) * D.gk * GRAV, delta = -D.steer * Math.min(0.62, Math.max(0.62 / (1 + v * v / 90), (A.wb * muE / Math.max(1, v * v) + 0.12) * 1.25)); // ~35° of lock when parking; at speed, about what the tyres can use
   const pv = s.v, res = (D.res0 || 0) + (tallG ? A.kg * GRAV * (0.08 + 0.004 * v) : sf === 'grass' ? A.kg * GRAV * (0.05 + 0.002 * v) : sf === 'gravel' ? A.kg * GRAV * (0.2 + 0.006 * v) : 0) * (1 - 0.45 * (A.ofr || 0));
   const flats = D.w.filter(w => w.punct).length;
-  const aids = { abs: G.abs !== false, tc: G.tc !== false, lockK: LOCKK[sf] ?? 0.78, absK: ABSK[sf] ?? 0.95 };
+  wxWheels(D, loc); const WX = D.wx, wxs = wxSurf(D, sf); // the weather: wet tread, standing water, ice, snow on the track
+  const aids = { abs: G.abs !== false, tc: G.tc !== false, lockK: lerp((LOCKK[sf] ?? 0.78) * (1 - 0.1 * WX.wet), 0.95, WX.cover), absK: lerp((ABSK[sf] ?? 0.95) - 0.02 * WX.wet, 0.86, WX.cover), amb: D.tAmb };
   for (let i = 0; i < 4; i++) {
-    s.step(dt / 4, { thr: D.inT, brk: D.inB, nos: D.phase !== 'count' && (D.keys.nos || D.hold.nos) ? 1 : 0, res, cda: D.cdaNow, tk: D.tk, bk: D.bk, bmu: D.bmu, rr: 1 + flats * 0.9, leak: D.leak, lat: D.ay / GRAV, clu: D.inC, latB: D.latB, st: D.steer, ...aids });
+    s.step(dt / 4, { thr: D.inT, brk: D.inB, nos: D.phase !== 'count' && (D.keys.nos || D.hold.nos) ? 1 : 0, res: res + (D.pudF || 0), cda: D.cdaNow, tk: D.tk, bk: D.bk, bmu: D.bmu, rr: 1 + flats * 0.9, leak: D.leak, lat: D.ay / GRAV, clu: D.inC, latB: D.latB, st: D.steer, ...aids });
     if (s.absOn) D.absT = 0.35; if (s.tcOn) D.tcT = 0.35;
-    const mu = surfMu(sf, A) * (tallG ? 0.9 : 1); vehStep(D, dt / 8, delta, mu); vehStep(D, dt / 8, delta, mu);
+    const mu = surfMu(sf, A) * (tallG ? 0.9 : 1) * wxs; vehStep(D, dt / 8, delta, mu); vehStep(D, dt / 8, delta, mu);
     susStep(D, dt / 4, D.ay, s.a, sf, Math.max(0, s.v));
   }
   D.absT = Math.max(0, (D.absT || 0) - dt); D.tcT = Math.max(0, (D.tcT || 0) - dt);
@@ -8619,6 +8883,8 @@ function circFrame(dt) {
   D.scrT = (D.scrT || 0) - dt; if (D.scrT <= 0) { D.scrT = 0.15; scrapeFlush(D, D); for (const a of D.ais) scrapeFlush(D, a); }
   debrisStep(D, dt);
   offStep(D, dt, sf, tallG, v); // long grass, hidden rocks, mud, a clogged radiator, grass fires, stone chips
+  wxStep(D, dt); wxCars(D, dt);
+  if (D.aqua && v > 12 && D.msgT <= 0) dmsg(D.aqua > 1 ? 'Aquaplaning — the steering goes light!' : 'Aquaplaning — the rear is floating!', 0.9); else if (D.onIce && D.slide > 0.3 && D.msgT <= 0) dmsg('Ice!', 0.8);
   // what leaks out after a hit: steam from a holed radiator, oil from a cracked sump
   if (D.leak > 0 && car.fl.cool.l > 0.02 && s.temp > 50) { D.steamT = (D.steamT || 0) - dt; if (D.steamT <= 0) { D.steamT = 0.09; fxPuff(D.C, D.px + ch * (D.g.xF - 0.35), (D.py || 0) + D.g.yn * 0.9, D.pz + sh * (D.g.xF - 0.35), ch * v * 0.6, sh * v * 0.6, false, 0xffffff); } }
   if (D.oilLeak > 0 && car.fl.oil.l > 0) { car.fl.oil.l = Math.max(0, car.fl.oil.l - D.oilLeak * dt); D.oilChk = (D.oilChk || 0) - dt; if (D.oilChk <= 0) { D.oilChk = 2; reAnalyze(D); if (car.fl.oil.l < 0.3) dynNote(D, 'oillow', 3, 'Oil pressure light on — the sump has drained out through the crack. Stop before it seizes'); } }
@@ -8668,7 +8934,7 @@ function circFrame(dt) {
     cam.position.x += jx; cam.position.y += jy;
     cam.lookAt(D.px + cc * cm[2], 0.8 + D.py, D.pz + cs * cm[2]); cam.fov = 60 + Math.min(18, s.v * 0.27); cam.near = 0.1; cam.updateProjectionMatrix();
   }
-  D.C.sun.position.set(D.px - 14, 30 + D.py, D.pz + 16); D.C.sun.target.position.set(D.px + 4, D.py, D.pz);
+  const sd = D.sunDir || [-14, 30, 16]; D.C.sun.position.set(D.px + 4 + sd[0], sd[1] + D.py, D.pz + sd[2]); D.C.sun.target.position.set(D.px + 4, D.py, D.pz); // the sun (or the moon) where the clock puts it
   if (D.C.night) nightStep(D.C.night, D.px, D.pz, cam);
   fxStep(D.C, dt);
   // HUD
@@ -8699,6 +8965,7 @@ function circHud(D) {
   else h += `<div class="big"><span>LAP ${D.trial ? Math.min(lap, TT_LAPS) + '<small>/' + TT_LAPS + '</small>' : lap}</span></div>`;
   const bt = D.bestTr && D.lapStart != null ? D.bestTr[D.hint] : NaN, dl = isNaN(bt) ? null : D.t - D.lapStart - bt;
   h += `<p>This lap <b>${fmtT(cur)}</b>${dl != null ? ` <b class="${dl <= 0 ? 'dgood' : 'dbad'}">${dl <= 0 ? '−' : '+'}${Math.abs(dl).toFixed(2)}</b>` : ''}<br>Last ${fmtT(D.laps[D.laps.length - 1])} · Best ${fmtT(best)}</p>`;
+  h += wxHud(D);
   if (D.trial && D.par) h += `<p class="par">🥇 ${fmtT(D.par[0])} · 🥈 ${fmtT(D.par[1])} · 🥉 ${fmtT(D.par[2])}</p>`;
   $('#rpanel').innerHTML = h;
 }
