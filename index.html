@@ -4409,6 +4409,9 @@ function rbSideIn(g, x, y, d) { // a point on the side at height y moved in unde
   const tz = rbSideZ(g, x, y + 0.01) - rbSideZ(g, x, y - 0.01), l = Math.hypot(tz, 0.02);
   return [y + d * tz / l, rbSideZ(g, x, y) - d * 0.02 / l];
 }
+function rbSideInZ(g, x, y, d) { // how far out a point d in under the side's skin is, at the same height y (one step of correction for the normal's tilt)
+  const y2 = rbSideIn(g, x, y, d)[0]; return rbSideIn(g, x, 2 * y - y2, d)[1];
+}
 function rbSideZ(g, x, y) { // how far out the side is at (x, y)
   const s = rbSec(g, x);
   for (let i = 0; i < RBN.s; i++) { const [za, ya] = s[i], [zb, yb] = s[i + 1]; if (y >= ya && y <= yb) return za + (zb - za) * (y - ya) / Math.max(1e-6, yb - ya); }
@@ -4480,7 +4483,7 @@ function rbSeals(g, grp, m) { // rubber and flanges under every shut line and gl
 }
 function rbSideDecal(grp, mat, g, sz, x0, x1, y0, y1, off = 0.003, nx = 8, ny = 3) { // a panel lying on the side: y0/y1 may change along x
   const Y0 = rbV(y0), Y1 = rbV(y1), rows = [];
-  for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, a = Y0(x), b = Y1(x), row = []; for (let j = 0; j <= ny; j++) { const y = a + (b - a) * j / ny; if (off < 0) { const [y2, z] = rbSideIn(g, x, y, -off); row.push([x, y2, sz * z]); } else row.push([x, y, sz * (rbSideZ(g, x, y) + off)]); } rows.push(row); } // set in: along the side's normal
+  for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, a = Y0(x), b = Y1(x), row = []; for (let j = 0; j <= ny; j++) { const y = a + (b - a) * j / ny; if (off < 0) row.push([x, y, sz * rbSideInZ(g, x, y, -off)]); else row.push([x, y, sz * (rbSideZ(g, x, y) + off)]); } rows.push(row); } // set in: along the side's normal
   return rbGrid(grp, mat, rows);
 }
 function rbBar(grp, mat, g, front, y0, y1, wrap, out, bulge = 0.012) { // a bumper bar round the nose (or tail): heights y0..y1, wrapping `wrap` back along the sides
@@ -4516,10 +4519,13 @@ RB.shell = (g, grp, car, m) => { // the frame: floor, firewall, inner arches, si
   gBox(grp, fr, g.fw + 0.05, g.xF - 0.35, g.ys, g.ys + 0.04, -W2 + 0.12, W2 - 0.12); // floor
   gBox(grp, fr, g.fw - 0.04, g.fw, g.ys + 0.04, g.yb - 0.02, -W2 + 0.22, W2 - 0.22); // firewall
   for (const xa of [g.xfA, g.xrA]) for (const sz of [1, -1]) { // wheel wells, their liners reaching right out to the skin round the arch: you never see through the arches
-    rbGrid(grp, well, RB.xn(0, Math.PI, dsg(28)).map(a => { const c = Math.cos(a), sn = Math.sin(a), P = (r, dz) => { const x = xa + c * r, k = xa === g.xfA ? kH : x < g.xdk ? kS : kC, y = Math.max(Math.min(g.r + sn * r, rbSec(g, x)[k][1] - 0.014), g.ys); // never above the wing's top edge
-      const S = rbSec(g, x); if (dz > 0.1) { let y3 = y; const z3 = rbSideZ(g, x, y) - dz; for (let i = 0; i < 40 && !rbInHalf(S, z3 + 0.005, y3 + 0.008); i++) y3 -= 0.005; return [x, y3, sz * z3]; } // the inner edge stays under a low bonnet
-      let [y2, z] = rbSideIn(g, x, y, dz);
-      for (let i = 0; i < 40 && !rbInHalf(S, z + 0.005, y2 + 0.005); i++) { y2 -= 0.005; z = rbSideIn(g, x, y2, dz)[1]; } // where the wing bulges, keep under the skin
+    rbGrid(grp, well, RB.xn(0, Math.PI, dsg(28)).map(a => { const c = Math.cos(a), sn = Math.sin(a), P = (r, dz) => { const x = xa + c * r, y = Math.max(g.r + sn * r, g.ys), S = rbSec(g, x), top = sn > 0.4, yMin = g.r + sn * (g.r + 0.015); // never down onto the tyre
+      // over the top of the arch the liner is kept under the skin where a bulged wing or a low bonnet would let it show; lower down it simply follows the side
+      if (dz > 0.1) { let y3 = y, d3 = dz, z3 = rbSideZ(g, x, y) - d3; // lowered first; if that would reach the tyre, drawn in a little (never off the tyre's inner face)
+        while (top && !rbInHalf(S, z3, y3 + 0.003)) { if (y3 - 0.005 >= yMin) y3 -= 0.005; else if (d3 - 0.01 >= Math.min(dz, 0.22)) d3 -= 0.01; else break; z3 = rbSideZ(g, x, y3) - d3; }
+        return [x, y3, sz * z3]; }
+      let y2 = y, z = rbSideInZ(g, x, y, dz);
+      for (let i = 0; top && i < 40 && y2 - 0.005 >= yMin && !rbInHalf(S, z + 0.005, y2 + 0.005); i++) { y2 -= 0.005; z = rbSideInZ(g, x, y2, dz); }
       return [x, y2, sz * z]; }; return [P(g.ar + 0.008, 0.007), P(g.ar - 0.002, 0.004), P(g.ar - 0.005, 0.02), P(g.ar - 0.005, 0.08), P(g.ar - 0.005, 0.16), P(g.ar - 0.005, 0.3)]; })); // its lip curls up behind the skin's edge
   }
   for (const sz of [1, -1]) {
