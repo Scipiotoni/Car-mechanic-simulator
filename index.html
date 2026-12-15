@@ -6270,7 +6270,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-15.4', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+const BUILD = '2026-12-15.5', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
 // Saving: every action that changes the garage saves, a timer saves anything else that changed (every 3 s, only when
 // something did), and the page saves once more as it is hidden, reloaded or closed. lastSave is what is in storage now.
 let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleAt = 0, saveErr = '';
@@ -7816,6 +7816,7 @@ function openWin(w, keep) {
     <p class="touch-only"><b>On a phone:</b> tap <b>Edit</b> at the bottom (or tap the car) · pick Body, Chassis, Engine or Interior at the top · tap a part to select it · drag to turn, pinch to zoom · the <b>Parts</b> button on the right opens the list, where every part you can take off has its own <b>Remove</b> button.</p>
     <h3>Edit mode</h3><p>Press <b>Edit car</b> (or tap the car) to work on it. Pick a group at the top: <b>Body</b> shows the whole car, <b>Chassis</b> lifts the body away so the wheels, brakes, suspension and exhaust are in reach, and <b>Engine</b> shows the engine on its own, and <b>Interior</b> lifts the roof, doors and glass away to show the cabin (keys <b>1 2 3 4</b>). Click a part and it comes straight off into the <b>hotbar</b> along the bottom — that car’s own shelf. Parts you buy for the car go there too. Click a part in the hotbar to fit it — it swaps out whatever is in its place. The <b>⋯</b> on a hotbar part repairs, sells or shelves it. <b>Done</b> takes you back to the garage, where you return the car or drive it.</p>
     <h3>Tuning</h3><p>Most parts come in classes: <span class="cls c-stock">Stock</span> <span class="cls c-street">Street</span> <span class="cls c-sport">Sport</span> <span class="cls c-race">Race</span>. Better parts unlock as you level up. A turbo needs fuel to match (carburettor and pump) or it runs lean and knocks; forged pistons take high boost; grippy tyres and a strong clutch put the power down; carbon and fibreglass panels cut weight. A <b>nitrous kit</b> fits any car: hold <b>Shift</b> (or the N₂O button) at full throttle when you drive or race for a burst of extra power until the bottle runs dry, then refill it on the kit’s card or in Service. Too big a shot for the engine eats stock pistons. Check the result on the <b>Dyno</b>.</p>
+    <h3>Drag races and street races</h3><p>The <b>drag races</b> in Drive are hard money: each night up the ladder the rival brings a quicker car (drag slicks, race engine parts and nitrous on the big nights), and the further your level is past a race, the harder its rival gets. The prizes are modest for the risk. <b>Street races</b> pay better, but street racers play dirty: a rival close by may swerve into your side or shunt you from behind, on the city circuits and down Main Street alike. The dents, broken lamps and bent suspension are real, and you fix them in the garage.</p>
     <h3>Circuit racing</h3><p>In <b>Drive</b>, pick a circuit: <b>Practice</b> alone to set lap times, or <b>Race</b> three rivals for prize money (top three pay). Steer with A/D, and brake before the corners. Cars handle like real ones: the tyres slip at an angle, weight moves forward under braking and outward in a corner, too much speed makes the nose run wide (<b>understeer</b>), and lifting off or flooring it mid-corner can swing the tail out (<b>oversteer</b>). Locked brakes stop the car turning and slide about 20% further. Grass and gravel traps have little grip; tyre walls, armco and concrete walls stop you. Driver aids, all on by default in the Drive window: <b>ABS</b> pumps the brakes so the wheels never lock — the car stops nearly as hard and still steers (it is less help on gravel, where a locked wheel digs in); <b>traction control</b> trims the power so the driven wheels don't spin; <b>stability control (ESC)</b> catches slides. Switch them off for power slides, but powerful cars will spin on full throttle. The body rides on its <b>springs and dampers</b>: it leans in corners, dives under braking and squats under power, and settles at once on good dampers — worn ones let it wallow and bounce, the grip moves about with it, and the tyres skip over kerbs. Sport and race springs and a stiffer anti-roll bar keep it flatter. The <b>automatic</b> changes up early on a light throttle and kicks down when you floor it. Pit lane: the lane beside the start straight, behind the pit wall, with garages and a 60 km/h sign. <b>T</b> puts you back on the track, <b>V</b> changes the camera: chase, far, bonnet, and cockpit, where the gauges and the steering wheel move. <b>Time trial</b>: three flying laps against gold, silver and bronze times worked out for your car — the medal pays once a day. <b>Mesa Speedway</b> is a banked oval: the 24° banking lets you take the turns far faster than on the flat; tuck in behind another car and its tow pulls you along.</p>
     <h3>Fuel</h3><p>Every car has its real tank (26 litres in a Trabant, 120 in an F40) and burns fuel for the power it makes, plus the engine's own friction — a big V8 drinks three times what a small four does, and flat out it runs rich. Fuel weighs 0.75 kg a litre: a full tank is a heavier, slightly slower car. Low on fuel, it sloshes away from the pickup in long corners and the engine stutters; empty, it dies and won't restart. Fill up in <b>Service</b>, or stop in the <b>pit lane</b> on a circuit and the crew fills the tank (charged after the session). A leaking or rusted tank loses fuel all the time.</p><p>The tank is a part too: swap it for a <b>long-range tank</b> (60% more fuel, and more weight when full), a light <b>aluminium tank</b>, or a foam-filled <b>fuel cell</b> — sprint, race or endurance size. A cell doesn't starve in corners when it's low, rarely splits in a crash, and the endurance cell has a quick-fill neck for faster pit stops. Take the tank out and its fuel goes with it; fit it back and the fuel is still in it.</p>
     <h3>The interior</h3><p>The cabin is built from parts too, each with its weight and its job. The <b>dashboard</b> (factory, leather, Alcantara, carbon, or a flat aluminium race panel with toggle switches) holds the <b>instrument cluster</b>: analogue dials, white-face sport dials, six chronometric gauges with oil pressure and the battery, a digital LCD, or a race display with shift lights, lap times and alarms. <b>Extra gauges</b> go in a pod on the A-pillar or the console: oil pressure and temperature, boost, mixture. The <b>radio</b> can be a cassette deck, a touchscreen with a moving map, or a blanking plate. Every dial and screen works while you drive: watch them from the driver's seat (V).<br>
@@ -8570,12 +8571,12 @@ function pvKey2(e) { // keys while the viewer is open; returns true when handled
 }
 // ===================== 3D driving: test road & drag strip =====================
 const RACES = [
-  { id: 'r1', n: 'Rookie drags', lv: 1, fee: 40, prize: 220, xp: 40, d: 'a local in a stock family car', ai: ['kosmo', 'moskva', 'duro', 'zorya', 'taiga'], up: 0 },
-  { id: 'r2', n: 'Club night', lv: 3, fee: 150, prize: 700, xp: 90, d: 'a club racer with a few mods', ai: ['moskva', 'volna', 'rapida', 'vento', 'raketa', 'sokol'], up: 0.6 },
-  { id: 'r3', n: 'Street kings', lv: 5, fee: 400, prize: 1800, xp: 180, d: 'the quickest car in town', ai: ['vento', 'rex', 'sirius', 'orkan', 'strela', 'grom', 'iskra'], up: 1 },
-  { id: 'r4', n: 'Supercar shoot-out', lv: 7, fee: 1200, prize: 5200, xp: 360, d: 'a tuned supercar', ai: ['gepard', 'vortex', 'falco', 'bulava', 'udav', 'zubr', 'c964', 'f308', 'av8', 'p928'], up: 1 },
-  { id: 'r5', n: 'Hypercar night', lv: 10, fee: 5000, prize: 22000, xp: 900, d: 'a tuned hypercar', ai: ['furia', 'arktur', 'bizon', 'kondor', 'c993', 'f456'], up: 1 },
-  { id: 'r6', n: 'The Veyron challenge', lv: 12, fee: 15000, prize: 75000, xp: 2000, d: 'the Bugatti Veyron itself', ai: ['titan'], up: 1 }
+  { id: 'r1', n: 'Rookie drags', lv: 1, fee: 40, prize: 150, xp: 40, d: 'a local in a stock family car', ai: ['kosmo', 'moskva', 'duro', 'zorya', 'taiga'], up: 0 },
+  { id: 'r2', n: 'Club night', lv: 3, fee: 150, prize: 420, xp: 90, d: 'a club racer on drag slicks', ai: ['moskva', 'volna', 'rapida', 'vento', 'raketa', 'sokol'], up: 0.6 },
+  { id: 'r3', n: 'Street kings', lv: 5, fee: 400, prize: 950, xp: 180, d: 'the quickest car in town', ai: ['vento', 'rex', 'sirius', 'orkan', 'strela', 'grom', 'iskra'], up: 1 },
+  { id: 'r4', n: 'Supercar shoot-out', lv: 7, fee: 1200, prize: 2500, xp: 360, d: 'a supercar built for the strip', ai: ['gepard', 'vortex', 'falco', 'bulava', 'udav', 'zubr', 'c964', 'f308', 'av8', 'p928'], up: 1 },
+  { id: 'r5', n: 'Hypercar night', lv: 10, fee: 5000, prize: 9500, xp: 900, d: 'a hypercar built for the strip, on nitrous', ai: ['furia', 'arktur', 'bizon', 'kondor', 'c993', 'f456'], up: 1 },
+  { id: 'r6', n: 'The Veyron challenge', lv: 12, fee: 15000, prize: 27000, xp: 2000, d: 'the Bugatti Veyron itself, on slicks and nitrous', ai: ['titan'], up: 1 }
 ];
 const touchUI = () => matchMedia('(pointer:coarse)').matches || innerWidth <= 600;
 function driveBlock(car) {
@@ -8595,6 +8596,26 @@ function upgradeAI(c) {
     () => { const tr = chance(0.6) ? 0 : 1, e = carEng(c); for (const [k, t] of [['lip', 'lip'], ['skirts', 'skirt'], ['diff', 'diff']]) if (!P[k] && carSlots(c).some(s => s.k === k)) P[k] = newPart(t, tr, rnd(0.7, 1), c.m, e); }, // now and then a body kit
     () => { if (!P.nos && carSlots(c).some(s => s.k === 'nos') && level() >= 3) P.nos = newPart('nos', level() >= 6 && chance(0.4) ? 1 : 0, rnd(0.75, 1), c.m, carEng(c)); }]; // or a bottle of nitrous
   for (let i = 0; i < ri(2, 4); i++) pick(ups)();
+}
+// a drag race rival: the higher the race (and the further past its level you are), the quicker the car they bring.
+// They try a few cars from their pool, each with more work done on it, and turn up in the quickest.
+function dragRival(r) {
+  const i = Math.max(0, RACES.indexOf(r)), over = Math.max(0, level() - r.lv), n = 1 + i + Math.min(2, Math.floor(over / 3)), rounds = (i === 0 ? (chance(0.4) ? 1 : 0) : i) + Math.floor(over / 3);
+  let best = null, bq = 1e9;
+  for (let k = 0; k < n; k++) {
+    const c = tidy(makeCar(pick(r.ai), { neglect: rnd(0, 0.15 / (1 + i)) }), Math.min(0.95, 0.75 + i * 0.04), 0.99); c.col = pick(PAINTS)[1];
+    for (let u = 0; u < rounds; u++) upgradeAI(c);
+    dragBuild(c, i + (i ? 1 : 0) + Math.floor(over / 4)); // the first night stays a fair start
+    if (i >= 3 && !c.parts.nos && carSlots(c).some(s2 => s2.k === 'nos')) c.parts.nos = newPart('nos', i >= 4 ? 1 : 0, rnd(0.85, 1), c.m, carEng(c)); // the big nights: always a bottle of nitrous
+    const q = (benchmark(c, analyze(c)) || {}).qm || 99; if (q < bq) { bq = q; best = c; }
+  }
+  return best;
+}
+function dragBuild(c, stage) { // a proper drag build: slicks first, then the race engine parts
+  const P = c.parts, set = (k, t, nm) => { if (!P[k] || !T[t]) return; const ti = T[t].tiers.findIndex(x => x.n === nm); if (ti > P[k].tier) P[k].tier = ti; };
+  if (stage >= 2) for (const w of WHEELS) set('tire_' + w, 'tire', 'Drag slick');
+  if (stage >= 3) { set('head', 'head', 'Race head (big valves)'); set('man', 'man', 'Race headers'); set('intake', 'intake', 'Race intake (ram tubes)'); set('dist', 'dist', 'Race ignition'); set('afh', 'afh', 'Velocity stacks'); }
+  if (stage >= 4) { set('carb', 'carb', 'Mechanical fuel injection'); set('fly', 'fly', 'Aluminium race flywheel'); for (const k of Object.keys(P)) if (/^piston\d/.test(k)) set(k, 'piston', 'Forged race piston'); }
 }
 let DV = null;
 function buildTrack() {
@@ -8666,10 +8687,12 @@ function startDrive(mode, ev, tix) { // ev: a street race from tonight's board (
   const r0 = DV.s.start(); AU.fx(r0.snd); dmsg(r0.ok ? (race ? 'Get ready…' : 'Engine running — ' + (touchUI() ? 'hold Gas' : 'W to drive')) : r0.msg, 3);
   if (!r0.ok) note({ id: 'start', sev: 2, txt: 'Starting: ' + r0.msg });
   if (race) {
-    const oc = ev ? ev.cars[0] : tidy(makeCar(pick(race.ai), { neglect: rnd(0, 0.15) }), 0.75, 0.98); if (!ev) { oc.col = pick(PAINTS)[1]; if (chance(race.up)) upgradeAI(oc); }
+    const oc = ev ? ev.cars[0] : dragRival(race), ri0 = ev ? 0 : Math.max(0, RACES.indexOf(race));
     const OA = analyze(oc), ov = buildCar(oc, { noShadow: false, lite: true }); ov.root.position.set(0, 0, -2.1); scn.add(ov.root); if (NS) nightLamps(ov);
-    DV.ai = { car: oc, A: OA, view: ov, piv: wheelPivots(ov, ov.g), s: makeSim(oc, OA, { temp: 85, fastShift: true }), react: ev ? rnd(0.14, 0.3) : rnd(0.18, 0.42), wang: 0 };
+    DV.ai = { car: oc, A: OA, view: ov, piv: wheelPivots(ov, ov.g), s: makeSim(oc, OA, { temp: 85, fastShift: true }), react: ev ? rnd(0.14, 0.3) : rnd(0.18 - 0.015 * ri0, 0.42 - 0.05 * ri0), wang: 0 }; // the big nights' drivers are sharp off the line
     DV.ai.s.on = true; DV.ai.s.rpm = OA.idle; DV.ai.s.auto = true; DV.ai.s.gear = 1;
+    if (ev) { Object.assign(DV.ai, { z: -2.1, zv: 0, who: ev.who[0], rage: streetRage(ev), ramCD: rnd(1.5, 4) }); DV.C = { scene: scn, debris: [] }; } // a street rival can swerve into you
+    Object.assign(DV, { dmg: [], hits: 0, leak: 0, oilLeak: 0, pullS: 0, zk: 0, vy: 0, vb: 0 });
     $('#dlights').hidden = false;
   } else $('#dlights').hidden = true;
   if (NS) { headlights(view); nightLamps(view); }
@@ -8679,6 +8702,46 @@ function startDrive(mode, ev, tix) { // ev: a street race from tonight's board (
   SC.mode = 'drive';
   for (const id of ['#side', '#card', '#tools', '#bnav', '#top', '#hovtip', '#dtags']) $(id).style.display = 'none';
   $('#dhud').hidden = false; $('#dtel').hidden = true; $('#dlog').hidden = !DV.log.length;
+}
+// a street drag down Main Street: the rival can swerve across into your side. The two cars touch, push each other apart,
+// scrub some speed and both take the damage (the same crash model as on the circuits)
+function dragShove(D, a, go, dt) {
+  const s = D.s, gP = D.g, gA = a.view.g, z0 = a.z, zvP = (D.z - (D.zPrev ?? D.z)) / Math.max(dt, 1e-3);
+  a.ramCD -= dt;
+  const dx = a.s.x - s.x, along = Math.abs(dx) < (gP.L + gA.L) / 2 + 0.5;
+  if (!a.ramT && go && !a.fin && !D.res.fin && a.ramCD <= 0 && along && s.v > 8 && a.s.v > 8 && Math.random() < a.rage * dt * 1.6) {
+    a.ramT = rnd(0.7, 1.3); dmsg(a.who + ' is swerving at you!', 1.4);
+  }
+  const reach = (gP.W + gA.W) / 2, side = Math.sign(D.z - a.z) || 1;
+  if (a.ramT) { a.ramT -= dt; const tgt = D.z - side * (reach - 0.35); a.z += clamp(tgt - a.z, -3.2 * dt, 3.2 * dt); if (a.ramT <= 0 || !along) { a.ramT = 0; a.ramCD = rnd(3, 6) / Math.max(0.3, a.rage); } }
+  else a.z += clamp(-2.1 - a.z, -1.2 * dt, 1.2 * dt); // back to its own lane
+  a.z = clamp(a.z, -4, 4); a.zv = (a.z - z0) / Math.max(dt, 1e-3); a.vwx = a.s.v; a.vwz = a.zv; // (bits knocked off it fly on with it)
+  // knocked sideways: the push dies away as the tyres bite again
+  if (D.zk) { D.z = clamp(D.z + D.zk * dt, -4, 4); const dec = 6 * dt; D.zk = Math.abs(D.zk) <= dec ? 0 : D.zk - Math.sign(D.zk) * dec; if (Math.abs(D.z) >= 4) D.zk = 0; }
+  dragTouch(D, a, dt, dx, reach, side, zvP); D.zPrev = D.z;
+}
+function dragTouch(D, a, dt, dx, reach, side, zvP) { // touching? push apart, trade the sideways shove, scrub speed, and both cars take the hit
+  const s = D.s, gP = D.g, gA = a.view.g, ovZ = reach - Math.abs(D.z - a.z), ovX = (gP.L + gA.L) / 2 - Math.abs(dx) - 0.2;
+  if (ovZ <= 0 || ovX <= 0) return;
+  const mP = D.A.kg, mA = a.A.kg, mr = mP * mA / (mP + mA), vn = Math.max(0, (a.zv - zvP) * side); // closing speed across
+  D.z = clamp(D.z + side * ovZ * mA / (mP + mA), -4, 4); a.z = clamp(a.z - side * ovZ * mP / (mP + mA), -4, 4); // apart
+  if (vn < 0.3) return;
+  const jn = mr * 1.1 * vn; D.zk = (D.zk || 0) + side * jn / mP; a.ramT = 0; a.ramCD = rnd(3, 6) / Math.max(0.3, a.rage);
+  const dvx = a.s.v - s.v, fr = Math.min(Math.abs(dvx) * mr, 0.35 * jn) * Math.sign(dvx); s.v = Math.max(0, s.v + fr / mP); a.s.v = Math.max(0, a.s.v - fr / mA); // rubbing scrubs speed off the quicker car
+  if (vn < 1.2 || D.t < (D.shoveT || 0)) return; D.shoveT = D.t + 0.25;
+  const E = 0.5 * mr * vn * vn * 0.99, x = (Math.max(s.x - gP.L / 2, a.s.x - gA.L / 2) + Math.min(s.x + gP.L / 2, a.s.x + gA.L / 2)) / 2, z = (D.z - side * gP.W / 2 + a.z + side * gA.W / 2) / 2, sp = Math.hypot(vn, dvx);
+  Object.assign(D, { px: s.x, pz: D.z, py: 0, h: 0 }); // where the crash model looks for the car
+  crashFx(clamp(vn / 12, 0.1, 0.8));
+  const top = g => Math.max(0.55, g.yn ?? g.yb * 0.85), wM = clamp(ovX, 0.6, 2.2);
+  crash(D, D, { x, z, nx: 0, nz: side, E: E * mA / (mP + mA), top: top(gA), vn, sp, dv: jn / mP, defl: 0.15, what: 'car', wMax: wM, who: 'contact with ' + a.who });
+  crash(D, a, { x, z, nx: 0, nz: -side, E: E * mP / (mP + mA), top: top(gP), vn, sp, dv: jn / mA, defl: 0.15, what: 'car', wMax: wM });
+  if (Math.abs(dvx) > 3) { const dp = clamp(0.2 + vn * 0.05, 0.15, 0.45); scrapeAt(D, D, x, 0.5, z, 0, side, dp); scrapeAt(D, a, x, 0.5, z, 0, -side, dp); AU.fx('scrape'); }
+}
+function dragDebris(D, dt) { // bits knocked off on Main Street: they fly, bounce and slide to a stop on the road
+  for (const d of D.C.debris) {
+    if (d.rest) continue; const o = d.o; d.vy -= GRAV * dt; o.position.x += d.vx * dt; o.position.y += d.vy * dt; o.position.z += d.vz * dt; o.rotation.x += d.wx * dt; o.rotation.y += d.wy * dt; o.rotation.z += d.wz * dt;
+    if (o.position.y < 0.05) { o.position.y = 0.05; d.vy = Math.abs(d.vy) * 0.3; d.vx *= 0.6; d.vz *= 0.6; d.wx *= 0.5; d.wy *= 0.5; d.wz *= 0.5; if (Math.abs(d.vy) < 0.4 && Math.hypot(d.vx, d.vz) < 0.3) d.rest = 1; }
+  }
 }
 function dmsg(t, s = 2.5) { if (!DV) return; DV.msg = t; DV.msgT = s; $('#dmsg').textContent = t; }
 function note(sy) {
@@ -8715,8 +8778,10 @@ function driveFrame(dt) {
   // opponent
   if (D.ai) {
     const a = D.ai, go = D.phase !== 'count' && D.t - (D.t0 || 0) > a.react;
-    for (let i = 0; i < 4; i++) a.s.step(dt / 4, D.phase === 'done' && a.fin ? { thr: 0, brk: 0.6 } : { thr: go ? 1 : 0.35, brk: go ? 0 : 1, nos: go ? 1 : 0 });
-    a.wang += a.s.v / a.view.g.r * dt; placeCar(a.view, a.piv, a.s, -2.1, 0, a.wang);
+    for (let i = 0; i < 4; i++) a.s.step(dt / 4, D.phase === 'done' && a.fin ? { thr: 0, brk: 0.6 } : { thr: go ? 1 - (a.dmgF || 0) * 0.6 : 0.35, brk: go ? 0 : 1, nos: go ? 1 : 0 }); // a battered rival backs off a little
+    if (a.rage) dragShove(D, a, go, dt);
+    a.wang += a.s.v / a.view.g.r * dt; placeCar(a.view, a.piv, a.s, a.z ?? -2.1, a.rage ? clamp(-(a.zv || 0) * 0.25, -0.6, 0.6) : 0, a.wang);
+    if (D.C) { geoTick(D, 14); geoTick(a, 4); dragDebris(D, dt); }
     if (!a.fin && a.s.x >= 402.3) { a.fin = D.t - D.t0; a.trap = a.s.v; }
     if (!D.res.fin && s.x >= 402.3 && D.phase !== 'count') { D.res.fin = D.t - D.t0; D.res.trap = s.v; dmsg(a.fin ? 'Second…' : 'WIN!', 2); }
     if (D.phase === 'go' && ((D.res.fin && a.fin) || D.t - D.t0 > 60)) { D.phase = 'done'; D.doneT = D.t; }
@@ -8774,6 +8839,7 @@ function endDrive() {
   AU.silence(); SC.mode = 'garage';
   D.view.root.parent && D.view.root.parent.remove(D.view.root); disposeObj(D.view.root);
   if (D.ai) { D.ai.view.root.parent && D.ai.view.root.parent.remove(D.ai.view.root); disposeObj(D.ai.view.root); }
+  if (!D.circ && D.C && D.C.debris) for (const d of D.C.debris) { d.o.parent && d.o.parent.remove(d.o); disposeObj(d.o); } // Main Street is kept for the next run: sweep it
   for (const id of ['#side', '#card', '#tools', '#bnav', '#top', '#hovtip', '#dtags']) $(id).style.display = '';
   $('#dhud').hidden = true; $('#dmsg').textContent = ''; $('#dlap').hidden = true;
   const car = D.car, s = D.s, km = s.x / 1000;
@@ -9300,6 +9366,7 @@ function carStep(D, dt) {
       a.s.v = Math.max(0, a.s.v + dvx * ch + dvz * sh); a.vq = (a.vq || 0) + dvx * nrx + dvz * nrz; a.wy = (a.wy || 0) + (ob.w - w0);
     }
     const mid = { x: ct.x, z: ct.z }, Et = r.E, eMe = Et * mB / (me.m + mB), eAi = Et - eMe;
+    if (r.vn > 0.6) a.hitMe = D.t; // a rammer that got you backs off
     if (r.vn > 1.2) {
       crashFx(clamp(r.vn / 16, 0.1, 0.9)); D.shake = Math.max(D.shake, clamp(r.vn / 10, 0.15, 1.1));
       queueCrash(D, D, { ...mid, nx: ct.nx, nz: ct.nz, E: eMe, top: Math.max(0.55, ag.yn ?? ag.yb * 0.85), vn: r.vn, sp, dv: r.jn / me.m, defl: 0.15, what: 'car', wMax: ag.W, who: a.who ? 'contact with ' + a.who : 'contact' });
@@ -10009,7 +10076,7 @@ function startCircuit(tid, mode, ev, tix) { // ev: a street race from tonight's 
     const oc = ev ? ev.cars[k] : tidy(makeCar(pool[k % pool.length], { neglect: rnd(0, 0.12) }), 0.8, 0.98); if (!ev) { oc.col = pick(PAINTS)[1]; if (chance(T0.up)) upgradeAI(oc); }
     const OA = analyze(oc), ov = buildCar(oc, { lite: true }); ov.root.rotation.order = 'YXZ'; C.scene.add(ov.root); if (C.night) nightLamps(ov); else beamPool(ov);
     const sp = gridSpot(tr, k), d = tr.ll[sp.i], skill = ev ? ev.sk[k] : clamp(0.88 + T0.up * 0.05 + rnd(-0.03, 0.03), 0.82, 0.97);
-    const a = { car: oc, A: OA, view: ov, piv: wheelPivots(ov, ov.g), s: makeSim(oc, OA, { temp: 85, fastShift: true }), who: ev ? ev.who[k] : person(), d, fi: sp.i, f: sp.i, cp: true, lane: sp.q - tr.off[sp.i], laneT: 0, avoidT: 0, cross: 0, laps: [], lapStart: null, prof: speedProfile(tr, OA, skill), react: rnd(0.15, 0.45), wang: 0, x: sp.x, z: sp.z, h: sp.h };
+    const a = { car: oc, A: OA, view: ov, piv: wheelPivots(ov, ov.g), s: makeSim(oc, OA, { temp: 85, fastShift: true }), who: ev ? ev.who[k] : person(), d, fi: sp.i, f: sp.i, cp: true, lane: sp.q - tr.off[sp.i], laneT: 0, avoidT: 0, cross: 0, laps: [], lapStart: null, prof: speedProfile(tr, OA, skill), react: rnd(0.15, 0.45), wang: 0, x: sp.x, z: sp.z, h: sp.h, rage: ev ? streetRage(ev) : 0 };
     a.s.on = true; a.s.rpm = OA.idle; a.s.auto = true; a.s.gear = 1; DV.ais.push(a);
   }
   $('#dlights').hidden = !race;
@@ -10813,6 +10880,21 @@ function aiStep(D, a, dt) {
     }
   }
   a.avoidT -= dt; if (a.avoidT <= 0 && !blocked) a.laneT = 0;
+  // street races: a rival close by swerves into your side or shunts you from behind, then backs off for a while
+  if (a.rage && go && D.phase !== 'done' && !a.fin && !a.spinT && !a.rejoin) {
+    let gap = D.f * tr.step - myD; if (gap < -L / 2) gap += L; if (gap > L / 2) gap -= L;
+    const dq = D.q - myQ, off = tr.off[Math.floor(a.fi) % n], W = tr.w / 2 - 1.1;
+    a.ramCD = (a.ramCD ?? rnd(3, 8)) - dt;
+    if (!a.ramT && a.ramCD <= 0 && gap > -4 && gap < 8 && Math.abs(dq) < 5.5 && a.s.v > 7 && D.s.v > 5 && Math.random() < a.rage * dt * 1.4) {
+      a.ramT = rnd(1.2, 2.2); if (!(D.t < D.ramMsgT)) { dmsg(a.who + (gap > 1.5 ? ' is right on your bumper!' : ' is swerving at you!'), 1.6); D.ramMsgT = D.t + 6; }
+    }
+    if (a.ramT) {
+      a.ramT -= dt; a.ramming = 1;
+      a.laneT = clamp(D.q + Math.sign(dq || 1) * 0.35 - off, -W - off, W - off); a.avoidT = 0.3; // aims a little past your side: a proper shove
+      if (gap > 0) tgt = Math.max(tgt, D.s.v + 2.5); // from behind: closes in for the shunt
+      if (a.ramT <= 0 || (a.hitMe && D.t - a.hitMe < 0.25)) { a.ramT = 0; a.ramming = 0; a.ramCD = rnd(5, 11) / Math.max(0.3, a.rage); a.laneT = 0; a.avoidT = 0; }
+    }
+  } else if (a.ramT) { a.ramT = 0; a.ramming = 0; }
   if (D.phase === 'done' && a.fin) tgt = Math.min(tgt, 14);
   if (a.dmgF) tgt *= 1 - a.dmgF; // a battered car is driven slower: bent wheels, a smashed nose
   if (D.wxG < 0.99) tgt *= Math.sqrt(D.wxG) * (D.sunS && D.sunS.day < 0.2 ? 0.97 : 1); // the wet, the snow, the dark
@@ -10822,7 +10904,7 @@ function aiStep(D, a, dt) {
   const nos = go && thr === 1 && a.s.v < tgt - 6 ? 1 : 0; // the AI sprays on the straights
   for (let k = 0; k < 4; k++) a.s.step(dt / 4, { thr, brk, nos, cda: a.A.cda * (1 - 0.36 * a.tow), bmu: D.wxG ?? 1, tk: D.wxG ?? 1, amb: D.tAmb });
   aiKnock(D, a, dt);
-  const rate = Math.min(1.8, 0.5 + a.s.v * 0.05) * dt; if (!a.vq) a.lane += clamp(a.laneT - a.lane, -rate, rate);
+  const rate = Math.min(1.8, 0.5 + a.s.v * 0.05) * (a.ramming ? 2.2 : 1) * dt; if (!a.vq) a.lane += clamp(a.laneT - a.lane, -rate, rate);
   const f0 = a.fi; a.d += a.s.v * dt; if (a.d >= L) a.d -= L;
   a.fi = lineIdx(tr, a.d); a.f = a.fi;
   if (go || D.phase !== 'count') crossLine(D, a, f0, a.fi, false);
@@ -11035,6 +11117,8 @@ const SKIND = { cash: 'Cash run', crew: 'Crew night', car: 'Prize car', pink: 'P
 const NICKS = ['Nitro', 'Ghost', 'Lucky', 'Viper', 'Tiny', 'Smokey', 'Duke', 'Flash', 'Rook', 'Bandit', 'Spark', 'Wolf', 'Ace', 'Jet', 'Mouse', 'Blade', 'Torque', 'Chrome', 'Gator', 'Comet'];
 const CITY = () => TRACKS.filter(t => t.city).map(t => t.id);
 const nick = () => { const p = person(); return '“' + pick(NICKS) + '” ' + p; };
+// street racers play dirty: how ready a rival is to ram you (more so higher up, and most of all with pink slips on the line)
+const streetRage = ev => clamp(0.45 + 0.1 * (ev.ti || 0) + (ev.kind === 'pink' ? 0.25 : ev.kind === 'car' ? 0.1 : 0) + rnd(-0.15, 0.15), 0.2, 1);
 function streetEv(kind, ti, fmt) {
   const S = STIER[ti], nR = kind === 'crew' || kind === 'car' ? 3 : 1, cars = [], who = [], sk = [], tun = [];
   fmt = fmt || (kind === 'crew' || kind === 'car' ? pick(CITY()) : chance(0.55) ? 'drag' : pick(CITY()));
@@ -11082,7 +11166,7 @@ function streetCard(ev, i, car, why) {
 }
 function streetWin(car, why) {
   const B = streetBoard();
-  let b = `<p>Night races on closed-off city streets. Put up a stake and beat a rival, buy in for a prize car, or race for <b>pink slips</b> — one against one, and the winner drives home in the loser’s car. A new board every day.</p>`;
+  let b = `<p>Night races on closed-off city streets. Put up a stake and beat a rival, buy in for a prize car, or race for <b>pink slips</b> — one against one, and the winner drives home in the loser’s car. A new board every day.</p><p class="small warnc">Street racers play dirty: a rival close by may swerve into your side or shunt you from behind, on the circuits and down Main Street. The damage is real.</p>`;
   b += car ? `<p class="small">On the lift: <b>${esc(MB[car.m].n)}</b>${car.meas && car.meas.qm ? ' · best ¼ mile ' + car.meas.qm.toFixed(2) + ' s' : ''}${why ? ` · <b>can’t race yet:</b> ${esc(why)}` : ''}${car.job ? ' · a customer’s car — street racing it is off limits' : ''}. <span class="dim">Measure your times on the Drive tracks and the Dyno to know where you stand.</span></p>` : '<p><b>Put one of your own cars on the lift to race.</b></p>';
   b += '<div class="grid">' + B.ev.map((ev, i) => streetCard(ev, i, car, why)).join('') + '</div>';
   b += `<h3 style="margin-top:16px">Learn the streets</h3><p class="small">Drive the street circuits alone, at night, with nothing at stake.</p><div class="acts">` + TRACKS.filter(t => t.city).map(t => `<button class="btn" data-act="circuit" data-t="${t.id}" data-m="practice" ${!car || why ? 'disabled' : ''}>Practise · ${esc(t.n)} (${(getTrack(t.id).len / 1000).toFixed(1)} km)</button>`).join('') + '</div>';
@@ -11338,6 +11422,7 @@ function streetResult(D, place, tbl) { // place: 1 = won, 2+ = beaten, 0 = gave 
     if (win) { winCar(rc); h = `<p>${esc(ev.who[0])} hands over the keys. The <b>${esc(MB[rc.m].n)}</b> is yours — it’s in your parking.</p>`; }
     else { const sp = (car.box || []).length; loseCar(car); h = `<p>${esc(ev.who[0])} drives off in your <b>${esc(MB[car.m].n)}</b>.${sp ? ' The parts that were in its hotbar went to your stock room.' : ''}</p>`; }
   }
+  if (!D.circ && D.dmg && D.dmg.length) h += `<p class="small warnc">${D.dmg.length > 1 ? D.dmg.length + ' hits' : 'A hit'} on the way: ${esc(D.dmg.slice(0, 2).join(' · '))}${D.dmg.length > 2 ? ' …' : ''}</p>`;
   ev.res = win ? 'won' : place ? 'lost' : 'quit';
   ev.cars = ev.cars.map(c => ({ m: c.m })); if (ev.prize) ev.prize = { m: ev.prize.m }; // the board only needs the names now
   if (win) { G.st.races++; G.st.street = (G.st.street || 0) + 1; addXP(ev.xp); h += `<p>+${ev.xp} XP</p>`; } else { addXP(10); h += '<p class="dim">Tune the car and come back tomorrow night.</p>'; }
