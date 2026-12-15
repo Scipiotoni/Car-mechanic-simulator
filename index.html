@@ -2903,24 +2903,44 @@ function mk(spec) {
   return m;
 }
 // geometry helpers ------------------------------------------------------
-function gBox(g, mat, x0, x1, y0, y1, z0, z1) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0) || 0.001, Math.abs(y1 - y0) || 0.001, Math.abs(z1 - z0) || 0.001), mat);
+// ----- modelling detail: full on computers, fewer curve segments on phones (How to play → Model detail) -----
+const DET = { lo: false };
+function detAuto() { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900; } catch (e) { return false; } }
+function setDet() { DET.lo = G && G.det === 'lo' || !(G && G.det === 'full') && detAuto(); }
+const dsg = n => DET.lo ? Math.max(3, Math.round(n * 0.55)) : n; // segments for a curve at this detail level
+function rrBoxGeo(w, h, d, r, s) { // a box with rounded edges and corners, s segments round each edge, soft normals
+  r = Math.min(r, w / 2, h / 2, d / 2); const n = s * 2 + 1, geo = new THREE.BoxGeometry(1, 1, 1, n, n, n), P = geo.attributes.position, N = geo.attributes.normal, hs = 0.5 / n, bx = w / 2 - r, by = h / 2 - r, bz = d / 2 - r, v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); v.set(x - Math.sign(x) * hs, y - Math.sign(y) * hs, z - Math.sign(z) * hs).normalize(); P.setXYZ(i, bx * Math.sign(x) + v.x * r, by * Math.sign(y) + v.y * r, bz * Math.sign(z) + v.z * r); N.setXYZ(i, v.x, v.y, v.z); }
+  geo.deleteAttribute('uv'); return geo;
+}
+function boxGeo(w, h, d, r) { // nothing made is a perfect cube: every block gets the small radius its edges would really have
+  const mn = Math.min(w, h, d), rr = r ?? Math.min(0.006, mn * 0.2);
+  return rr >= 0.0018 && mn >= (DET.lo ? 0.03 : 0.009) ? rrBoxGeo(w, h, d, rr, !DET.lo && mn >= 0.06 ? 2 : 1) : new THREE.BoxGeometry(w, h, d);
+}
+function gBox(g, mat, x0, x1, y0, y1, z0, z1, r) {
+  const m = new THREE.Mesh(boxGeo(Math.abs(x1 - x0) || 0.001, Math.abs(y1 - y0) || 0.001, Math.abs(z1 - z0) || 0.001, r), mat);
   m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); g.add(m); return m;
 }
+function cylGeo(r, len, seg, r2) { // a cylinder whose rims are eased, as turned or cast metal is
+  const rt = r2 ?? r, c = Math.min(0.004, len * 0.18, Math.min(r, rt) * 0.18);
+  if (c < 0.0012 || Math.max(r, rt) < (DET.lo ? 0.02 : 0.007)) return new THREE.CylinderGeometry(rt, r, len, seg);
+  const h = len / 2, fine = !DET.lo && Math.max(r, rt) >= 0.025;
+  return new THREE.LatheGeometry((fine ? [[0, -h], [r - c, -h], [r - c * 0.3, -h + c * 0.3], [r, -h + c], [rt, h - c], [rt - c * 0.3, h - c * 0.3], [rt - c, h], [0, h]] : [[0, -h], [r - c, -h], [r, -h + c], [rt, h - c], [rt - c, h], [0, h]]).map(([a, b]) => new THREE.Vector2(a, b)), seg);
+}
 function gCyl(g, mat, r, len, axis, x, y, z, seg = 16, r2) {
-  const geo = new THREE.CylinderGeometry(r2 ?? r, r, len, seg);
+  const geo = cylGeo(r, len, dsg(seg), r2);
   if (axis === 'x') geo.rotateZ(Math.PI / 2); else if (axis === 'z') geo.rotateX(Math.PI / 2);
   const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m;
 }
 function gBeam(g, mat, a, b, r, seg = 6) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), len = d.length();
-  const geo = new THREE.CylinderGeometry(r, r, len, seg); geo.translate(0, len / 2, 0);
+  const geo = new THREE.CylinderGeometry(r, r, len, r >= 0.006 && !DET.lo ? Math.max(seg, 10) : seg); geo.translate(0, len / 2, 0);
   const m = new THREE.Mesh(geo, mat); m.position.copy(A);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(m); return m;
 }
 function gSlab(g, mat, a, b, z0, z1, th) { // slab between two (x,y) points across z
   const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(len, th, Math.abs(z1 - z0)), mat);
+  const m = new THREE.Mesh(boxGeo(len || 0.001, th || 0.001, Math.abs(z1 - z0) || 0.001), mat);
   m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z0 + z1) / 2); m.rotation.z = Math.atan2(dy, dx); g.add(m); return m;
 }
 function rBoxGeo(w, h, d, r) { // a box with every edge rounded (cushions, pads, mouldings), with soft normals so it shades like upholstery
@@ -2943,12 +2963,80 @@ function gSide(g, mat, pts, zOuter, th) { // extruded side panel, outer face at 
 }
 function gTube(g, mat, pts, r, closed = false, seg = 48) {
   const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), closed, 'catmullrom', 0.2);
-  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, 6, closed), mat); g.add(m); return m;
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, dsg(seg), r, r >= 0.006 && !DET.lo ? 10 : 6, closed), mat); g.add(m); return m;
 }
 function gHelix(g, mat, base, h, R, turns, wire) {
   class Hx extends THREE.Curve { getPoint(t, tg = new THREE.Vector3()) { const a = t * turns * Math.PI * 2; return tg.set(base[0] + Math.cos(a) * R, base[1] + t * h, base[2] + Math.sin(a) * R); } }
   const m = new THREE.Mesh(new THREE.TubeGeometry(new Hx(), Math.round(turns * 14), wire, 5, false), mat); g.add(m); return m;
 }
+// ----- modelled shapes: a solid swept through closed cross-sections (rings of 3D points, all the same length), the ends domed
+// shut, so a seat, a bumper or a sump is one continuous surface with no seams; caps are the dome depths at each end
+function loftGeo(rings, cap0 = 0, cap1 = 0) {
+  const nr = rings.length, nc = rings[0].length, cen = r => { const c = [0, 0, 0]; for (const p of r) { c[0] += p[0]; c[1] += p[1]; c[2] += p[2]; } return c.map(v => v / r.length); };
+  const dir = (a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1; return d.map(v => v / l); };
+  const dome = (ring, out, depth) => { // rings shrinking to a pole, along the way out of the end
+    if (depth <= 0) return [[cen(ring)]]; const c = cen(ring), n = DET.lo ? 2 : 4, res = [];
+    for (let k = 1; k <= n; k++) { const a = k / n * Math.PI / 2, sc = Math.cos(a), off = Math.sin(a) * depth; res.push(k === n ? [[c[0] + out[0] * off, c[1] + out[1] * off, c[2] + out[2] * off]] : ring.map(p => [c[0] + (p[0] - c[0]) * sc + out[0] * off, c[1] + (p[1] - c[1]) * sc + out[1] * off, c[2] + (p[2] - c[2]) * sc + out[2] * off])); }
+    return res;
+  };
+  const c0 = cen(rings[0]), c1 = cen(rings[nr - 1]), d0 = dir(cen(rings[1]), c0), d1 = dir(cen(rings[nr - 2]), c1);
+  const head = dome(rings[0], d0, cap0).reverse(), tail = dome(rings[nr - 1], d1, cap1), all = [...head, ...rings, ...tail];
+  const pos = [], idx = [], base = [];
+  for (const r of all) { base.push(pos.length / 3); for (const p of r) pos.push(p[0], p[1], p[2]); }
+  for (let i = 0; i + 1 < all.length; i++) {
+    const A = all[i], B = all[i + 1], a = base[i], b = base[i + 1];
+    if (A.length === 1) { for (let j = 0; j < nc; j++) idx.push(a, b + (j + 1) % nc, b + j); }
+    else if (B.length === 1) { for (let j = 0; j < nc; j++) idx.push(a + j, a + (j + 1) % nc, b); }
+    else for (let j = 0; j < nc; j++) { const j2 = (j + 1) % nc; idx.push(a + j, a + j2, b + j, a + j2, b + j2, b + j); }
+  }
+  let vol = 0; for (let t = 0; t < idx.length; t += 3) { const i = idx[t] * 3, j = idx[t + 1] * 3, k = idx[t + 2] * 3; vol += pos[i] * (pos[j + 1] * pos[k + 2] - pos[j + 2] * pos[k + 1]) - pos[i + 1] * (pos[j] * pos[k + 2] - pos[j + 2] * pos[k]) + pos[i + 2] * (pos[j] * pos[k + 1] - pos[j + 1] * pos[k]); }
+  if (vol < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } // always facing out
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+}
+function gLoft(grp, mat, rings, cap0, cap1) { const m = new THREE.Mesh(loftGeo(rings, cap0, cap1), mat); grp.add(m); return m; }
+// a closed outline round [-1, 1] × [0, 1] (u across, v up), corners rounded by ku and kv, every edge sampled so it can be shaped:
+// counter-clockwise from the middle of the bottom; each point is [u, v]
+function rrProf(ku = 0.25, kv = 0.3, ne, nk) { // ne: points along each edge, or [bottom, sides, top]
+  const [nb, ns, nt] = (Array.isArray(ne) ? ne : [ne ?? 6, ne ?? 6, ne ?? 6]).map(n => DET.lo ? Math.max(1, Math.ceil(n * 0.5)) : n); nk = nk ?? (DET.lo ? 2 : 4);
+  const out = [], cx = 1 - ku, cy0 = kv, cy1 = 1 - kv;
+  const edge = (a, b, n) => { for (let i = 0; i < n; i++) { const t = i / n; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } };
+  const arc = (cx2, cy2, a0) => { for (let i = 0; i < nk; i++) { const a = a0 + i / nk * Math.PI / 2; out.push([cx2 + Math.cos(a) * ku, cy2 + Math.sin(a) * kv]); } };
+  edge([0, 0], [cx, 0], Math.ceil(nb / 2)); arc(cx, cy0, -Math.PI / 2); edge([1, cy0], [1, cy1], ns); arc(cx, cy1, 0); edge([cx, 1], [-cx, 1], nt); arc(-cx, cy1, Math.PI / 2); edge([-1, cy1], [-1, cy0], ns); arc(-cx, cy0, Math.PI); edge([-cx, 0], [0, 0], Math.ceil(nb / 2));
+  return out;
+}
+function crRing(pts, n) { // a smooth closed outline through 2D control points, n points, evenly in the curve's own parameter (so rings with the same control count line up)
+  n = DET.lo ? Math.max(12, Math.round(n * 0.55)) : n; const c = new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(a, b, 0)), true, 'centripetal');
+  return Array.from({ length: n }, (_, i) => { const v = c.getPoint(i / n); return [v.x, v.y]; });
+}
+const kf = (K, s) => { if (typeof K === 'number') return K; if (s <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (s <= K[i][0]) return lerp(K[i - 1][1], K[i][1], sstep(K[i - 1][0], K[i][0], s)); return K[K.length - 1][1]; }; // eased keyframes [[s, value], …]
+// ----- upholstery: a cushion and a backrest each lofted as one surface, so bolsters, the rolled front edge and the lumbar curve
+// flow into each other; an insert (cloth, Alcantara) follows the surface exactly, so the seam between the two shows no gap
+function uCush(grp, mat, o) { // o: xf, xr (front and back), yb (underside), yt (top), zc, hw (half width), bol (bolster height), dip, tilt, pleat, ins {mat, u}
+  const cf = o.roll ?? 0.03, cr = o.capR ?? 0.012, L = o.xf - o.xr, ts = lsteps(o.n ?? 8);
+  const topAt = (u, t) => { const au = Math.abs(u); return o.yt + (o.tilt ?? 0.01) * (1 - t) - (o.sink ?? 0.01) * Math.sin(Math.PI * t) + kf(o.bol || 0, t) * sstep(o.b0 ?? 0.55, o.b1 ?? 0.9, au) - (o.dip || 0) * (1 - sstep(0, 0.35, au)) - (o.pleat ? o.pleat * Math.max(0, Math.cos(u * Math.PI * 5)) ** 10 * (au < 0.62 ? 1 : 0) : 0) + (o.topF ? o.topF(u, t) : 0); };
+  const xAt = t => o.xf - cf - t * (L - cf - cr), hwAt = t => o.hw * (1 - (o.taper ?? 0.05) * (1 - t) ** 2);
+  const prof = rrProf(o.ku ?? 0.2, o.kv ?? 0.42, [4, 2, o.nt ?? 18]);
+  gLoft(grp, mat, ts.map(t => prof.map(([u, v]) => [xAt(t), o.yb + v * (topAt(u, t) - o.yb), o.zc + u * hwAt(t)])), cf, cr);
+  if (o.ins) { // an insert lying on the top: its own thin loft, 2 mm proud, following the cushion's surface
+    const iu = o.ins.u ?? 0.55, tsI = lsteps(7, 0.04, 0.96), pr = rrProf(0.3, 0.5, [2, 1, 12], 2);
+    gLoft(grp, o.ins.mat, tsI.map(t => pr.map(([u, v]) => { const uu = u * iu, y = topAt(uu, t); return [xAt(t), y - 0.006 + v * 0.008, o.zc + uu * hwAt(t)]; })), 0.004, 0.004);
+  }
+}
+function sidePanel(grp, mt, x0, x1, y0, y1, sz, zAt, th = 0.02) { // trim lying against the inside of the body: it follows the side's curve, so no gap opens behind its edges
+  const pr = rrProf(0.12, 0.3, [2, 6, 2], 2), n = Math.max(3, Math.round(Math.abs(x1 - x0) / 0.06));
+  return gLoft(grp, mt, lsteps(n).map(t => { const x = x0 + (x1 - x0) * t; return pr.map(([u, v]) => { const y = y0 + (u + 1) / 2 * (y1 - y0); return [x, y, sz * (zAt(x, y) - v * th)]; }); }), 0.008, 0.008);
+}
+function uBack(grp, mat, o) { // o: xb, yb (bottom of the spine), xt, yt (top), zc, hw (keyframes over the height), th (thickness), wing (bolsters forward), lum, off, ins {mat, u, s0, s1}
+  const dx = o.xt - o.xb, dy = o.yt - o.yb, L = Math.hypot(dx, dy), d = [dx / L, dy / L], nf = [d[1], -d[0]], c0 = o.cap0 ?? 0.012, c1 = o.cap1 ?? 0.035, ts = lsteps(o.n ?? 10);
+  const sAt = t => (c0 + t * (L - c0 - c1)) / L;
+  const frontAt = (u, s) => kf(o.th, s) + kf(o.wing || 0, s) * sstep(o.b0 ?? 0.55, o.b1 ?? 0.92, Math.abs(u)) - (o.dip || 0) * (1 - sstep(0, 0.35, Math.abs(u))) + (o.lum ?? 0) * Math.sin(Math.PI * clamp(s / 0.55, 0, 1)) * (1 - sstep(0.5, 1, Math.abs(u))) + (o.frontF ? o.frontF(u, s) : 0);
+  const pt = (u, v, s, lift = 0) => { const px = o.xb + dx * s, py = o.yb + dy * s, f = (o.off || 0) + v * frontAt(u, s) + lift; return [px + nf[0] * f, py + nf[1] * f, o.zc + u * kf(o.hw, s)]; };
+  const prof = rrProf(o.ku ?? 0.22, o.kv ?? 0.38, [4, 2, o.nt ?? 16]);
+  gLoft(grp, mat, ts.map(t => prof.map(([u, v]) => pt(u, v, sAt(t)))), c0, c1);
+  if (o.ins) { const iu = o.ins.u ?? 0.55, tsI = lsteps(9, o.ins.s0 ?? 0.06, o.ins.s1 ?? 0.86), pr = rrProf(0.3, 0.5, [2, 1, 12], 2); gLoft(grp, o.ins.mat, tsI.map(s => pr.map(([u, v]) => pt(u * iu, 1, s, -0.006 + v * 0.008))), 0.004, 0.004); }
+  return { at: (u, v, s) => pt(u, v, s) };
+}
+const lsteps = (n, lo = 0, hi = 1) => { n = DET.lo ? Math.max(3, Math.ceil(n * 0.55)) : n; return Array.from({ length: n + 1 }, (_, i) => lo + (hi - lo) * i / n); };
 function clipX(poly, xa, xb) { // keep the part of a polygon with xa <= x <= xb
   const clip = (pts, keep, X) => { const out = []; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], ip = keep(p[0]), iq = keep(q[0]); if (ip) out.push(p); if (ip !== iq) { const t = (X - p[0]) / (q[0] - p[0]); out.push([X, p[1] + t * (q[1] - p[1])]); } } return out; };
   return clip(clip(poly, x => x >= xa, xa), x => x <= xb, xb);
@@ -3501,20 +3589,25 @@ PB.dash = (g, grp, car, m, k, p) => {
     return { out: [-1, 0.5, 0] };
   }
   const up = tt.up, body = m.p(up === 'carbon' ? MS.carbon : MS.dashS), top = up ? m.p(upS(ci, up)) : m.p(MS.dashS), trim = m.p(upS(ci, up && up !== 'carbon' ? up : 'vinyl'));
-  gBox(grp, body, sx - 0.36, sx - 0.04, yb - 0.24, yb + 0.02, -zw, zw); // the moulding
-  gPad(grp, top, [sx - 0.04, yb + 0.02], [sx - 0.4, yb + 0.055], -zw, zw, 0.03, 0.014); // padded top
-  gBoxR(grp, trim, sx - 0.44, sx - 0.35, yb - 0.32, yb - 0.2, -W2 + 0.14, W2 - 0.14, 0.035); // knee roll
-  gBoxR(grp, top, sx - 0.47, sx - 0.38, yb + 0.08, yb + 0.13, zd - 0.19, zd + 0.19, 0.02); // the hood over the dials
-  gSlab(grp, top, [sx - 0.48, yb + 0.088], [sx - 0.44, yb + 0.076], zd - 0.19, zd + 0.19, 0.016);
-  if (up === 'leather' || up === 'alc') { gBox(grp, m.p(MS.stitch), sx - 0.405, sx - 0.401, yb + 0.03, yb + 0.033, -zw + 0.02, zw - 0.02); gBox(grp, m.p(MS.stitch), sx - 0.443, sx - 0.44, yb - 0.31, yb - 0.307, -W2 + 0.15, W2 - 0.15); } // contrast stitching along the lip of the top and the knee roll
-  // centre stack with two vents, heater knobs and the hazard switch
-  gBox(grp, body, sx - 0.42, sx - 0.3, g.ys + 0.3, yb - 0.02, -0.13, 0.13);
+  // the moulding, lofted across the car: its padded top rises into the hood over the dials, so the cluster sits right under it, nothing floating
+  const hw = z => sstep(0.24, 0.17, Math.abs(z - zd)), L = (a, b, w) => a + (b - a) * w, P = (pts, w) => pts.map(([a, b, c, d]) => [sx + L(a, c ?? a, w), yb + L(b, d ?? b, w)]);
+  const zs = [...new Set([...lsteps(26).map(t => -zw + 2 * zw * t), ...[-0.25, -0.22, -0.2, -0.17, -0.12, 0.12, 0.17, 0.2, 0.22, 0.25].map(d => zd + d)].filter(z => z > -zw + 0.01 && z < zw - 0.01).map(z => +z.toFixed(4)))].sort((a, b) => a - b);
+  const padC = [[-0.02, 0.012], [-0.2, 0.035, -0.2, 0.075], [-0.36, 0.058, -0.38, 0.132], [-0.405, 0.05, -0.478, 0.127], [-0.395, 0.028, -0.462, 0.103], [-0.37, 0.018, -0.415, 0.088], [-0.3, 0.016, -0.3, 0.055], [-0.15, 0.0], [-0.035, -0.008]];
+  const bodyC = [[-0.03, 0.0], [-0.2, 0.022, -0.2, 0.05], [-0.37, 0.03, -0.41, 0.09], [-0.366, 0.0, -0.418, 0.078], [-0.36, -0.1, -0.418, -0.07], [-0.36, -0.19], [-0.37, -0.3], [-0.34, -0.33], [-0.05, -0.25]];
+  const ring = (C, n) => zs.map(z => crRing(P(C, hw(z)), n).map(([x, y]) => [x, y, z]));
+  gLoft(grp, top, ring(padC, 44), 0.015, 0.015); gLoft(grp, body, ring(bodyC, 40), 0.012, 0.012);
+  const zk = W2 - 0.14, kC = [[-0.36, -0.2], [-0.43, -0.235], [-0.447, -0.275], [-0.43, -0.316], [-0.35, -0.326], [-0.33, -0.26]]; // the knee roll
+  gLoft(grp, trim, lsteps(12).map(t => crRing(P(kC, 0), 28).map(([x, y]) => [x, y, -zk + 2 * zk * t])), 0.025, 0.025);
+  if (up === 'leather' || up === 'alc') { const st2 = m.p(MS.stitch); gTube(grp, st2, zs.map(z => { const w = hw(z); return [sx + L(-0.4, -0.47, w), yb + L(0.047, 0.122, w) + 0.003, z]; }), 0.0016, false, 60); gTube(grp, st2, lsteps(10).map(t => [sx - 0.445, yb - 0.275, -zk + 0.03 + (2 * zk - 0.06) * t]), 0.0016, false, 20); } // contrast stitching along the lip of the top and the knee roll
+  // centre stack with two vents, heater knobs and the hazard switch: a rounded column running down into the console
+  const yS0 = g.ys + 0.3, yS1 = yb - 0.02, stk = rrProf(0.35, 0.18, [4, 6, 4]);
+  gLoft(grp, body, lsteps(8).map(t => { const y = yS0 + (yS1 - yS0) * t, hz = 0.13 - 0.012 * (1 - t); return stk.map(([u, v]) => [sx - 0.3 - v * 0.12, y, u * hz]); }), 0.015, 0);
   for (const z of [-0.07, 0.07]) { gBox(grp, bk, sx - 0.425, sx - 0.41, yb - 0.11, yb - 0.04, z - 0.05, z + 0.05); for (let i = 0; i < 4; i++) gBox(grp, m.p(MS.dark), sx - 0.43, sx - 0.425, yb - 0.1 + i * 0.017, yb - 0.096 + i * 0.017, z - 0.046, z + 0.046); }
   for (const z of [-0.07, 0, 0.07]) { gCyl(grp, ch, 0.014, 0.012, 'x', sx - 0.428, yb - 0.26, z, 8); gBox(grp, m.p(MS.white), sx - 0.436, sx - 0.434, yb - 0.255, yb - 0.25, z - 0.002, z + 0.002); }
   gBox(grp, m.p(MS.red), sx - 0.43, sx - 0.42, yb - 0.035, yb - 0.02, -0.012, 0.012); // hazard switch
   for (const sz of [1, -1]) { gBox(grp, bk, sx - 0.39, sx - 0.37, yb - 0.08, yb - 0.02, sz * (W2 - 0.3), sz * (W2 - 0.18)); gCyl(grp, m.p(MS.dark), 0.022, 0.012, 'x', sx - 0.392, yb - 0.05, sz * (W2 - 0.24), 12); } // outer vents
   gBox(grp, trim, sx - 0.39, sx - 0.37, yb - 0.2, yb - 0.195, -W2 + 0.2, -0.2); gBox(grp, ch, sx - 0.395, sx - 0.387, yb - 0.17, yb - 0.155, -W2 + 0.42, -W2 + 0.48); // the glovebox and its catch
-  if (p && p.c < 0.45) { const sd = seeded(hashStr(p.u || 'd')); for (let i = 0; i < 2 + (p.c < 0.25 ? 3 : 0); i++) { const z = (sd() - 0.5) * 2 * (zw - 0.1), x0 = sx - 0.05 - sd() * 0.2; gSlab(grp, m.p(MS.black), [x0, yb + 0.044 + (sx - 0.04 - x0) * 0.097], [x0 - 0.12, yb + 0.044 + (sx - 0.04 - x0 + 0.12) * 0.097], z, z + 0.004, 0.034); } } // the sun has split the top
+  if (p && p.c < 0.45) { const sd = seeded(hashStr(p.u || 'd')); for (let i = 0; i < 2 + (p.c < 0.25 ? 3 : 0); i++) { const z = (sd() - 0.5) * 2 * (zw - 0.1), x0 = sx - 0.06 - sd() * 0.18, ty = x => yb + 0.0145 + (sx - 0.02 - x) * 0.128; gSlab(grp, m.p(MS.black), [x0, ty(x0)], [x0 - 0.12, ty(x0 - 0.12)], z, z + 0.004, 0.006); } } // the sun has split the top
   return { out: [-1, 0.5, 0] };
 };
 PB.clus = (g, grp, car, m, k, p) => {
@@ -3568,36 +3661,45 @@ PB.radio = (g, grp, car, m, k, p) => {
   return { out: [-1, 0, 0] };
 };
 // a front seat. sz 1: the driver's side (+z) · the styles: factory, sport, bucket (fibreglass or carbon shell), power leather
+function seatFrame(g, grp, m, sx, yHi, zc, sz, lever = true) { // what a seat stands on: a pan, four pressed brackets down to the runners, tubes across and the height lever
+  const dk = m.p(MS.dark), y0 = g.ys + 0.085, yH = Math.max(y0 + 0.03, yHi);
+  gBox(grp, dk, sx - 0.99, sx - 0.61, yH - 0.014, yH, zc - 0.19, zc + 0.19, 0.006);
+  for (const z of [zc - 0.17, zc + 0.17]) { gSlab(grp, dk, [sx - 0.63, y0], [sx - 0.67, yH - 0.006], z - 0.006, z + 0.006, 0.05); gSlab(grp, dk, [sx - 0.97, y0], [sx - 0.93, yH - 0.006], z - 0.006, z + 0.006, 0.06); }
+  for (const x of [sx - 0.65, sx - 0.95]) gCyl(grp, dk, 0.011, 0.34, 'z', x, (y0 + yH) / 2, zc, 10);
+  if (lever) { const zo = zc + sz * 0.2; gSlab(grp, m.p(MS.black), [sx - 0.8, yH - 0.03], [sx - 0.66, yH - 0.045], zo - 0.006, zo + 0.006, 0.022); }
+}
 function seatGeo(g, grp, car, m, sz, tt, p) {
   const { sx, yc: yc0, zd } = cockpitAt(g), yb = g.yb, sleek = g.sleek, st = tt.st || 'std', yc = yc0 - (tt.lo || 0), zc = sz * zd, ci = icOf(car), dk = m.p(MS.dark);
   const zi = zc - sz * 0.24, zo = zc + sz * 0.24, sb = sz > 0 ? [zi, zo] : [zo, zi], yTop = yb + (sleek ? 0.3 : 0.36);
   for (const z of [zc - 0.17, zc + 0.17]) gBox(grp, dk, sx - 1.08, sx - 0.5, g.ys + 0.065, g.ys + 0.085, z - 0.015, z + 0.015); // runners
-  if (st === 'bucket') { // one-piece shell: pan, tall wings, head restraint and harness slots; pads in suede
+  const xF = sx - 0.55, xB = sx - 1.03, yTopB = yb + (sleek ? 0.12 : 0.17), lean = (yTop - yc) * 0.27; // the backrest leans back about 15 degrees
+  if (st === 'bucket') { // a one-piece moulded shell: deep thigh and shoulder wings, the head restraint part of it, harness slots; suede pads inside
     const sh = m.p(upS(ci, tt.up)), pad = m.p(upS(ci, 'alc')), y0 = yc - 0.08;
-    for (const z of [zc - 0.2, zc + 0.2]) gBox(grp, dk, sx - 1.05, sx - 0.6, g.ys + 0.085, y0, z - 0.012, z + 0.012); // side mounts
-    gBox(grp, sh, sx - 1.0, sx - 0.56, y0, y0 + 0.02, zc - 0.22, zc + 0.22); gBoxR(grp, pad, sx - 0.98, sx - 0.6, y0 + 0.012, yc + 0.0, zc - 0.17, zc + 0.17, 0.03);
-    for (const e of [zc - 0.21, zc + 0.21]) { gBox(grp, sh, sx - 1.0, sx - 0.62, y0, yc + 0.07, e - 0.012, e + 0.012); gSlab(grp, sh, [sx - 1.01, y0], [sx - 1.15, yTop - 0.02], e - 0.012, e + 0.012, 0.16); } // thigh and shoulder wings
-    gSlab(grp, sh, [sx - 1.03, y0], [sx - 1.17, yTop + 0.02], zc - 0.21, zc + 0.21, 0.02); gPad(grp, pad, [sx - 1.0, yc], [sx - 1.13, yTop - 0.03], zc - 0.17, zc + 0.17, 0.05, 0.022);
-    for (const z of [zc - 0.065, zc + 0.065]) gBox(grp, m.p(MS.black), sx - 1.165, sx - 1.13, yb + 0.13, yb + 0.18, z - 0.025, z + 0.025); // harness slots
-    gBox(grp, m.p(MS.black), sx - 1.0, sx - 0.98, y0 + 0.01, y0 + 0.06, zc - 0.03, zc + 0.03); // the crotch-strap slot
-  } else if (st === 'lux') { // deep cushions, a separate head restraint on chrome posts, the motor and switches on the side
+    for (const z of [zc - 0.2, zc + 0.2]) { gSlab(grp, dk, [sx - 0.62, g.ys + 0.085], [sx - 0.66, y0 + 0.03], z - 0.005, z + 0.005, 0.06); gSlab(grp, dk, [sx - 1.0, g.ys + 0.085], [sx - 0.96, y0 + 0.03], z - 0.005, z + 0.005, 0.07); gBox(grp, dk, sx - 1.03, sx - 0.6, g.ys + 0.085, g.ys + 0.1, z - 0.012, z + 0.012, 0.004); } // side mounts bolted to the shell
+    uCush(grp, sh, { xf: xF - 0.01, xr: xB + 0.02, yb: y0, yt: y0 + 0.03, zc, hw: 0.235, bol: 0.11, b0: 0.6, b1: 0.95, tilt: 0.02, sink: 0, roll: 0.025, ins: { mat: pad, u: 0.62 } });
+    const B = uBack(grp, sh, { xb: xB + 0.04, yb: y0 + 0.01, xt: xB - lean - 0.02, yt: yTop + 0.03, zc, hw: [[0, 0.235], [0.62, 0.245], [0.74, 0.2], [0.82, 0.135], [1, 0.14]], th: 0.035, wing: [[0, 0.13], [0.6, 0.15], [0.78, 0.06], [1, 0.05]], b0: 0.62, b1: 0.95, cap1: 0.03, n: 14, ins: { mat: pad, u: 0.6, s0: 0.05, s1: 0.95 } });
+    for (const u of [-0.3, 0.3]) { const a = B.at(u, 0, 0.78), b2 = B.at(u, 1, 0.78); gBox(grp, m.p(MS.black), Math.min(a[0], b2[0]) - 0.006, Math.max(a[0], b2[0]) + 0.012, a[1] - 0.025, a[1] + 0.025, a[2] - 0.022, a[2] + 0.022, 0.004); } // harness slots through the shell
+    gBox(grp, m.p(MS.black), xF - 0.06, xF - 0.04, y0 + 0.01, y0 + 0.05, zc - 0.03, zc + 0.03, 0.003); // the crotch-strap slot
+  } else if (st === 'lux') { // deep pleated cushions, a separate head restraint on chrome posts, the motor and switches on the side
     const lt = m.p(upS(ci, 'leather'));
-    gBox(grp, dk, sx - 1.0, sx - 0.6, g.ys + 0.085, yc0 - 0.04, zc - 0.2, zc + 0.2); // the frame and its motors
-    gBoxR(grp, lt, sx - 1.03, sx - 0.54, yc - 0.05, yc + 0.02, sb[0], sb[1], 0.032); gPad(grp, lt, [sx - 1.0, yc], [sx - 1.14, yb + 0.2], zi, zo, 0.13, 0.045);
-    for (const e of [zi, zo]) { gPad(grp, lt, [sx - 1.0, yc + 0.02], [sx - 1.12, yb + 0.1], e - 0.035, e + 0.035, 0.15, 0.03); gBoxR(grp, lt, sx - 1.0, sx - 0.58, yc - 0.03, yc + 0.045, e - 0.035, e + 0.035, 0.03); }
-    for (const z of [zc - 0.07, zc + 0.07]) gBeam(grp, m.p(MS.chrome), [sx - 1.14, yb + 0.2, z], [sx - 1.15, yb + 0.25, z], 0.006, 6);
-    gBoxR(grp, lt, sx - 1.19, sx - 1.09, yb + 0.25, yb + 0.37, zc - 0.13, zc + 0.13, 0.04);
+    seatFrame(g, grp, m, sx, yc - 0.05, zc, sz, false); for (const x of [sx - 0.72, sx - 0.88]) gCyl(grp, m.p(MS.black), 0.028, 0.09, 'z', x, (g.ys + yc) / 2, zc + sz * 0.12, 14); // the frame and its motors
+    uCush(grp, lt, { xf: xF + 0.01, xr: xB, yb: yc - 0.055, yt: yc + 0.02, zc, hw: 0.245, bol: 0.03, pleat: 0.005, tilt: 0.012, roll: 0.035 });
+    uBack(grp, lt, { xb: xB + 0.03, yb: yc - 0.01, xt: xB - lean + 0.0, yt: yb + 0.21, zc, hw: [[0, 0.245], [1, 0.225]], th: 0.11, wing: 0.045, lum: 0.02, dip: 0.008, cap1: 0.045 });
+    for (const z of [zc - 0.07, zc + 0.07]) gBeam(grp, m.p(MS.chrome), [sx - 1.15, yb + 0.2, z], [sx - 1.16, yb + 0.26, z], 0.006, 6);
+    uBack(grp, lt, { xb: sx - 1.16, yb: yb + 0.235, xt: sx - 1.18, yt: yb + 0.385, zc, hw: [[0, 0.135], [1, 0.12]], th: 0.085, cap0: 0.03, cap1: 0.035, off: -0.04, n: 6, ku: 0.35, kv: 0.45 }); // the head restraint
     for (let i = 0; i < 3; i++) gBox(grp, m.p(MS.chrome), sx - 0.86 + i * 0.05, sx - 0.83 + i * 0.05, yc - 0.03, yc - 0.015, zo + sz * 0.035, zo + sz * 0.04); // the switches
-    for (let i = 0; i < 4; i++) gBox(grp, m.p(MS.stitch), sx - 1.025, sx - 0.55, yc + 0.021, yc + 0.023, zc - 0.12 + i * 0.08, zc - 0.118 + i * 0.08); // pleats
-  } else { // factory or sport: cushion, backrest, head restraint and bolsters (much bigger on the sport seat)
-    const cov = m.p(upS(ci, st === 'sport' ? 'cloth' : 'vinyl')), side = st === 'sport' ? m.p(upS(ci, 'leather')) : cov, bw = st === 'sport' ? 0.045 : 0.03, bh = st === 'sport' ? 0.07 : 0.03;
-    gBox(grp, dk, sx - 1.0, sx - 0.6, g.ys + 0.085, yc0 - 0.06, zc - 0.19, zc + 0.19);
-    gBoxR(grp, cov, sx - 1.02, sx - 0.56, yc0 - 0.07 - (tt.lo || 0), yc, sb[0], sb[1], 0.03);
-    gPad(grp, cov, [sx - 1.0, yc - 0.02], [sx - 1.13, yb + (sleek ? 0.12 : 0.17)], zi, zo, 0.1, 0.035);
-    if (st === 'sport') { gPad(grp, side, [sx - 1.03, yb + 0.16], [sx - 1.16, yTop], zc - 0.13, zc + 0.13, 0.08, 0.03); for (const z of [zc - 0.06, zc + 0.06]) gBox(grp, m.p(MS.black), sx - 1.165, sx - 1.12, yb + 0.24, yb + 0.28, z - 0.02, z + 0.02); }
-    else { gBoxR(grp, cov, sx - 1.17, sx - 1.08, yb + (sleek ? 0.14 : 0.2), yb + (sleek ? 0.3 : 0.36), zc - 0.12, zc + 0.12, 0.035); gBeam(grp, m.p(MS.chrome), [sx - 1.08, yb + (sleek ? 0.14 : 0.2), zc - 0.05], [sx - 1.1, yb + (sleek ? 0.1 : 0.16), zc - 0.05], 0.008, 4); }
-    for (const e of [zi, zo]) { gPad(grp, side, [sx - 1.0, yc], [sx - 1.11, yb + 0.02], e - bw, e + bw, 0.12 + (st === 'sport' ? 0.05 : 0), 0.025); gBoxR(grp, side, sx - 1.0, sx - 0.6, yc - 0.02, yc + bh, e - bw, e + bw, 0.022); }
-    if (st === 'sport') for (const y of [yc + 0.0, yb + 0.05]) gBox(grp, m.p(MS.stitch), sx - 1.06, sx - 0.57, y, y + 0.003, zc - 0.002, zc + 0.002);
+  } else { // factory or sport: cushion and backrest, a head restraint on posts (factory) or part of the backrest (sport); sport bolsters in leather
+    const cov = m.p(upS(ci, st === 'sport' ? 'cloth' : 'vinyl')), side = st === 'sport' ? m.p(upS(ci, 'leather')) : cov, sp = st === 'sport';
+    seatFrame(g, grp, m, sx, yc0 - 0.075 - (tt.lo || 0), zc, sz);
+    uCush(grp, side, { xf: xF, xr: xB, yb: yc0 - 0.075 - (tt.lo || 0), yt: yc, zc, hw: 0.24, bol: sp ? 0.065 : 0.014, dip: sp ? 0 : 0.004, roll: 0.032, ins: sp ? { mat: cov, u: 0.56 } : null });
+    if (sp) uBack(grp, side, { xb: xB + 0.03, yb: yc - 0.02, xt: xB - lean - 0.02, yt: yTop, zc, hw: [[0, 0.24], [0.6, 0.245], [0.72, 0.21], [0.8, 0.14], [1, 0.145]], th: 0.085, wing: [[0, 0.07], [0.62, 0.08], [0.8, 0.02], [1, 0.02]], lum: 0.015, n: 14, ins: { mat: cov, u: 0.55, s0: 0.05, s1: 0.68 } });
+    else {
+      uBack(grp, cov, { xb: xB + 0.03, yb: yc - 0.02, xt: xB - lean * (yTopB - yc) / (yTop - yc), yt: yTopB, zc, hw: [[0, 0.24], [1, 0.225]], th: 0.095, wing: 0.018, lum: 0.012, dip: 0.004 });
+      const hx = sx - 1.13 - lean * 0.3, hy0 = yb + (sleek ? 0.14 : 0.2), hy1 = yb + (sleek ? 0.3 : 0.36);
+      for (const z of [zc - 0.05, zc + 0.05]) gBeam(grp, m.p(MS.chrome), [hx + 0.03, hy0 + 0.02, z], [hx + 0.03, hy0 - 0.05, z], 0.006, 6);
+      uBack(grp, cov, { xb: hx, yb: hy0, xt: hx - 0.02, yt: hy1, zc, hw: [[0, 0.125], [1, 0.11]], th: 0.075, cap0: 0.028, cap1: 0.032, n: 6, ku: 0.35, kv: 0.45 }); // the head restraint
+    }
+    if (sp) { const hy = yb + 0.26; for (const z of [zc - 0.06, zc + 0.06]) gBox(grp, m.p(MS.black), sx - 1.2, sx - 1.1, hy - 0.02, hy + 0.02, z - 0.02, z + 0.02, 0.004); }
   }
   if (p && p.c < 0.45 && st !== 'bucket') { // worn through: the bolster has split and the foam shows
     const sd = seeded(hashStr(p.u || 's')), n = p.c < 0.2 ? 3 : 1;
@@ -3624,24 +3726,24 @@ PB.swheel = (g, grp, car, m, k, p) => {
   const wo = new THREE.Group(), wi = new THREE.Group(); wo.position.set(sx - 0.52 - (qr ? 0.035 : 0), yb - 0.06, zd); wo.rotation.y = Math.PI / 2; wo.rotation.x = g.sleek ? 0.28 : 0.42; wo.add(wi); wi.userData.swheel = 1; grp.add(wo);
   const R = (g.sleek ? 0.165 : 0.185) * (tt.R || 1), add = (geo, mt, f) => { const o = new THREE.Mesh(geo, mt); o.userData.keep = 1; if (f) f(o); wi.add(o); return o; };
   const rimM = st === 'std' ? m.p(MS.swRim) : st === 'qr' ? m.p(upS(0, 'alc')) : st === 'pad' ? m.p(MS.carbon) : m.p(upS(0, 'leather')), hub = m.p(MS.swHub), al = m.p(MS.aluB);
-  const spoke = (a, w, mt, z0 = 0, z1 = 0) => { const L = R - 0.03; add(new THREE.BoxGeometry(L, w, 0.008), mt, o => { o.position.set(Math.cos(a) * (L / 2 + 0.02), Math.sin(a) * (L / 2 + 0.02), (z0 + z1) / 2); o.rotation.z = a; }); };
+  const spoke = (a, w, mt, z0 = 0, z1 = 0) => { const L = R - 0.03; add(boxGeo(L, w, 0.011, 0.0035), mt, o => { o.position.set(Math.cos(a) * (L / 2 + 0.02), Math.sin(a) * (L / 2 + 0.02), (z0 + z1) / 2); o.rotation.z = a; }); };
   if (st === 'pad') { // flat-bottomed carbon rim, a centre plate with buttons, paddles behind
-    add(new THREE.TorusGeometry(R, 0.018, 8, 40, Math.PI * 2 * 0.82), m.p(upS(0, 'alc')), o => { o.rotation.z = -Math.PI / 2 + Math.PI * 2 * 0.09; });
-    const yb2 = -R * Math.cos(Math.PI * 2 * 0.09); add(new THREE.CylinderGeometry(0.018, 0.018, 2 * R * Math.sin(Math.PI * 2 * 0.09), 8), rimM, o => { o.rotation.z = Math.PI / 2; o.position.y = yb2; });
-    add(new THREE.BoxGeometry(R * 1.3, R * 0.62, 0.02), rimM, o => { o.position.set(0, -0.005, 0.012); });
+    add(new THREE.TorusGeometry(R, 0.018, DET.lo ? 8 : 12, dsg(44), Math.PI * 2 * 0.82), m.p(upS(0, 'alc')), o => { o.rotation.z = -Math.PI / 2 + Math.PI * 2 * 0.09; });
+    const yb2 = -R * Math.cos(Math.PI * 2 * 0.09); add(new THREE.CylinderGeometry(0.018, 0.018, 2 * R * Math.sin(Math.PI * 2 * 0.09), DET.lo ? 8 : 12), rimM, o => { o.rotation.z = Math.PI / 2; o.position.y = yb2; });
+    add(boxGeo(R * 1.3, R * 0.62, 0.02, 0.007), rimM, o => { o.position.set(0, -0.005, 0.012); });
     for (const [bx, by, c] of [[-0.05, 0.03, MS.red], [0.05, 0.03, MS.yellow], [-0.05, -0.03, MS.blue], [0.05, -0.03, MS.white]]) add(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 10), m.p(c), o => { o.rotation.x = Math.PI / 2; o.position.set(bx, by, -0.002); });
     for (const sd of [1, -1]) add(new THREE.BoxGeometry(0.05, 0.11, 0.005), al, o => { o.position.set(sd * R * 0.72, 0.02, 0.045); }); // paddles
     add(new THREE.BoxGeometry(0.06, 0.012, 0.004), m.p(MS.ledR), o => { o.position.set(0, R * 0.42, -0.004); }); // shift lights in the wheel
   } else {
-    add(new THREE.TorusGeometry(R, st === 'std' ? 0.0165 : 0.021, 8, 34), rimM);
+    add(new THREE.TorusGeometry(R, st === 'std' ? 0.0165 : 0.021, DET.lo ? 8 : 12, dsg(52)), rimM);
     if (st === 'std' && g.M.yr < 1976) { add(new THREE.TorusGeometry(R * 0.62, 0.005, 5, 28, Math.PI), m.p(MS.chrome), o => { o.rotation.z = Math.PI; }); for (const a of [-0.35, Math.PI + 0.35]) spoke(a, 0.024, hub); } // a big thin rim, two spokes and a horn ring
     else if (st === 'std') for (const a of [0, Math.PI, -Math.PI / 2]) spoke(a, 0.03, hub);
     else if (st === 'dish') { for (const a of [0, Math.PI, -Math.PI / 2]) { const L = R - 0.02; add(new THREE.BoxGeometry(L, 0.026, 0.006), al, o => { o.position.set(Math.cos(a) * (L / 2 + 0.01), Math.sin(a) * (L / 2 + 0.01), 0.03); o.rotation.z = a; }); } for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(new THREE.CylinderGeometry(0.004, 0.004, 0.01, 6), m.p(MS.dark), o => { o.rotation.x = Math.PI / 2; o.position.set(Math.cos(a) * R * 0.55, Math.sin(a) * R * 0.55, 0.026); }); } }
     else { for (const a of [0, Math.PI, -Math.PI / 2]) spoke(a, 0.034, al); for (const a of [0, Math.PI]) for (const r0 of [0.45, 0.7]) add(new THREE.CylinderGeometry(0.007, 0.007, 0.012, 8), m.p(MS.dark), o => { o.rotation.x = Math.PI / 2; o.position.set(Math.cos(a) * R * r0, Math.sin(a) * R * r0, 0); }); }
     if (st !== 'std') add(new THREE.BoxGeometry(0.012, 0.025, 0.006), m.p(MS.yellow), o => { o.position.set(0, R + 0.001, -0.012); }); // the straight-ahead marker
   }
-  add(new THREE.CylinderGeometry(st === 'dish' ? 0.04 : 0.055, 0.06, 0.04, 16), st === 'pad' ? m.p(MS.dark) : hub, o => { o.rotation.x = Math.PI / 2; o.position.z = st === 'dish' ? 0.05 : 0.01; });
-  add(new THREE.CylinderGeometry(0.026, 0.026, 0.006, 14), m.p(st === 'std' ? MS.black : MS.red), o => { o.rotation.x = Math.PI / 2; o.position.z = st === 'dish' ? 0.026 : -0.012; }); // the horn push
+  add(cylGeo(0.06, 0.04, dsg(22), st === 'dish' ? 0.04 : 0.055), st === 'pad' ? m.p(MS.dark) : hub, o => { o.rotation.x = Math.PI / 2; o.position.z = st === 'dish' ? 0.05 : 0.01; });
+  add(cylGeo(0.026, 0.006, dsg(18)), m.p(st === 'std' ? MS.black : MS.red), o => { o.rotation.x = Math.PI / 2; o.position.z = st === 'dish' ? 0.026 : -0.012; }); // the horn push
   if (qr) { gCyl(grp, al, 0.032, 0.035, 'x', sx - 0.5, yb - 0.075, zd, 14); gCyl(grp, m.p(MS.blue), 0.035, 0.008, 'x', sx - 0.515, yb - 0.073, zd, 14); } // the quick-release boss
   return { out: [-0.8, 0.5, 0.4] };
 };
@@ -3650,9 +3752,14 @@ PB.lever = (g, grp, car, m, k, p) => { // the lever in its boot on the tunnel (a
   const seq = car.parts.gbox && tierOf(car.parts.gbox).seq, h = st === 'std' ? 0.2 : st === 'short' ? 0.15 : 0.13;
   if (seq) { gBox(grp, al, gx - 0.1, gx + 0.06, gy, gy + 0.012, -0.04, 0.04); gBox(grp, bk, gx - 0.08, gx + 0.04, gy + 0.012, gy + 0.016, -0.006, 0.006); gBeam(grp, al, [gx - 0.02, gy + 0.01, 0], [gx - 0.03, gy + 0.22, 0], 0.009, 8); gBox(grp, bk, gx - 0.05, gx - 0.01, gy + 0.21, gy + 0.25, -0.016, 0.016); return { out: [0, 1, 0] }; }
   if (st === 'billet') { gBox(grp, al, gx - 0.06, gx + 0.06, gy, gy + 0.012, -0.05, 0.05); for (const a of [[-0.045, -0.035], [0.045, -0.035], [-0.045, 0.035], [0.045, 0.035]]) gCyl(grp, m.p(MS.dark), 0.005, 0.006, 'y', gx + a[0], gy + 0.014, a[1], 6); }
-  else { gCyl(grp, bk, 0.045, 0.05, 'y', gx, gy + 0.02, 0, 8); gCyl(grp, m.p(upS(0, st === 'std' ? 'vinyl' : 'leather')), 0.04, 0.06, 'y', gx, gy + 0.065, 0, 10, 0.014); } // the boot
+  else { // the boot: square where it clips into the console, gathered round the stick in soft folds
+    const H = 0.07, na = dsg(28), lean = y => -0.03 * Math.max(0, y - gy - 0.04) / (h - 0.04);
+    gBox(grp, bk, gx - 0.064, gx + 0.064, gy - 0.004, gy + 0.009, -0.06, 0.06, 0.0045); // the bezel
+    gLoft(grp, m.p(upS(0, st === 'std' ? 'vinyl' : 'leather')), lsteps(14).map(t => { const yy = gy + 0.007 + t * H, r = lerp(0.054, 0.0125, Math.pow(t, 0.7)) * (1 + 0.075 * Math.sin(t * Math.PI * 5) * (1 - t)), e = lerp(5, 2, Math.sqrt(t));
+      return Array.from({ length: na }, (_, i) => { const a = i / na * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), q = Math.pow(Math.pow(Math.abs(c), e) + Math.pow(Math.abs(sn), e), -1 / e); return [gx + lean(yy) + c * q * r, yy, sn * q * r * 0.94]; }); }), 0, 0.003);
+  }
   gBeam(grp, st === 'billet' ? m.p(MS.dark) : ch, [gx, gy + 0.04, 0], [gx - 0.03, gy + h, 0], st === 'billet' ? 0.009 : 0.008, 6);
-  const kn = new THREE.Mesh(new THREE.SphereGeometry(st === 'billet' ? 0.03 : 0.028, 14, 10), st === 'billet' ? m.p(MS.chrome) : st === 'short' ? al : bk); kn.position.set(gx - 0.032, gy + h + 0.015, 0); grp.add(kn);
+  const kn = new THREE.Mesh(new THREE.SphereGeometry(st === 'billet' ? 0.03 : 0.028, dsg(22), dsg(16)), st === 'billet' ? m.p(MS.chrome) : st === 'short' ? al : bk); kn.position.set(gx - 0.032, gy + h + 0.015, 0); grp.add(kn);
   if (st !== 'std') gCyl(grp, m.p(MS.white), 0.012, 0.002, 'y', gx - 0.032, gy + h + 0.044, 0, 10); // the shift pattern on top
   return { out: [0, 1, 0] };
 };
@@ -3666,8 +3773,9 @@ PB.pedals = (g, grp, car, m, k, p) => { // clutch, brake and throttle; they go d
       if (kp === 'brk') for (const sd of [-1, 1]) gCyl(pv, m.p(MS.chrome), 0.009, 0.07, 'x', 0.03, 0.06, sd * 0.02, 8); // twin master cylinders
     } else {
       pv.position.set(sx - 0.04, g.ys + 0.36, z);
-      gBeam(pv, bk, [-0.07, -0.16, 0], [0, 0, 0], 0.008, 4);
-      gBox(pv, st === 'alloy' ? al : m.p(MS.rubber), -0.08, -0.06, -0.26, -0.16, -w / 2, w / 2);
+      gSlab(pv, bk, [-0.07, -0.16], [0, 0.005], -0.0055, 0.0055, 0.014); gCyl(pv, bk, 0.011, 0.024, 'z', 0, 0, 0, 12); // the pressed arm on its pivot
+      gBox(pv, st === 'alloy' ? al : m.p(MS.rubber), -0.08, -0.06, -0.26, -0.16, -w / 2, w / 2, 0.006);
+      if (st !== 'alloy') for (let i = 0; i < 4; i++) gBox(pv, m.p(MS.rubber), -0.084, -0.079, -0.247 + i * 0.024, -0.241 + i * 0.024, -w / 2 + 0.006, w / 2 - 0.006, 0.002); // the ribs
       if (st === 'alloy') for (let i = 0; i < 3; i++) gCyl(pv, bk, 0.006, 0.022, 'x', -0.07, -0.235 + i * 0.03, 0, 8);
     }
     pv.traverse(o => { if (o.isMesh) o.userData.keep = 1; });
@@ -3679,17 +3787,24 @@ PB.pedals = (g, grp, car, m, k, p) => { // clutch, brake and throttle; they go d
 PB.rseat = (g, grp, car, m, k, p) => {
   const { sx } = cockpitAt(g), W2 = g.W / 2, yb = g.yb, tt = p ? tierOf(p) : T.rseat.tiers[0], ci = icOf(car), cov = m.p(tt.st === 'shell' ? MS.gel : upS(ci, 'vinyl')), pad = m.p(upS(ci, 'alc'));
   if (!g.sleek && g.dEnd < sx - 1.25) { // a full bench
-    if (tt.st === 'shell') for (const z of [-0.36, 0.36]) { gBox(grp, cov, g.dEnd - 0.05, sx - 1.25, g.ys + 0.06, g.ys + 0.27, z - 0.2, z + 0.2); gSlab(grp, cov, [g.dEnd - 0.03, g.ys + 0.25], [g.dEnd - 0.15, yb + 0.14], z - 0.2, z + 0.2, 0.03); }
-    else { gBoxR(grp, cov, g.dEnd - 0.05, sx - 1.25, g.ys + 0.06, g.ys + 0.27, -W2 + 0.14, W2 - 0.14, 0.04); gPad(grp, cov, [g.dEnd - 0.03, g.ys + 0.25], [g.dEnd - 0.15, yb + 0.14], -W2 + 0.14, W2 - 0.14, 0.1, 0.04); for (const z of [-0.36, 0.36]) gBoxR(grp, cov, g.dEnd - 0.2, g.dEnd - 0.11, yb + 0.15, yb + 0.28, z - 0.11, z + 0.11, 0.035); for (const z of [-0.12, 0.12]) gBox(grp, m.p(MS.stitch), g.dEnd - 0.04, sx - 1.26, g.ys + 0.272, g.ys + 0.274, z - 0.002, z + 0.002); }
-    if (tt.st === 'shell') for (const z of [-0.36, 0.36]) gBox(grp, pad, g.dEnd - 0.02, sx - 1.3, g.ys + 0.27, g.ys + 0.29, z - 0.16, z + 0.16);
+    if (tt.st === 'shell') for (const z of [-0.36, 0.36]) { // two moulded race seats with pads
+      uCush(grp, cov, { xf: sx - 1.25, xr: g.dEnd - 0.05, yb: g.ys + 0.06, yt: g.ys + 0.22, zc: z, hw: 0.2, bol: 0.07, b0: 0.6, b1: 0.95, sink: 0, roll: 0.02, ins: { mat: pad, u: 0.6 } });
+      uBack(grp, cov, { xb: g.dEnd - 0.02, yb: g.ys + 0.22, xt: g.dEnd - 0.15, yt: yb + 0.14, zc: z, hw: 0.2, th: 0.03, wing: 0.09, b0: 0.6, b1: 0.95, cap1: 0.025, ins: { mat: pad, u: 0.6, s0: 0.06, s1: 0.92 } });
+    }
+    else { // a full bench: one cushion and one back, each dished where the two outer passengers sit, and two head restraints
+      const sW = (x, y) => g.rb ? rbSideZ(g, x, y) - 0.075 : W2 - 0.14, hb = sW(sx - 1.4, g.ys + 0.27), dish = u => Math.exp(-(((Math.abs(u) - 0.52) / 0.24) ** 2)); // out to the side trim
+      uCush(grp, cov, { xf: sx - 1.25, xr: g.dEnd - 0.05, yb: g.ys + 0.06, yt: g.ys + 0.27, zc: 0, hw: hb, ku: 0.07, bol: 0.012, b0: 0.86, b1: 0.98, topF: u => -0.014 * dish(u), roll: 0.035, nt: 26 });
+      uBack(grp, cov, { xb: g.dEnd - 0.02, yb: g.ys + 0.24, xt: g.dEnd - 0.15, yt: yb + 0.14, zc: 0, hw: [[0, sW(g.dEnd - 0.02, g.ys + 0.24)], [1, sW(g.dEnd - 0.15, yb + 0.14)]], ku: 0.07, th: 0.1, wing: 0.012, b0: 0.86, b1: 0.98, frontF: u => -0.012 * dish(u), lum: 0.01, nt: 24, cap1: 0.04 });
+      for (const z of [-0.36, 0.36]) uBack(grp, cov, { xb: g.dEnd - 0.16, yb: yb + 0.15, xt: g.dEnd - 0.17, yt: yb + 0.28, zc: z, hw: [[0, 0.11], [1, 0.1]], th: 0.07, cap0: 0.025, cap1: 0.03, n: 6, ku: 0.35, kv: 0.45, off: -0.035 });
+    }
     return { out: [-1, 0.6, 0] };
   }
   // two small occasional seats in a 2+2: low cushions and short backrests over the wheel arches
   const x1 = sx - 1.27, xL = g.back ? g.fw + 0.08 : g.xrA + 0.18, x0 = Math.max(xL + 0.12, x1 - 0.45), yTop = Math.min(yb + 0.06, (g.yr || yb + 0.4) - 0.3);
   for (const z of [-0.3, 0.3]) {
-    if (tt.st === 'shell') { gBox(grp, cov, x0, x1, g.ys + 0.06, g.ys + 0.2, z - 0.19, z + 0.19); gSlab(grp, cov, [x0 + 0.02, g.ys + 0.18], [x0 - 0.1, yTop], z - 0.19, z + 0.19, 0.03); }
-    else { gBoxR(grp, cov, x0, x1, g.ys + 0.06, g.ys + 0.2, z - 0.19, z + 0.19, 0.035); gPad(grp, cov, [x0 + 0.02, g.ys + 0.18], [x0 - 0.1, yTop], z - 0.19, z + 0.19, 0.08, 0.032); }
-    if (tt.st === 'shell') gBox(grp, pad, x0 + 0.04, x1 - 0.02, g.ys + 0.2, g.ys + 0.215, z - 0.14, z + 0.14);
+    const sh = tt.st === 'shell';
+    uCush(grp, cov, { xf: x1, xr: x0, yb: g.ys + 0.06, yt: g.ys + (sh ? 0.17 : 0.2), zc: z, hw: 0.19, bol: sh ? 0.06 : 0.018, roll: 0.025, sink: 0.006, ins: sh ? { mat: pad, u: 0.6 } : null });
+    uBack(grp, cov, { xb: x0 + 0.03, yb: g.ys + 0.17, xt: x0 - 0.09, yt: yTop, zc: z, hw: [[0, 0.19], [1, 0.175]], th: sh ? 0.03 : 0.08, wing: sh ? 0.07 : 0.02, cap1: 0.03, ins: sh ? { mat: pad, u: 0.6, s0: 0.08, s1: 0.9 } : null });
   }
   return { out: [-1, 0.6, 0] };
 };
@@ -3699,7 +3814,8 @@ PB.carpet = (g, grp, car, m, k, p) => { // the deadening pads on the floor and t
   gBox(grp, m.p(light ? MS.cabin : MS.carpet), rear, sx - 0.05, g.ys + 0.05, g.ys + (light ? 0.056 : 0.065), -W2 + 0.1, W2 - 0.1);
   gSlab(grp, m.p(light ? MS.cabin : MS.carpet), [sx - 0.05, g.ys + 0.065], [sx + 0.02, g.ys + 0.3], -W2 + 0.14, W2 - 0.14, 0.012); // up the toe board
   gBox(grp, m.p(MS.rubber), sx - 0.36, sx - 0.18, g.ys + 0.065, g.ys + 0.07, zd - 0.12, zd + 0.06); // heel pad
-  for (const z of [-0.08, 0.08]) gBox(grp, m.p(light ? MS.cabin : MS.carpet), sx - 1.05, sx - 0.38, g.ys + 0.065, g.ys + 0.27, z - 0.035, z + 0.035); // up the sides of the tunnel
+  const hump = rrProf(0.45, 0.5, [6, 6, 10], 6); // moulded over the transmission tunnel: one piece, wider at the floor
+  gLoft(grp, m.p(light ? MS.cabin : MS.carpet), lsteps(8).map(t => { const x = sx - 1.05 + 0.67 * t; return hump.map(([u, v]) => [x, g.ys + 0.055 + v * 0.215, u * (0.165 - 0.07 * v)]); }), 0.03, 0.05);
   if (p && p.c < 0.45) gBox(grp, m.p(MS.primer), sx - 0.34, sx - 0.24, g.ys + 0.066, g.ys + 0.068, zd - 0.1, zd + 0.02); // worn through to the metal under the heel
   return { out: [0, 1, 0] };
 };
@@ -3708,9 +3824,9 @@ PB.trim = (g, grp, car, m, k, p) => { // kick panels, the trim behind the doors,
   const zAt = (x, y) => g.rb ? rbSideZ(g, x, y) - ins : W2 - 0.08;
   for (const sz of [1, -1]) {
     const d0 = g.doors[0][1], x0 = Math.min(sx + 0.02, d0 + 0.25); // kick panel in the footwell, ahead of the door
-    if (d0 + 0.02 < x0) for (const [a, b] of [[g.ys + 0.12, yb - 0.25]]) gBox(grp, mt, d0 + 0.02, x0, a, b, sz * (zAt((d0 + x0) / 2, (a + b) / 2) - 0.02), sz * zAt((d0 + x0) / 2, (a + b) / 2));
+    if (d0 + 0.02 < x0) sidePanel(grp, mt, d0 + 0.02, x0, g.ys + 0.12, yb - 0.25, sz, zAt);
     const xr0 = g.back ? g.fw + 0.05 : Math.max(g.xrA + g.ar + 0.02, g.dEnd - 0.7); // behind the door to the back of the cabin
-    if (g.dEnd - 0.02 > xr0 + 0.05) { const ym = (g.ys + 0.15 + yb - 0.04) / 2, z = zAt((xr0 + g.dEnd) / 2, ym); gBox(grp, mt, xr0, g.dEnd - 0.02, g.ys + 0.15, yb - 0.04, sz * (z - 0.02), sz * z); }
+    if (g.dEnd - 0.02 > xr0 + 0.05) sidePanel(grp, mt, xr0, g.dEnd - 0.02, g.ys + 0.15, yb - 0.04, sz, zAt);
     gBox(grp, m.p(tt.up === 'carbon' ? MS.carbon : MS.aluB), g.doors[g.doors.length - 1][2] + 0.04, d0 - 0.04, g.ys + 0.07, g.ys + 0.085, sz * (zAt(sx - 0.8, g.ys + 0.1) - 0.1), sz * (zAt(sx - 0.8, g.ys + 0.1) - 0.02)); // sill plate
     if (car.pv) for (const D of g.doors) (g.rb ? rbDoorCard : doorCard)(g, grp, car, m, D[2] + 0.01, D[1] - 0.01, sz); // on its own (the shop's 3D picture) the trim shows its door cards too
   }
@@ -4329,9 +4445,10 @@ function rbDoorCard(g, grp, car, m, x0, x1, sz) { // the inside of the door, jus
   rbGrid(grp, trim, RB.xs(x0 + 0.04, x1 - 0.04, 0.08).map(x => RB.xs(y0, y1, 0.08).map(y => [x, y, sz * (rbSideZ(g, x, y) - ins)])));
   const xm = (x0 + x1) / 2, za = rbSideZ(g, xm, g.yb - 0.2) - ins;
   if (!up || up === 'carbon') { gBox(grp, m.p(MS.chrome), x1 - 0.22, x1 - 0.14, g.yb - 0.12, g.yb - 0.09, sz * (za - 0.02), sz * za); gBeam(grp, m.p(MS.black), [x0 + 0.25, g.yb - 0.16, sz * (za - 0.02)], [x1 - 0.3, g.yb - 0.16, sz * (za - 0.02)], 0.008, 4); return; } // a bare skin or a carbon card: a pull strap, no armrest or speaker
-  gBox(grp, trim, x0 + 0.12, x1 - 0.22, g.yb - 0.22, g.yb - 0.17, sz * (za - 0.06), sz * za);
-  gBox(grp, m.p(MS.chrome), x1 - 0.22, x1 - 0.14, g.yb - 0.12, g.yb - 0.09, sz * (za - 0.02), sz * za);
-  gCyl(grp, m.p(MS.black), 0.065, 0.01, 'z', x1 - 0.22, g.ys + 0.3, sz * (rbSideZ(g, x1 - 0.22, g.ys + 0.3) - ins - 0.006), 14);
+  const ar = rrProf(0.4, 0.45, [2, 3, 6], 3), xa = x0 + 0.12, xb = x1 - 0.22; // the armrest, moulded out of the card and following it
+  gLoft(grp, trim, lsteps(8).map(t => { const x = xa + (xb - xa) * t, rise = 0.012 * Math.sin(Math.PI * t); return ar.map(([u, v]) => { const y = g.yb - 0.195 + u * 0.028 + rise * (u + 1) / 2; return [x, y, sz * (rbSideZ(g, x, y) - ins + 0.004 - v * (0.062 - 0.012 * (u + 1) / 2))]; }); }), 0.03, 0.03);
+  const zh = rbSideZ(g, x1 - 0.18, g.yb - 0.105) - ins; gBox(grp, m.p(MS.black), x1 - 0.235, x1 - 0.125, g.yb - 0.13, g.yb - 0.08, sz * (zh - 0.012), sz * (zh + 0.004), 0.008); gBox(grp, m.p(MS.chrome), x1 - 0.22, x1 - 0.14, g.yb - 0.118, g.yb - 0.092, sz * (zh - 0.022), sz * (zh - 0.008), 0.006); // the release lever in its cup
+  const xsp = x1 - 0.22, ysp = g.ys + 0.3, zsp = rbSideZ(g, xsp, ysp) - ins; gCyl(grp, m.p(MS.black), 0.07, 0.012, 'z', xsp, ysp, sz * (zsp - 0.004), 18); gCyl(grp, m.p(MS.dark), 0.055, 0.008, 'z', xsp, ysp, sz * (zsp - 0.012), 18, 0.035); // the speaker grille and its cone
 }
 RB.fender = (g, grp, car, m, k, pp) => {
   const R = g.rb, b = R.b, sz = side(k), mt = panelS(m, pp), gp = 0.005, df = g.doors[0][1], kC = R.kU(b.cw), kH = R.kU(b.hs);
@@ -7632,7 +7749,7 @@ function openWin(w, keep) {
     <h3>Every part matters</h3><p>The engine, brakes and grip are simulated from every fitted part: a dead plug misfires its cylinder, a gummed carb starves the engine, a slipping clutch caps the torque, a sticking caliper pulls the car sideways, a broken fan belt overheats it and flattens the battery. Fluids drain when you remove the oil pan, radiator or gearbox — refill them in Service.</p>
     <h3 class="kb-only">Keys</h3><table class="tbl kb-only"><tbody><tr><th>Click / drag / scroll</th><td>Select a part · rotate · zoom (right-drag pans)</td></tr><tr><th>/</th><td>Search the parts on this car (in edit mode): type a name like brake, plug or door — matches glow on the car</td></tr><tr><th>X or Delete</th><td>Remove the selected part (or everything in its way)</td></tr><tr><th>R</th><td>Refit all removed original parts</td></tr><tr><th>↑ ↓</th><td>Step through the parts list</td></tr><tr><th>E</th><td>Edit mode on / off</td></tr><tr><th>1 2 3</th><td>Body · Chassis · Engine view</td></tr><tr><th>L · C · H</th><td>Lift · condition colours · reset view</td></tr><tr><th>I</th><td>Inspect parts</td></tr><tr><th>O M S P B K T F D G Z Q Y J N</th><td>Orders · market · scrapyards · parking · shop · stock · paint · service · diagnose · drive · street races · online · dyno · honor · next day</td></tr><tr><th>Driving</th><td>W gas · S brake · A/D steer · R/F gears · Esc exit</td></tr></tbody></table>
     <h3 style="margin-top:18px">Your progress</h3><p class="small">Your garage saves in this browser by itself after everything you do, and again when you reload or leave the page. A browser can still forget it (clearing browsing data, a private window, Safari after a week away), so turn on the online backup, or download a backup file now and then.</p>${bkBox(false)}${saveBox()}
-    <p class="dim small">All cars, brands and people are fictional.</p><p><button class="btn" data-act="newgame">Start a new game…</button> <button class="btn" data-act="mute">Sound: ${G.muted ? 'off' : 'on'}</button> <button class="btn" data-act="gift">Redeem a gift code…</button></p>`;
+    <p class="dim small">All cars, brands and people are fictional.</p><p><button class="btn" data-act="newgame">Start a new game…</button> <button class="btn" data-act="mute">Sound: ${G.muted ? 'off' : 'on'}</button> <button class="btn" data-act="det" title="How finely the cars are modelled: Simple draws fewer curve segments, for phones and older computers">Model detail: ${G.det === 'full' ? 'full' : G.det === 'lo' ? 'simple' : 'auto (' + (detAuto() ? 'simple' : 'full') + ')'}</button> <button class="btn" data-act="gift">Redeem a gift code…</button></p>`;
   }
   showWin(ttl, b, [], w === 'help' || w === 'honor' ? 'small' : w === 'handover' || w === 'setup' ? 'mid' : '');
   UI.win = w; renderNav();
@@ -7934,6 +8051,7 @@ ACT.saveul = () => {
     f.text().then(t => { const g = saveCheck(t); if (g) saveAsk(t, g, 'The backup ' + esc(f.name)); else showWin('Not a save', '<p>That file isn’t a Blueprint Garage backup this version can load.</p>', [{ t: 'OK', p: 1, f: () => openWin('help') }], 'small'); }); };
   inp.click();
 };
+ACT.det = () => { G.det = !G.det || G.det === 'auto' ? 'full' : G.det === 'full' ? 'lo' : 'auto'; const was = DET.lo; setDet(); save(); if (DET.lo !== was) { PV.cache.clear(); if (SC.car) rebuildView(); } openWin('help', true); };
 ACT.mute = () => { G.muted = !G.muted; AU.mute(G.muted); openWin('help', true); };
 ACT.newgame = () => { const L = clLink(); showWin('Start over?', '<p>This wipes your garage, cash and cars.</p>' + (L ? `<p>Your online backup stays as it is: you can load it again with the code <b class="bkcode sm">${clFmt(L.code)}</b>. The new game isn’t backed up until you turn the online backup on again.</p>` : ''), [{ t: 'Cancel', f: () => openWin('help') }, { t: 'Start a new game', p: 1, f: () => { if (L) { clSet(null); CL.pend = null; CL.hold = false; } newGame(); closeWin(); showCar(liftCar()); refresh(); } }], 'small'); };
 // ----- online backup: a copy of the garage kept online under a backup code (GARAGE-XXXX-XXXX-XXXX), so it survives a
@@ -11225,7 +11343,7 @@ function boot() {
   if (innerWidth / innerHeight < 0.8) { SC.orb.gd = SC.orb.dist = 11; }
   G = loadSave(); const fresh = !G;
   if (!G) newGame();
-  AU.muted = !!G.muted; SC.condView = !!G.dview;
+  setDet(); AU.muted = !!G.muted; SC.condView = !!G.dview;
   const car = liftCar(); showCar(car || null);
   refresh();
   $('#load').hidden = true; $('#load').style.display = 'none';
