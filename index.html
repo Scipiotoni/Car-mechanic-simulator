@@ -3261,8 +3261,11 @@ PB.wing = (g, grp, car, m, k, p) => { // rear spoiler: lip · ducktail · GT win
     if (g.tail === 'tgate') { const G = rbGH(g, g.xrr + 0.01), w = G.ze - 0.03; gSlab(grp, mt, [g.xrr + 0.04, G.ye + G.rd - 0.01], [g.xrr - 0.16 - tier * 0.06, G.ye + G.rd * 0.6 - 0.02 + tier * 0.02], -w, w, 0.025); return { out: [-0.4, 0.7, 0] }; }
     x = Math.max(g.xR + 0.06, g.xR + (g.xdk - g.xR) * 0.08); y = rbTopY(g, x + (tier ? 0.17 : 0.08), 0) - 0.01;
     const hw = rbSec(g, x + 0.1)[RBN.s][0] - 0.06, W3 = Math.min(W2, hw + 0.16), dy = xx => rbTopY(g, xx, 0); // a lip or ducktail rises from the deck
-    if (tier === 0) gSlab(grp, mt, [x + 0.16, dy(x + 0.16) - 0.006], [x, dy(x) + 0.04], -W3 + 0.16, W3 - 0.16, 0.025);
-    else if (tier === 1) gSlab(grp, mt, [x + 0.34, dy(x + 0.34) - 0.008], [x, Math.max(dy(x) + 0.08, dy(x + 0.34) + 0.02)], -W3 + 0.13, W3 - 0.13, 0.03);
+    if (tier <= 1) { // a lip or a ducktail moulded onto the deck: it follows the deck's curve across, rises out of it and dies into it at the ends
+      const zw = W3 - (tier ? 0.13 : 0.16), L = tier ? 0.34 : 0.16, ef = z => sstep(zw, zw - 0.1, Math.abs(z));
+      gLoft(grp, mt, lsteps(24, -zw, zw).map(z => { const e = 0.15 + 0.85 * ef(z), ty = xx => rbTopY(g, xx, z), h = tier ? Math.max(0.08, ty(x + L) - ty(x) + 0.02) : 0.04;
+        return [[x + L, ty(x + L) - 0.008], [x + L * 0.45, ty(x + L * 0.45) + h * 0.5 * e], [x + 0.008, ty(x) + h * e], [x - 0.004, ty(x) + h * e - 0.012], [x + 0.004, ty(x) - 0.012]].map(([xx, yy]) => [xx, yy, z]); }), 0, 0);
+    }
     else if (swan) { const bx = x + 0.3; wingBlade(grp, m, mt, { xL: x + 0.26, xT: x - 0.03, yB: y + 0.3, a: wTA, zw: W2 - 0.04, bx, by: dy(bx) - 0.004, swan, st }); }
     else { for (const sz of [1, -1]) gBox(grp, m.p(MS.dark), x + 0.08, x + 0.14, y - 0.04, y + 0.27, sz * (W2 - 0.3), sz * (W2 - 0.27)); gSlab(grp, mt, [x + 0.26, y + 0.27], [x - 0.02, y + 0.27 + wTA], -W2 + 0.04, W2 - 0.04, 0.025); for (const sz of [1, -1]) gBox(grp, mt, x - 0.03, x + 0.28, y + 0.2, y + 0.34, sz * (W2 - 0.05), sz * (W2 - 0.03)); }
     return { out: [-0.5, 0.8, 0] };
@@ -3273,8 +3276,31 @@ PB.wing = (g, grp, car, m, k, p) => { // rear spoiler: lip · ducktail · GT win
   return { out: [-0.5, 0.8, 0] };
 };
 // ----- body kits: front lip, side skirts, rear diffuser, wide arches (painted, or carbon on race parts) -----
+// each is moulded to the body it bolts to: swept along the nose, the tail, the sill or the arch, its edges tucked into the skin, so it never stands off with a gap behind
+function endSweep(grp, mat, g, front, yB, z0, z1, prof, n = 26) { // across the nose (or tail): prof(z) → a closed outline [[out, dy], …], out from the face at yB + 0.03, dy up from yB
+  const D = front ? 1 : -1;
+  return gLoft(grp, mat, lsteps(n, z0, z1).map(z => { const f = rbFace(g, yB + 0.03, z, front); return prof(z).map(([o, dy]) => [f + D * o, yB + dy, z]); }), 0, 0);
+}
+const kitEnd = (g, front) => { const xs = front ? RB.xs(g.xF - 0.22, g.xF - 0.02, 0.04) : RB.xs(g.xR + 0.02, g.xR + 0.22, 0.04), yB = Math.max(...xs.map(x => rbSec(g, x)[0][1])), zw = Math.min(g.W / 2 - (front ? 0.07 : 0.1), rbSideZ(g, front ? g.xF - 0.25 : g.xR + 0.25, yB + 0.03) - 0.03); return { yB, zw, ef: z => sstep(zw, zw - 0.14, Math.abs(z)) }; };
+const kitTaper = (P, e) => P.map(([o, dy]) => [o < 0 ? o * (0.4 + 0.6 * e) : o * e, dy > 0.008 ? dy : dy * (0.15 + 0.85 * e)]); // dies into the corners
 PB.lip = (g, grp, car, m, k, p) => {
   const W2 = g.W / 2, tier = p ? lk(p) : 0, mt = panel(m, p), bk = m.p(MS.black), x = g.xF, y = g.ys + 0.01, zw = W2 - 0.07;
+  if (g.rb) { // moulded under the nose, following its plan; the top edge runs up into the bumper
+    const { yB, zw: zl, ef } = kitEnd(g, true), sw = (mat, z0, z1, P, taper = true, n) => endSweep(grp, mat, g, true, yB, z0, z1, z => taper ? kitTaper(P, ef(z)) : P, n);
+    if (tier === 0) sw(mt, -zl, zl, [[-0.16, 0.006], [-0.004, 0.036], [0.016, 0.03], [0.026, 0.004], [0.022, -0.022], [0, -0.03], [-0.16, -0.014]]);
+    else if (tier === 1) { // a deep air dam with two black intakes, its ends wrapping into the corners
+      sw(mt, -zl, zl, [[-0.22, 0.006], [-0.004, 0.036], [0.02, 0.03], [0.03, -0.02], [0.034, -0.064], [0.012, -0.075], [-0.22, -0.06]]);
+      for (const sd of [1, -1]) sw(bk, sd * 0.16, sd * (zl - 0.16), [[0.0285, -0.012], [0.0335, -0.012], [0.0365, -0.05], [0.0315, -0.05]], false, 10);
+    } else { // a flat carbon splitter that sticks out, a black air dam above it, end plates and dive planes
+      sw(bk, -zl, zl, [[-0.06, 0.006], [-0.004, 0.036], [0.014, 0.03], [0.02, -0.054], [-0.06, -0.054]]);
+      sw(mt, -zl, zl, [[-0.36, -0.055], [0.09, -0.055], [0.096, -0.0625], [0.09, -0.07], [-0.36, -0.07]], false);
+      for (const sd of [1, -1]) {
+        const f = rbFace(g, yB + 0.03, sd * zl, true); gBox(grp, mt, f - 0.08, f + 0.09, yB - 0.056, yB + 0.004, sd * (zl - 0.012), sd * zl);
+        const fo = rbFace(g, yB + 0.05, sd * (zl - 0.02), true); gSlab(grp, mt, [fo - 0.02, yB + 0.07], [fo + 0.07, yB + 0.035], sd * (zl - 0.2), sd * (zl - 0.02), 0.012);
+      }
+    }
+    return { out: [0.9, -0.2, 0] };
+  }
   if (tier === 0) { gBox(grp, mt, x - 0.2, x + 0.015, y - 0.03, y, -zw, zw); gBox(grp, mt, x - 0.02, x + 0.015, y - 0.03, y + 0.05, -zw, zw); }
   else if (tier === 1) { // a deep air dam with two black intakes and wrap-round ends
     gBox(grp, mt, x - 0.03, x + 0.02, y - 0.06, y + 0.07, -zw, zw); gBox(grp, mt, x - 0.24, x + 0.02, y - 0.06, y - 0.035, -zw, zw);
@@ -3288,6 +3314,16 @@ PB.lip = (g, grp, car, m, k, p) => {
 };
 PB.skirt = (g, grp, car, m, k, p) => {
   const W2 = g.W / 2, tier = p ? lk(p) : 0, mt = panel(m, p), out = Math.max(g.sp ? g.sp.F : 0, g.sp ? g.sp.R : 0), x0 = g.xrA + g.ar + 0.02, x1 = g.xfA - g.ar - 0.02, y = g.ys;
+  if (g.rb) { // swept along the sill, its top edge tucked into the skin, its inner edge up under the floor
+    const th = 0.022 + out * 0.8, B = -0.012 * tier, ring = (x, sd, P) => { const y0 = rbSec(g, x)[0][1]; return P.map(([o, dy]) => [x, y0 + dy, sd * (rbSideZ(g, x, y0 + Math.max(0, dy)) + o)]); };
+    const sw = (xa, xb, sd, P, n) => gLoft(grp, mt, lsteps(n, xa, xb).map(x => ring(x, sd, P)), 0, 0);
+    for (const sd of [1, -1]) {
+      sw(x0, x1, sd, [[-0.012, 0.075], [0.006, 0.07], [th, 0.035], [th + 0.004, -0.018 + B], [th - 0.012, -0.035 + B], [-0.07, -0.03 + B], [-0.07, 0.004]], 16);
+      if (tier === 1) for (const [xa, xb] of [[x0, x0 + 0.12], [x1 - 0.12, x1]]) sw(xa, xb, sd, [[-0.01, 0.06], [th + 0.008, 0.062], [th + 0.008, 0.1], [-0.01, 0.105]], 3); // kick-ups at the arches
+      if (tier === 2) sw(x0, x1, sd, [[th - 0.03, -0.042 + B], [th + 0.05, -0.044 + B], [th + 0.05, -0.052 + B], [th - 0.03, -0.054 + B]], 8); // a carbon blade along the bottom
+    }
+    return { out: [0, -0.3, 0.9] };
+  }
   for (const sd of [1, -1]) {
     const zo = sd * (W2 + 0.014 + out * 0.8), th = 0.03 + out * 0.8;
     gSide(grp, mt, [[x0, y + 0.07], [x1, y + 0.07], [x1, y - 0.035 - tier * 0.01], [x0, y - 0.035 - tier * 0.01]], zo, th);
@@ -3298,6 +3334,17 @@ PB.skirt = (g, grp, car, m, k, p) => {
 };
 PB.diff = (g, grp, car, m, k, p) => {
   const W2 = g.W / 2, tier = p ? lk(p) : 0, mt = panel(m, p), dk = tier === 2 ? mt : m.p(MS.dark), x = g.xR, y = g.ys + 0.01, zw = W2 - 0.1;
+  if (g.rb) { // a valance moulded under the tail; on the kits a ramp under it and the strakes hanging below
+    const { yB, zw: zv, ef } = kitEnd(g, false);
+    endSweep(grp, tier ? dk : mt, g, false, yB, -zv, zv, z => kitTaper([[-0.16, 0.006], [-0.004, 0.036], [0.012, 0.03], [0.02, 0], [0.016, -0.03], [-0.16, -0.025]], ef(z)));
+    if (tier) {
+      const L = tier === 1 ? 0.35 : 0.5, n = tier === 1 ? 4 : 6, zr = zv - 0.06;
+      endSweep(grp, dk, g, false, yB, -zr, zr, () => [[-L, 0.006], [-L, -0.035], [0.006, -0.02], [0.006, 0.006]], 12); // the ramp, rising toward the tail
+      for (let i = 0; i < n; i++) { const z = -zr + 0.06 + i * (2 * zr - 0.12) / (n - 1), f = rbFace(g, yB + 0.03, z, false); gSide(grp, dk, [[f - 0.006, yB - 0.015], [f + L, yB - 0.03], [f + L, yB - 0.045], [f - 0.006, yB - 0.065]], z > 0 ? z + 0.006 : z - 0.006, 0.012); } // the strakes
+      if (tier === 2) { const f = rbFace(g, yB + 0.03, 0, false); gBox(grp, m.p(MS.tail), f - 0.024, f - 0.012, yB - 0.016, yB + 0.01, -0.05, 0.05); } // rain light
+    }
+    return { out: [-0.9, -0.2, 0] };
+  }
   gBox(grp, tier ? dk : mt, x - 0.015, x + 0.03, y - 0.03, y + 0.07, -zw, zw); // valance
   if (tier) {
     const L = tier === 1 ? 0.35 : 0.5, n = tier === 1 ? 4 : 6;
@@ -3390,6 +3437,16 @@ function wingBlade(grp, m, mt, o) { // a big rear wing: the plane at the leading
 PB.flare = (g, grp, car, m, k, p) => { // a pair of wide arches: black bolt-on flares with rivets, or painted widebody arches
   const W2 = g.W / 2, tier = p ? lk(p) : 0, f = k.endsWith('F'), xa = f ? g.xfA : g.xrA, wb = tier === 1;
   const mt = wb ? panel(m, p) : m.p(MS.black), band = wb ? 0.11 : 0.065, ext = ((p ? tierOf(p).sp : 20) || 20) / 1000 + (wb ? 0.04 : 0.03);
+  if (g.rb) { // swept round the arch and down its legs: its lip stands out over the tyre, its outer edge blends into the wing
+    const Ri = g.ar - 0.004, yb = g.ys + 0.02, N = dsg(20), S = [], leg = (sx, a, b) => { for (const t of [0, 0.5]) S.push([xa, a + (b - a) * t, sx, 0]); };
+    if (g.r - yb > 0.02) leg(1, yb, g.r); for (let i = 0; i <= N; i++) { const a = Math.PI * i / N; S.push([xa, g.r, Math.cos(a), Math.sin(a)]); } if (g.r - yb > 0.02) { S.push([xa, g.r - (g.r - yb) * 0.5, -1, 0]); S.push([xa, yb, -1, 0]); }
+    const P = [[Ri, -0.012], [Ri, ext * 0.8], [Ri + 0.014, ext], [Ri + band * 0.55, ext * 0.62], [Ri + band, 0.003], [Ri + band, -0.012], [Ri + band * 0.5, -0.03]];
+    for (const sd of [1, -1]) {
+      gLoft(grp, mt, S.map(([cx, cy, nx, ny]) => P.map(([r, o]) => { const x = cx + nx * r, y = cy + ny * r; return [x, y, sd * (rbSideZ(g, x, y) + o)]; })), 0, 0);
+      if (!wb) for (let i = 1; i < 8; i++) { const a = Math.PI * i / 8, rr = Ri + band * 0.55, x = xa + Math.cos(a) * rr, y = g.r + Math.sin(a) * rr; gCyl(grp, m.p(MS.chrome), 0.007, 0.008, 'z', x, y, sd * (rbSideZ(g, x, y) + ext * 0.62 + 0.002), 8); } // rivets
+    }
+    return { out: [0, 0.2, 0.9] };
+  }
   const Ri = g.ar - 0.004, Ro = g.ar + band, yb = g.ys + 0.02, N = 16;
   const pts = [[xa + Ro, yb], [xa + Ro, g.r]];
   for (let i = 1; i < N; i++) { const a = Math.PI * i / N; pts.push([xa + Math.cos(a) * Ro, g.r + Math.sin(a) * Ro]); }
@@ -4222,6 +4279,12 @@ function rbGrid(grp, mat, rows) { // rows of [x, y, z] (all the same length) →
   if (mat.side !== THREE.DoubleSide) { mat.side = THREE.DoubleSide; mat.needsUpdate = true; } // lofted panels are seen from both sides
   const m = new THREE.Mesh(geo, mat); grp.add(m); return m;
 }
+function hemTop(grp, mat, g, x, k0, dy = 0.012) { const r = rbAcross(g, [x], k0)[0]; return rbGrid(grp, mat, [r.map(([a, y, z]) => [a, y - 0.0005, z]), r.map(([a, y, z]) => [a, y - dy, z * 0.995])]); } // a lid's edge turned down across the car at x
+function hemSide(grp, mat, g, x, k0, k1, sz, dz = 0.01) { const r = rbRows(g, [x], k0, k1, sz)[0]; return rbGrid(grp, mat, [r, r.map(([a, y, z]) => [a, y, z - sz * dz])]); } // a side panel's edge turned in at x
+function gutter(grp, mat, g, xa, xb, k, sz) { // a dark channel just under a long edge where two panels meet (hood or lid side, door top or bottom): any crack along it shows dark
+  if (xb - xa < 0.02) return null;
+  return rbGrid(grp, mat, RB.xs(xa, xb, 0.03).map(x => { const S = rbSec(g, x), f = (q, dz, dy) => [x, q[1] + dy, sz * (q[0] + dz)]; return [f(S[Math.max(0, k - 1)], -0.008, 0), f(S[k], -0.009, -0.006), f(S[Math.min(S.length - 1, k + 1)], -0.004, -0.009)]; }));
+}
 const rbRows = (g, xs, k0, k1, sz) => xs.map(x => rbSec(g, x).slice(k0, k1 + 1).map(([z, y]) => [x, y, sz * z]));
 const rbAcross = (g, xs, k0) => xs.map(x => { const h = rbSec(g, x).slice(k0); return [...h.map(([z, y]) => [x, y, z]), ...h.slice(0, -1).reverse().map(([z, y]) => [x, y, -z])]; });
 const rbSide = (grp, mat, g, xa, xb, k0, k1, sz, step = 0.04) => xb - xa > 0.005 ? rbGrid(grp, mat, rbRows(g, RB.xs(xa, xb, step), k0, k1, sz)) : null;
@@ -4278,18 +4341,46 @@ function rbTopDecal(grp, mat, g, x0, x1, z0, z1, off = 0.003, nx = 8, nz = 6) { 
   for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, a = Z0(x), b = Z1(x), row = []; for (let j = 0; j <= nz; j++) { const z = a + (b - a) * j / nz; row.push([x, rbTopY(g, x, z) + off, z]); } rows.push(row); }
   return rbGrid(grp, mat, rows);
 }
+function rbGHBand(grp, mat, g, xa, xb, zf, n, off) { // a strip on the cabin top (as rbGHTop), lifted by off: negative tucks it just under the skin
+  if (xb - xa < 0.003) return null;
+  return rbGrid(grp, mat, RB.xs(xa, xb, 0.04).map(x => { const G = rbGH(g, x), [z0, z1] = zf(x, G); return [...Array(n + 1)].map((_, i) => { const z = z0 + (z1 - z0) * i / n, q = G.ze > 1e-3 ? z / G.ze : 0; return [x, G.ye + G.rd * (1 - q * q) + off, z]; }); }));
+}
+function rbSeals(g, grp, m) { // rubber and flanges under every shut line and glass edge: a gap between two pieces reads as a fine dark line and never shows through
+  const R = g.rb, b = R.b, seal = m.p(MS.rubber), kC = R.kU(b.cw), kH = R.kU(b.hs), kS = R.kU(b.ts), tg = g.tail === 'tgate';
+  for (const sz of [1, -1]) for (const D of g.doors) for (const xe of [D[1], D[2]]) rbSideDecal(grp, seal, g, sz, xe - 0.024, xe + 0.024, x => rbSec(g, x)[0][1] + 0.004, x => rbSec(g, x)[kC][1] - 0.002, -0.014, 2, 10); // round the door apertures
+  for (const sz of [1, -1]) { // gutters under the long joins: door bottoms on the sill, door tops under the glass, bonnet and lid sides
+    gutter(grp, seal, g, g.dEnd - 0.03, g.doors[0][1] + 0.03, 1, sz); gutter(grp, seal, g, g.dEnd - 0.03, g.doors[0][1] + 0.03, kC, sz);
+    gutter(grp, seal, g, g.xws + 0.05, g.xF - 0.01, kH, sz); if (!tg) gutter(grp, seal, g, g.xR + 0.03, g.xdk - 0.04, kS, sz);
+  }
+  hemTop(grp, m.paintS(), g, g.xws + 0.065, kH); if (!tg) hemTop(grp, m.paintS(), g, g.xdk - 0.045, kS); // the scuttle's and the rear deck's edges turned down
+  const under = (xa, xb, k0, dy = 0.014) => { if (xb - xa > 0.004) rbGrid(grp, seal, rbAcross(g, RB.xs(xa, xb, 0.025), k0).map(r => r.map(([x, y, z]) => [x, y - dy, z * 0.985]))); };
+  under(g.xws + 0.04, g.xws + 0.1, kH); under(g.xF - 0.06, g.xF - 0.0008, kH); // the scuttle's flange and the slam panel, under the bonnet's back and front edges
+  if (!tg) under(g.xdk - 0.085, g.xdk - 0.03, kS); // under the front edge of the boot (or engine) lid
+  if (g.open) return;
+  const pf = b.pf, rear = !tg && !b.but, edge = (sz, a, c) => (x, G) => sz > 0 ? [G.ze - a, G.ze - c] : [-G.ze + c, -G.ze + a];
+  for (const sz of [1, -1]) {
+    rbGHBand(grp, seal, g, g.xrr - 0.01, g.xrf + 0.01, edge(sz, 0.035, 0), 2, -0.005); // the drip rails under the roof's edges
+    rbGHBand(grp, seal, g, g.xrf - 0.005, g.xws, edge(sz, pf + 0.02, pf - 0.015), 2, -0.004); // the windscreen's rubber down its sides
+    if (rear) rbGHBand(grp, seal, g, g.xdk, g.xrr + 0.005, edge(sz, pf + 0.02, pf - 0.015), 2, -0.004); // and the rear window's
+  }
+  for (const [xa, xb] of [[g.xws - 0.03, g.xws], [g.xrf - 0.004, g.xrf + 0.02], ...(rear ? [[g.xdk, g.xdk + 0.03], [g.xrr - 0.02, g.xrr + 0.004]] : [])]) rbGHBand(grp, seal, g, xa, xb, (x, G) => [-G.ze + 0.01, G.ze - 0.01], 12, -0.005); // across the foot and the head of each
+}
 function rbSideDecal(grp, mat, g, sz, x0, x1, y0, y1, off = 0.003, nx = 8, ny = 3) { // a panel lying on the side: y0/y1 may change along x
   const Y0 = rbV(y0), Y1 = rbV(y1), rows = [];
   for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, a = Y0(x), b = Y1(x), row = []; for (let j = 0; j <= ny; j++) { const y = a + (b - a) * j / ny; row.push([x, y, sz * (rbSideZ(g, x, y) + off)]); } rows.push(row); }
   return rbGrid(grp, mat, rows);
 }
 function rbBar(grp, mat, g, front, y0, y1, wrap, out, bulge = 0.012) { // a bumper bar round the nose (or tail): heights y0..y1, wrapping `wrap` back along the sides
-  const d = front ? 1 : -1, x0 = front ? g.xF : g.xR, ym = (y0 + y1) / 2, side = [];
-  for (let i = 0; i <= 10; i++) { const x = x0 - d * wrap * (1 - i / 10) ** 1.4; side.push([x, rbSideZ(g, x, ym)]); }
-  const zf = side[side.length - 1][1], xf = rbFace(g, ym, 0, front), face = [];
-  for (let i = 1; i < 12; i++) { const z = zf * (1 - 2 * i / 12); face.push([rbFace(g, ym, z, front), z]); }
-  const path = [...side, ...face, ...side.slice().reverse().map(([x, z]) => [x, -z])].map(([x, z], i, a) => { const p = a[Math.max(0, i - 1)], q = a[Math.min(a.length - 1, i + 1)], tx = q[0] - p[0], tz = q[1] - p[1], l = Math.hypot(tx, tz) || 1; return [x, z, -tz / l * d, tx / l * d]; }); // outward normal in plan
-  return rbGrid(grp, mat, path.map(([x, z, nx, nz]) => [0, 0.25, 0.5, 0.75, 1].map(v => { const o = out + bulge * Math.sin(Math.PI * v); return [x + nx * o, y0 + (y1 - y0) * v, z + nz * o]; })));
+  const d = front ? 1 : -1, x0 = front ? g.xF : g.xR, N = 10, NF = dsg(14);
+  const plan = y => { // the body's outline in plan at this height, with the outward normal at each point
+    const side = []; for (let i = 0; i <= N; i++) { const x = x0 - d * wrap * (1 - i / N) ** 1.4; side.push([x, rbSideZ(g, x, y)]); }
+    const zf = side[N][1], face = []; for (let i = 1; i < NF; i++) { const z = zf * (1 - 2 * i / NF); face.push([rbFace(g, y, z, front), z]); }
+    const P = [...side, ...face, ...side.slice().reverse().map(([x, z]) => [x, -z])];
+    return P.map(([x, z], i) => { const p = P[Math.max(0, i - 1)], q = P[Math.min(P.length - 1, i + 1)], tx = q[0] - p[0], tz = q[1] - p[1], l = Math.hypot(tx, tz) || 1; return [x, z, -tz / l * d, tx / l * d]; });
+  };
+  const cols = [0, 0.05, 0.13, 0.25, 0.4, 0.6, 0.75, 0.87, 0.95, 1].map(v => { const y = y0 + (y1 - y0) * v; return { y, v, P: plan(y) }; }), nP = cols[0].P.length;
+  return rbGrid(grp, mat, [...Array(nP)].map((_, i) => { const e = Math.min(1, Math.min(i, nP - 1 - i) / 3); // the ends die into the sides
+    return cols.map(({ y, v, P }) => { const [x, z, nx, nz] = P[i], r = Math.sin(Math.PI / 2 * Math.min(1, Math.min(v, 1 - v) / 0.14)), o = (out + bulge * Math.sin(Math.PI * v)) * r * e - 0.004 * (1 - r * e); return [x + nx * o, y, z + nz * o]; }); }));
 }
 const rbMat = (m, k, paint) => k === 'glass' ? m.p(smo(MS.glassS)) : k && k !== 'paint' && MS[k] ? m.p(MS[k]) : paint; // a material by name (chrome, black, mesh, lamp, tail, amber, red...)
 const RBM = new Map(); // smooth, two-sided versions of material specs
@@ -4311,9 +4402,8 @@ RB.shell = (g, grp, car, m) => { // the frame: floor, firewall, inner arches, si
   const gp = 0.005, df = g.doors[0][1], dr = g.dEnd, kC = R.kU(b.cw), kH = R.kU(b.hs), kS = R.kU(b.ts), tg = g.tail === 'tgate';
   gBox(grp, fr, g.fw + 0.05, g.xF - 0.35, g.ys, g.ys + 0.04, -W2 + 0.12, W2 - 0.12); // floor
   gBox(grp, fr, g.fw - 0.04, g.fw, g.ys + 0.04, g.yb - 0.02, -W2 + 0.22, W2 - 0.22); // firewall
-  for (const xa of [g.xfA, g.xrA]) for (const sz of [1, -1]) { // wheel wells: you never see through the arches
-    const geo = new THREE.CylinderGeometry(g.ar - 0.006, g.ar - 0.006, 0.28, 18, 1, true, Math.PI / 2, Math.PI); geo.rotateX(Math.PI / 2);
-    const mm = new THREE.Mesh(geo, well); mm.position.set(xa, g.r, sz * (W2 - 0.165)); grp.add(mm);
+  for (const xa of [g.xfA, g.xrA]) for (const sz of [1, -1]) { // wheel wells, their liners reaching right out to the skin round the arch: you never see through the arches
+    rbGrid(grp, well, RB.xn(0, Math.PI, dsg(28)).map(a => { const c = Math.cos(a), sn = Math.sin(a), P = (r, dz) => { const x = xa + c * r, y = g.r + sn * r; return [x, y, sz * (rbSideZ(g, x, Math.max(y, g.ys)) - dz)]; }; return [P(g.ar + 0.008, 0.007), P(g.ar - 0.002, 0.004), P(g.ar - 0.005, 0.02), P(g.ar - 0.005, 0.3)]; })); // its lip curls up behind the skin's edge
   }
   for (const sz of [1, -1]) {
     const inner = (xa, xb, k1) => { if (xb - xa > 0.02) rbGrid(grp, fr, rbRows(g, RB.xs(xa, xb, 0.05), 0, k1, sz).map(r => r.map(([x, y, z]) => [x, y, z - sz * 0.045]))); }; // the inner wing under the quarter panel
@@ -4331,7 +4421,7 @@ RB.shell = (g, grp, car, m) => { // the frame: floor, firewall, inner arches, si
       if (g.targa) { rbGHSide(grp, pm, g, g.xdk, g.xh, sz, x => [rbTin(g, x), 1], 3); rbGHSide(grp, pm, g, g.xrf - 0.02, g.xws, sz, x => [rbTin(g, x), 1], 3); } // a targa: the hoop and the windscreen frame, the rail between comes with the top
       else rbGHSide(grp, pm, g, g.xdk, g.xws, sz, x => [rbTin(g, x), 1], 3); // window frame: pillars and roof rail
       const W = rbWins(g); let x = g.xws; // solid pillar between and around the windows
-      for (const [xa, xb, own] of W) { if (x - xb > 0.004) rbGHSide(grp, paint, g, xb, x, sz, xx => [0, rbTin(g, xx)], 3); if (!own) rbGHSide(grp, gl, g, xa, xb, sz, xx => [0.01, rbTin(g, xx) - 0.006], 3); x = xa; }
+      for (const [xa, xb, own] of W) { if (x - xb > 0.004) rbGHSide(grp, paint, g, xb, x, sz, xx => [0, rbTin(g, xx)], 3); if (!own) { rbGHSide(grp, gl, g, xa, xb, sz, xx => [0.01, rbTin(g, xx) - 0.006], 3); rbGHSide(grp, m.p(MS.rubber), g, xa, xb, sz, () => [0, 0.01], 1); rbGHSide(grp, m.p(MS.rubber), g, xa, xb, sz, xx => [Math.max(0.01, rbTin(g, xx) - 0.006), rbTin(g, xx)], 1); } x = xa; }
       if (x - g.xdk > 0.004) rbGHSide(grp, paint, g, g.xdk, x, sz, xx => [0, rbTin(g, xx)], 3);
     }
     if (g.targa) rbGHTop(grp, m.p(MS.aluB), g, g.xrr, g.xh, (x, G) => [-G.ze, G.ze], 16); // the brushed roll hoop
@@ -4343,6 +4433,7 @@ RB.shell = (g, grp, car, m) => { // the frame: floor, firewall, inner arches, si
   }
   if (sh && tierOf(sh).tube) tubeFrame(g, grp, m); // a tube frame shows inside the cabin and the bays
   rbFx(g, grp, car, m, 'shell', paint);
+  rbSeals(g, grp, m);
   cabinShell(g, grp, car, m);
   for (const w of WHEELS) { const xa = w[0] === 'F' ? g.xfA : g.xrA, sz = w[1] === 'L' ? 1 : -1; gCyl(grp, m.p(MS.iron), 0.07, 0.1, 'z', xa, g.Rw ? g.Rw[w] - g.up : g.r, sz * (g.tw - 0.12), 10); }
   return { out: [0, 0, 0] };
@@ -4380,7 +4471,7 @@ RB.roof = (g, grp, car, m, k, p) => { // the skin over the cabin, and the headli
 };
 RB.quarter = (g, grp, car, m, k, p) => { // the rear wing's skin: from the tail to the door, wheel arch and all
   const R = g.rb, b = R.b, sz = k.endsWith('L') ? 1 : -1, mt = panelS(m, p), gp = 0.005, kC = R.kU(b.cw), kS = R.kU(b.ts);
-  rbSide(grp, mt, g, g.xR, g.xdk, 0, kS, sz); rbSide(grp, mt, g, g.xdk, g.dEnd - gp, 0, kC, sz);
+  rbSide(grp, mt, g, g.xR, g.xdk, 0, kS, sz); rbSide(grp, mt, g, g.xdk, g.dEnd - gp, 0, kC, sz); hemSide(grp, mt, g, g.dEnd - gp, 0, kC, sz); // its front edge turned in at the door
   if (p && tierOf(p).duct) { // a side intake ahead of the rear wheel, feeding the engine bay (or the rear brakes)
     const x0 = g.xrA + g.ar + 0.06, x1 = Math.min(g.dEnd - 0.06, x0 + 0.42), y0 = x => Math.max(arch(g, x) + 0.04, g.ys + 0.18), y1 = x => g.yb - 0.07 - (x1 - x) * 0.12;
     if (x1 - x0 > 0.12) { rbSideDecal(grp, m.p(MS.well), g, sz, x0, x1, y0, y1, 0.003, 6, 3); rbSideDecal(grp, mt, g, sz, x0, x1, x => y1(x) - 0.012, y1, 0.018, 6, 1); for (let i = 1; i < 4; i++) { const yy = x => y0(x) + (y1(x) - y0(x)) * i / 4; rbSideDecal(grp, m.p(MS.black), g, sz, x0 + 0.02, x1 - 0.02, x => yy(x) - 0.005, yy, 0.008, 6, 1); } }
@@ -4396,7 +4487,7 @@ function rbVents(g, grp, m, mt, x0, x1, z0, z1, n) { // louvred vents on a lid: 
   }
 }
 RB.hood = (g, grp, car, m, k, p) => {
-  const R = g.rb, mt = panelS(m, p); rbTop(grp, mt, g, g.xws + 0.07, g.xF - 0.004, R.kU(R.b.hs));
+  const R = g.rb, mt = panelS(m, p); rbTop(grp, mt, g, g.xws + 0.07, g.xF - 0.004, R.kU(R.b.hs)); hemTop(grp, mt, g, g.xws + 0.07, R.kU(R.b.hs)); hemTop(grp, mt, g, g.xF - 0.004, R.kU(R.b.hs)); // its edges turned under
   if (!g.back) rbBulge(g, grp, mt);
   if (p && tierOf(p).vent) rbVents(g, grp, m, mt, g.xws + 0.07 + (g.xF - g.xws) * 0.38, g.xws + 0.07 + (g.xF - g.xws) * 0.62, g.W * 0.12, g.W * 0.3, 7); // two banks of louvres let the hot air out
   rbFx(g, grp, car, m, 'hood', mt);
@@ -4410,7 +4501,7 @@ function rbBulge(g, grp, mt) { // a smooth power bulge on the bonnet where the e
   rbGrid(grp, mt, RB.xs(xa, xb, 0.03).map(xx => [...Array(15)].map((_, j) => { const zz = z - zw + 2 * zw * j / 14, q = (zz - z) / zw; return [xx, rbTopY(g, xx, zz) + 0.003 + need * tx(xx) * (1 - q * q) ** 0.8, zz]; })));
 }
 RB.lid = (g, grp, car, m, k, p) => { // boot lid or engine lid
-  const R = g.rb, mt = panelS(m, p); rbTop(grp, mt, g, g.xR + 0.035, g.xdk - 0.05, R.kU(R.b.ts));
+  const R = g.rb, mt = panelS(m, p); rbTop(grp, mt, g, g.xR + 0.035, g.xdk - 0.05, R.kU(R.b.ts)); hemTop(grp, mt, g, g.xdk - 0.05, R.kU(R.b.ts)); // its front edge turned under
   if (p && tierOf(p).vent) rbVents(g, grp, m, mt, g.xR + (g.xdk - g.xR) * 0.3, g.xR + (g.xdk - g.xR) * 0.82, 0.02, g.W * 0.32, 9); // louvres over the engine
   if (R.b.but) rbGrid(grp, mt, RB.xs(g.xdk - 0.05, g.xrr - 0.06, 0.04).map(x => { const G = rbGH(g, x); return [...Array(9)].map((_, i) => [x, G.yb - 0.012, (G.zb - 0.03) * (i / 4 - 1)]); })); // deck between the sails
   rbFx(g, grp, car, m, k, mt);
@@ -4428,10 +4519,11 @@ RB.tgate = (g, grp, car, m, k, p) => {
 };
 RB.door = (g, grp, car, m, k, p) => {
   const R = g.rb, b = R.b, sz = k.endsWith('L') ? 1 : -1, W2 = g.W / 2, D = g.doors[k[5] === 'F' ? 0 : 1], x1 = D[1], x0 = D[2], mt = panelS(m, p), gp = 0.005;
-  rbSide(grp, mt, g, x0 + gp, x1 - gp, 1, R.kU(b.cw), sz);
+  rbSide(grp, mt, g, x0 + gp, x1 - gp, 1, R.kU(b.cw), sz); for (const xe of [x0 + gp, x1 - gp]) hemSide(grp, mt, g, xe, 1, R.kU(b.cw), sz); // the skin, its ends turned in
   const w = rbWins(g).find(v => v[2] === k[5]);
   if (w && !g.open) {
     rbGHSide(grp, p && tierOf(p).poly ? m.p(MS.polyD) : m.p(smo(MS.glassD)), g, w[0], w[1], sz, x => [0.01, rbTin(g, x) - 0.006], 4);
+    const sl = m.p(MS.rubber); rbGHSide(grp, sl, g, w[0], w[1], sz, () => [0, 0.01], 1); rbGHSide(grp, sl, g, w[0], w[1], sz, x => [Math.max(0.01, rbTin(g, x) - 0.006), rbTin(g, x)], 1); // the waist seal, and the run the glass slides up into
     if (p && tierOf(p).poly) { const xs = w[0] + (w[1] - w[0]) * 0.55, G = rbGH(g, xs); rbGHSide(grp, m.p(MS.black), g, xs - 0.01, xs + 0.01, sz, x => [0.01, rbTin(g, x) - 0.004], 1); } // the sliding hatch's frame
     if (b.trim) { const pts = RB.xs(w[0], w[1], 0.05).map(x => { const G = rbGH(g, x); return ghP(G, Math.max(0.01, rbTin(g, x) - 0.004), x, sz); }); gTube(grp, m.p(b.trim === 'black' ? MS.black : MS.chrome), pts, 0.007, false, 40); }
   }
@@ -4441,8 +4533,12 @@ RB.door = (g, grp, car, m, k, p) => {
   return { out: [0, 0, sz * 1.1] };
 };
 function rbDoorCard(g, grp, car, m, x0, x1, sz) { // the inside of the door, just inside its skin: trim, armrest, handle, speaker
-  const up = trimUp(car), trim = up ? m.p(upS(icOf(car), up)) : m.paint(), y0 = g.ys + 0.14, y1 = g.yb - 0.03, ins = 0.035;
-  rbGrid(grp, trim, RB.xs(x0 + 0.04, x1 - 0.04, 0.08).map(x => RB.xs(y0, y1, 0.08).map(y => [x, y, sz * (rbSideZ(g, x, y) - ins)])));
+  const up = trimUp(car), trim = up ? m.p(upS(icOf(car), up)) : m.paint(), y0 = g.ys + 0.14, y1 = g.yb - 0.03, ins = 0.035, kC = g.rb.kU(g.rb.b.cw), xa0 = x0 + 0.012, xb0 = x1 - 0.012, sd = (x, y, o) => sz * (rbSideZ(g, x, y) - o);
+  rbGrid(grp, trim, RB.xs(xa0, xb0, 0.08).map(x => RB.xs(y0, y1, 0.08).map(y => [x, y, sd(x, y, ins)])));
+  // the inner skin closes the door to its outer skin: a capping under the window, the bottom, and both ends
+  rbGrid(grp, trim, RB.xs(xa0, xb0, 0.06).map(x => { const [zc, yc] = rbSec(g, x)[kC], ym = (y1 + yc) / 2; return [[x, y1, sd(x, y1, ins)], [x, ym + 0.006, sd(x, ym, ins * 0.45)], [x, yc - 0.003, sz * (zc - 0.004)]]; }));
+  rbGrid(grp, trim, RB.xs(xa0, xb0, 0.06).map(x => { const [zl, yl] = rbSec(g, x)[1]; return [[x, yl + 0.003, sz * (zl - 0.004)], [x, y0, sd(x, y0, ins)]]; }));
+  for (const xe of [xa0, xb0]) { const yl = rbSec(g, xe)[1][1] + 0.003, yc = rbSec(g, xe)[kC][1] - 0.003; rbGrid(grp, trim, RB.xs(yl, yc, 0.05).map(y => [[xe, y, sd(xe, y, 0.004)], [xe, y, sd(xe, y, ins)]])); }
   const xm = (x0 + x1) / 2, za = rbSideZ(g, xm, g.yb - 0.2) - ins;
   if (!up || up === 'carbon') { gBox(grp, m.p(MS.chrome), x1 - 0.22, x1 - 0.14, g.yb - 0.12, g.yb - 0.09, sz * (za - 0.02), sz * za); gBeam(grp, m.p(MS.black), [x0 + 0.25, g.yb - 0.16, sz * (za - 0.02)], [x1 - 0.3, g.yb - 0.16, sz * (za - 0.02)], 0.008, 4); return; } // a bare skin or a carbon card: a pull strap, no armrest or speaker
   const ar = rrProf(0.4, 0.45, [2, 3, 6], 3), xa = x0 + 0.12, xb = x1 - 0.22; // the armrest, moulded out of the card and following it
@@ -4452,9 +4548,9 @@ function rbDoorCard(g, grp, car, m, x0, x1, sz) { // the inside of the door, jus
 }
 RB.fender = (g, grp, car, m, k, pp) => {
   const R = g.rb, b = R.b, sz = side(k), mt = panelS(m, pp), gp = 0.005, df = g.doors[0][1], kC = R.kU(b.cw), kH = R.kU(b.hs);
-  rbSide(grp, mt, g, Math.max(df, g.xws) + gp, g.xF, 0, kH, sz);
-  if (df < g.xws) rbSide(grp, mt, g, df + gp, g.xws + gp, 0, kC, sz);
-  else rbSide(grp, mt, g, g.xws + gp, df + gp, kC, kH, sz);
+  rbSide(grp, mt, g, df > g.xws ? df + gp : g.xws, g.xF, 0, kH, sz); // to the foot of the windscreen with no gap; a shut line only where it meets the door
+  if (df < g.xws) { rbSide(grp, mt, g, df + gp, g.xws, 0, kC, sz); hemSide(grp, mt, g, df + gp, 0, kC, sz); }
+  else { rbSide(grp, mt, g, g.xws, df + gp, kC, kH, sz); hemSide(grp, mt, g, df + gp, 0, kH, sz); }
   if (b.lip !== false && g.sleek) archLip(grp, mt, g, g.xfA, sz);
   if (pp && tierOf(pp).vent) { const xa = g.xfA - g.ar - 0.04, yv = g.r + g.ar * 0.35; for (let i = 0; i < 4; i++) { const x = xa - i * 0.045; rbSideDecal(grp, m.p(MS.well), g, sz, x - 0.028, x, yv, yv + 0.16, 0.004, 1, 2); rbSideDecal(grp, mt, g, sz, x - 0.006, x, yv, yv + 0.16, 0.012, 1, 2); } } // louvres behind the wheel let the arch breathe
   rbFx(g, grp, car, m, k, mt);
@@ -4464,17 +4560,19 @@ RB.mirror = (g, grp, car, m, k, p) => {
   const R = g.rb, b = R.b, sz = k.endsWith('L') ? 1 : -1, x = g.doors[0][1] - 0.13, s = rbSec(g, x)[R.kU(b.cw)], z = s[0], y = s[1], tt = p ? tierOf(p) : {};
   if (tt.aero) { // a slim race mirror: a teardrop pod on a thin blade, in body colour or bare carbon
     const pm = tt.mat === 'carbon' ? m.p(smo(MS.carbon)) : m.paintS();
-    gBeam(grp, pm, [x, y + 0.01, sz * (z - 0.02)], [x - 0.05, y + 0.05, sz * (z + 0.07)], 0.008, 4);
-    const pod = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 8), pm); pod.scale.set(1.35, 0.55, 0.8); pod.position.set(x - 0.07, y + 0.07, sz * (z + 0.1)); grp.add(pod);
+    const zr = rbSideZ(g, x, y - 0.02) - 0.015; gLoft(grp, pm, lsteps(6).map(t => { const zz = zr + (z + 0.075 - zr) * t, yy = y - 0.015 + 0.075 * t * t; return [[x + 0.03 - 0.03 * t, yy], [x - 0.005 - 0.03 * t, yy + 0.006], [x - 0.04 - 0.04 * t, yy], [x - 0.005 - 0.03 * t, yy - 0.006]].map(([xx, y2]) => [xx, y2, sz * zz]); }), 0, 0); // the blade, its root sunk into the door
+    const pod = new THREE.Mesh(new THREE.SphereGeometry(0.06, dsg(20), dsg(12)), pm); pod.scale.set(1.35, 0.55, 0.8); pod.position.set(x - 0.07, y + 0.07, sz * (z + 0.1)); grp.add(pod);
     gBox(grp, m.p(MS.chrome), x - 0.13, x - 0.125, y + 0.05, y + 0.095, sz * (z + 0.06), sz * (z + 0.14));
     return { out: [0, 0.2, sz * 0.6] };
   }
-  if (b.mir === 'aero' || b.mir === 'black') { // a body-coloured (or black) wing mirror on a short stalk
-    gBeam(grp, m.p(MS.black), [x, y + 0.01, sz * (z - 0.02)], [x - 0.03, y + 0.06, sz * (z + 0.08)], 0.012, 4);
-    const pod = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), b.mir === 'black' ? m.p(smo(MS.black)) : m.paintS()); pod.scale.set(0.9, 0.62, 0.95); pod.position.set(x - 0.05, y + 0.1, sz * (z + 0.12)); grp.add(pod);
-    gBox(grp, m.p(MS.black), x - 0.115, x - 0.105, y + 0.07, y + 0.13, sz * (z + 0.07), sz * (z + 0.17));
-  } else { // a round chrome mirror on a stalk
-    gBeam(grp, m.p(MS.chrome), [x, y + 0.005, sz * (z - 0.01)], [x - 0.02, y + 0.09, sz * (z + 0.05)], 0.01, 5);
+  if (b.mir === 'aero' || b.mir === 'black') { // a body-coloured (or black) wing mirror: a moulded housing on a stalk that grows out of the door
+    const hm = b.mir === 'black' ? m.p(smo(MS.black)) : m.paintS(), na = dsg(20), xc = x - 0.055, yc = y + 0.1, zc = z + 0.13, ell = (cx, cy, cz, a, bb, e = 3) => [...Array(na)].map((_, i) => { const t = i / na * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t), q = Math.pow(Math.pow(Math.abs(c), e) + Math.pow(Math.abs(sn), e), -1 / e); return [cx, cy + sn * q * bb, sz * (cz + c * q * a)]; });
+    gLoft(grp, hm, lsteps(8).map(t => { const xx = xc + 0.05 - t * 0.09, k = 0.55 + 0.45 * Math.sin(Math.PI / 2 * Math.min(1, t * 1.25)); return ell(xx, yc + 0.004 * (1 - t), zc, 0.085 * k, 0.05 * k); }), 0.018, 0); // the housing, nose forward, open face to the rear
+    gLoft(grp, m.p(MS.chrome), [ell(xc - 0.039, yc, zc, 0.076, 0.042), ell(xc - 0.044, yc, zc, 0.076, 0.042)], 0, 0); // the glass, set into it
+    const zs0 = rbSideZ(g, x, y - 0.025) - 0.02; gLoft(grp, hm, lsteps(7).map(t => { const zz = zs0 + (zc - 0.06 - zs0) * t, w = 1 - 0.45 * t; return [...Array(na)].map((_, i) => { const a = i / na * Math.PI * 2; return [x - 0.035 * t + Math.cos(a) * 0.04 * w, y - 0.025 + 0.11 * t * t + Math.sin(a) * 0.016 * w, sz * zz]; }); }), 0, 0); // the stalk, its root sunk into the door
+  } else { // a round chrome mirror on a stalk, on a plinth on the door
+    const zp = rbSideZ(g, x, y - 0.02) - 0.008; gLoft(grp, m.p(MS.chrome), [zp, zp + 0.012, zp + 0.016].map((zz, j) => [...Array(dsg(16))].map((_, i) => { const a = i / dsg(16) * Math.PI * 2, k = j === 2 ? 0.75 : 1; return [x + Math.cos(a) * 0.03 * k, y - 0.02 + Math.sin(a) * 0.012 * k, sz * zz]; })), 0, 0.004);
+    gBeam(grp, m.p(MS.chrome), [x, y - 0.018, sz * (zp + 0.012)], [x - 0.02, y + 0.09, sz * (z + 0.05)], 0.009, 8);
     gCyl(grp, m.p(MS.chrome), 0.05, 0.035, 'x', x - 0.02, y + 0.11, sz * (z + 0.07), 14);
     gCyl(grp, m.p(MS.dark), 0.043, 0.005, 'x', x - 0.04, y + 0.11, sz * (z + 0.07), 14);
   }
@@ -4533,7 +4631,7 @@ function rbLamp(g, grp, m, e, sz, front) { // one lamp (or a row of them) on the
     const z = sz * (e.z * g.W / 2 + i * (e.dz || 0) * g.W / 2), y = rbH(g, e.y) + i * (e.dy || 0) * g.H;
     if (e.t === 'round') {
       const r = e.r * g.H, x = rbFace(g, y, z, front), tilt = e.tilt || 0;
-      const ring = gCyl(grp, rbMat(m, e.ring || 'chrome', paint), r + 0.012, 0.05, 'x', x + d * 0.005, y, z, 20); ring.rotation.z += -d * tilt;
+      const ring = gCyl(grp, rbMat(m, e.ring || 'chrome', paint), r + 0.012, 0.12, 'x', x - d * 0.03, y, z, 24); ring.rotation.z += -d * tilt;
       const ln = gCyl(grp, mat, r, 0.02, 'x', x + d * 0.022, y, z, 20); ln.rotation.z += -d * tilt;
       if (e.hood) rbDecal(grp, paint, g, front, z, y + r * 0.7, r * 2.3, r * 0.7, { off: 0.03, round: true, ny: 3 });
     } else if (e.t === 'rect') {
@@ -4560,7 +4658,7 @@ RB.hl = (g, grp, car, m, k, p) => {
     }
     if (e.t === 'pod') { // round lamps standing up in the front of the wings (Porsche)
       const r = e.r * g.H, y = rbH(g, e.y), z = sz * e.z * g.W / 2, x = rbFace(g, y, z, true), tl = e.tilt || 0.18;
-      const ring = gCyl(grp, m.p(MS.chrome), r + 0.012, 0.07, 'x', x + 0.005, y, z, 22); ring.rotation.z = tl;
+      const ring = gCyl(grp, m.p(MS.chrome), r + 0.012, 0.15, 'x', x - 0.035, y, z, 24); ring.rotation.z = tl;
       const ln = gCyl(grp, m.p(MS.lamp), r, 0.02, 'x', x + 0.035, y + 0.006, z, 22); ln.rotation.z = tl;
       continue;
     }
