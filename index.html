@@ -5759,7 +5759,8 @@ function buildCar(car, opt = {}) {
   const parts = {};
   for (const s of carSlots(car)) {
     if (opt.lite && T[s.t].cat === 'interior' && !LITEI.has(s.t)) continue; // someone else's car: only the cabin you'd see through the glass
-    const b = buildSlot(g, car, s, car.parts[s.k], opt); if (!b) continue;
+    const lo0 = DET.lo; if (opt.lite && T[s.t].cat !== 'body' && !['tire', 'rim', 'whcov'].includes(s.t)) DET.lo = true; // someone else's car: its engine, running gear and cabin are mostly hidden, so simple detail
+    let b; try { b = buildSlot(g, car, s, car.parts[s.k], opt); } finally { DET.lo = lo0; } if (!b) continue;
     const { grp, mats, info } = b;
     (info.eng ? eng : T[s.t].cat === 'body' || T[s.t].cat === 'interior' ? sprung : AT_HUB.has(s.t) ? root : chas).add(grp);
     const out = new THREE.Vector3(...(info.out || [0, 0.5, 0]));
