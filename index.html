@@ -6055,7 +6055,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-14.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+const BUILD = '2026-12-15.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
 // Saving: every action that changes the garage saves, a timer saves anything else that changed (every 3 s, only when
 // something did), and the page saves once more as it is hidden, reloaded or closed. lastSave is what is in storage now.
 let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleAt = 0, saveErr = '';
