@@ -2932,6 +2932,21 @@ function gCyl(g, mat, r, len, axis, x, y, z, seg = 16, r2) {
   if (axis === 'x') geo.rotateZ(Math.PI / 2); else if (axis === 'z') geo.rotateX(Math.PI / 2);
   const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m;
 }
+// a box with every edge rounded off (a casting or a pressing), one closed solid lofted along x
+function gRBox(grp, mat, x0, x1, y0, y1, z0, z1, r = 0.01) {
+  const hy = (y1 - y0) / 2, hz = (z1 - z0) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, nk = DET.lo ? 2 : 3; r = Math.max(0.0008, Math.min(r, hy * 0.95, hz * 0.95, (x1 - x0) * 0.45));
+  const ring = (x, e) => { const ry = hy - e, rz = hz - e, rr = Math.max(0.0004, r - e), P = [];
+    for (const [sz2, sy, a0] of [[1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI], [1, -1, Math.PI * 1.5]]) for (let i = 0; i <= nk; i++) { const a = a0 + i / nk * Math.PI / 2; P.push([x, cy + sy * (ry - rr) + rr * Math.sin(a), cz + sz2 * (rz - rr) + rr * Math.cos(a)]); }
+    return P; };
+  const T = [...Array(nk + 1)].map((_, i) => i / nk * Math.PI / 2), rings = [...T.map(t => ring(x0 + r * (1 - Math.cos(t)), r * (1 - Math.sin(t)))), ...T.slice().reverse().map(t => ring(x1 - r * (1 - Math.cos(t)), r * (1 - Math.sin(t))))];
+  return gLoft(grp, mat, rings, 0, 0);
+}
+// a turned part: prof is [[radius, height along the axis], ...] from one end to the other, spun round the axis through (x, y, z)
+function gLathe(grp, mat, prof, axis, x, y, z, n = 20) {
+  n = DET.lo ? Math.max(8, Math.round(n * 0.55)) : n; const A = [...Array(n)].map((_, i) => 2 * Math.PI * i / n);
+  const P = (r, h, a) => { const c = Math.cos(a) * r, sn = Math.sin(a) * r; return axis === 'x' ? [x + h, y + c, z + sn] : axis === 'z' ? [x + c, y + sn, z + h] : [x + c, y + h, z + sn]; };
+  return gLoft(grp, mat, prof.map(([r, h]) => A.map(a => P(Math.max(r, 0.0004), h, a))), 0, 0);
+}
 function gBeam(g, mat, a, b, r, seg = 6) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), len = d.length();
   const geo = new THREE.CylinderGeometry(r, r, len, r >= 0.006 && !DET.lo ? Math.max(seg, 10) : seg); geo.translate(0, len / 2, 0);
@@ -4792,6 +4807,7 @@ RB.hl = (g, grp, car, m, k, p) => {
       rbTopDecal(grp, m.p(MS.black), g, x1 - 0.005, x0 + 0.005, za - 0.005, zb + 0.005, 0.002, dsg(12), dsg(12)); // the shut line round the lid (fine enough to follow a dipped or bulged wing)
       rbTopDecal(grp, paint, g, x1, x0, za, zb, 0.0035, dsg(12), dsg(12));
       if (e.up) { const xm = (x0 + x1) / 2, zm = (z0 + z1) / 2, y = rbTopY(g, x0, zm); gBox(grp, paint, x1, x0, y, y + 0.13, Math.min(z0, z1), Math.max(z0, z1)); gBox(grp, m.p(MS.lamp), x0, x0 + 0.006, y + 0.03, y + 0.11, Math.min(z0, z1) + 0.02, Math.max(z0, z1) - 0.02); }
+      else { const zm = (za + zb) / 2, yT = Math.min(rbTopY(g, x0, zm), rbTopY(g, x1, zm)); gRBox(grp, m.p(MS.black), x1 + 0.01, x0 - 0.01, yT - 0.13, yT - 0.012, za + 0.012, zb - 0.012, 0.012); } // the lamp pod folded down under its lid (seen with the bonnet off)
       continue;
     }
     if (e.t === 'pod') { // round lamps standing up in the front of the wings (Porsche)
@@ -4925,11 +4941,26 @@ PB.drum = (g, grp, car, m, k) => { const w = k.split('_')[1], [x, y, z] = wpos(g
 PB.shoes = (g, grp, car, m, k) => { const w = k.split('_')[1], [x, y, z] = wpos(g, w), sz = Math.sign(z); for (const o of [-1, 1]) gBox(grp, m.p(MS.dark), x - g.r * 0.35, x + g.r * 0.35, y + o * g.r * 0.36 - 0.02, y + o * g.r * 0.36 + 0.02, z - sz * 0.13, z - sz * 0.07); return { out: [0, 0.2, sz * 0.5] }; };
 PB.arm = (g, grp, car, m, k) => {
   const w = k.split('_')[1], [x, y, z] = wpos(g, w), sz = Math.sign(z), mt = m.p(MS.dark);
-  if (w[0] === 'F') { const a = [x, y - 0.07, z - sz * 0.14]; gBeam(grp, mt, a, [x + 0.17, y - 0.04, z - sz * 0.48], 0.022); gBeam(grp, mt, a, [x - 0.17, y - 0.04, z - sz * 0.48], 0.022); }
-  else gBeam(grp, mt, [x, y - 0.03, z - sz * 0.18], [x + 0.52, y + 0.04, z - sz * 0.32], 0.028);
+  const rb = m.p(MS.rubber), ir = m.p(MS.iron), arm2 = (a, c, rw, rh) => { // a pressed arm: an oval section, slimmer in the middle
+    const d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], L = Math.hypot(...d), t = d.map(v => v / L), up = [0, 1, 0], sd2 = [t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0]], sl = Math.hypot(...sd2) || 1, S = sd2.map(v => v / sl);
+    const U = [S[1] * t[2] - S[2] * t[1], S[2] * t[0] - S[0] * t[2], S[0] * t[1] - S[1] * t[0]], N = DET.lo ? 6 : 10;
+    return gLoft(grp, mt, [0, 0.2, 0.5, 0.8, 1].map(f => { const k2 = 1 - 0.25 * Math.sin(f * Math.PI), o = a.map((v, i) => v + d[i] * f); return [...Array(N)].map((_, j) => { const an = 2 * Math.PI * j / N, cw = Math.cos(an) * rw * k2, ch = Math.sin(an) * rh * k2; return o.map((v, i) => v + S[i] * cw + U[i] * ch); }); }), 0.004, 0.004); };
+  if (w[0] === 'F') { // a wishbone: two pressed legs from the ball joint to two rubber bushes on the subframe
+    const a = [x, y - 0.07, z - sz * 0.14], b1 = [x + 0.17, y - 0.04, z - sz * 0.48], b2 = [x - 0.17, y - 0.04, z - sz * 0.48];
+    arm2(a, b1, 0.024, 0.014); arm2(a, b2, 0.024, 0.014);
+    for (const q of [b1, b2]) { gCyl(grp, ir, 0.026, 0.05, 'x', q[0], q[1], q[2], 12); gCyl(grp, rb, 0.017, 0.052, 'x', q[0], q[1], q[2], 10); }
+    gLathe(grp, ir, [[0.022, -0.012], [0.026, 0], [0.024, 0.014], [0.012, 0.022], [0.009, 0.04]], 'y', a[0], a[1], a[2] + sz * 0.012, 12); // the ball joint and its pin
+  } else { const a = [x, y - 0.03, z - sz * 0.18], c = [x + 0.52, y + 0.04, z - sz * 0.32]; arm2(a, c, 0.03, 0.02); for (const q of [a, c]) { gCyl(grp, ir, 0.028, 0.055, 'z', q[0], q[1], q[2], 12); gCyl(grp, rb, 0.018, 0.057, 'z', q[0], q[1], q[2], 10); } }
   return { out: [0, -0.7, 0] };
 };
-PB.shock = (g, grp, car, m, k, p) => { const w = k.split('_')[1], [x, y, z] = wpos(g, w), sz = Math.sign(z), zi = z - sz * (g.sp ? g.sp[w[0]] : 0); gBeam(grp, m.p(p && p.tier ? MS.yellow : MS.black), [x - 0.07, y - 0.05, zi - sz * 0.24], [x - 0.11, g.r + 0.36 - g.drop + (g.up || 0), zi - sz * 0.31], 0.027, 8); return { out: [0, 0.4, sz * 0.5] }; };
+PB.shock = (g, grp, car, m, k, p) => { // a damper: the body, a chrome rod out of its sealed top, a dust boot, eyes and a top mount
+  const w = k.split('_')[1], [x, y, z] = wpos(g, w), sz = Math.sign(z), zi = z - sz * (g.sp ? g.sp[w[0]] : 0), mt = m.p(p && p.tier ? MS.yellow : MS.black);
+  const a = [x - 0.07, y - 0.05, zi - sz * 0.24], c = [x - 0.11, g.r + 0.36 - g.drop + (g.up || 0), zi - sz * 0.31], at = f => a.map((v, i) => v + (c[i] - v) * f);
+  gBeam(grp, mt, at(0.04), at(0.6), 0.027, 12); gBeam(grp, m.p(MS.dark), at(0.58), at(0.63), 0.03, 12); // the body and its sealed top
+  gBeam(grp, m.p(MS.chrome), at(0.62), at(0.96), 0.009, 8); gBeam(grp, m.p(MS.rubber), at(0.7), at(0.92), 0.017, 10); // the rod, half in its boot
+  gBeam(grp, m.p(MS.iron), at(0.96), c, 0.04, 14); gBeam(grp, m.p(MS.rubber), at(0.97), at(0.99), 0.046, 14); // the top mount
+  gCyl(grp, m.p(MS.iron), 0.022, 0.04, 'z', a[0], a[1], a[2], 12); gCyl(grp, m.p(MS.rubber), 0.013, 0.042, 'z', a[0], a[1], a[2], 10); // the bottom eye
+  return { out: [0, 0.4, sz * 0.5] }; };
 PB.spring = (g, grp, car, m, k, p) => { const w = k.split('_')[1], [x, y, z] = wpos(g, w), sz = Math.sign(z), zi = z - sz * (g.sp ? g.sp[w[0]] : 0); gHelix(grp, m.p(p && p.tier ? MS.red : MS.dark), [x + 0.08, y - 0.04, zi - sz * 0.31], 0.3 - g.drop + (g.up || 0) - (y - g.r), 0.06, 5.5, 0.009); return { out: [0, 0.5, sz * 0.4] }; };
 PB.tierod = (g, grp, car, m, k) => { const sz = side(k); gBeam(grp, m.p(MS.dark), [g.xfA + 0.13, g.r + 0.02, sz * 0.28], [g.xfA + 0.11, g.r + 0.01, sz * (g.tw - 0.15)], 0.013); return { out: [0, -0.5, sz * 0.3] }; };
 PB.steer = (g, grp, car, m) => {
@@ -4955,8 +4986,14 @@ PB.shaft = (g, grp, car, m) => {
 };
 PB.tank = (g, grp, car, m) => {
   const W2 = g.W / 2, mt = m.p(MS.dark);
-  if (g.back) { const t = g.hy(g.xF - 0.28) - 0.07; gBox(grp, mt, g.xfA + 0.15, g.xF - 0.28, Math.min(g.r + 0.12, t - 0.16), t, -W2 + 0.32, W2 - 0.32); }
-  else gBox(grp, mt, g.xR + 0.3, g.xrA - 0.24, g.ys - 0.04, g.ys + 0.16, -W2 + 0.3, W2 - 0.38);
+  let B; // a pressed steel tank: two shells with round edges, a welded seam round the middle, the filler neck and the sender plate on top
+  if (g.back) { const t = g.hy(g.xF - 0.28) - 0.07; B = [g.xfA + 0.15, g.xF - 0.28, Math.min(g.r + 0.12, t - 0.16), t, -W2 + 0.32, W2 - 0.32]; }
+  else B = [g.xR + 0.3, g.xrA - 0.24, g.ys - 0.04, g.ys + 0.16, -W2 + 0.3, W2 - 0.38];
+  const [x0, x1, y0, y1, z0, z1] = B, ym = (y0 + y1) / 2;
+  gRBox(grp, mt, x0, x1, y0, y1, z0, z1, Math.min(0.035, (y1 - y0) * 0.3));
+  gRBox(grp, mt, x0 - 0.008, x1 + 0.008, ym - 0.004, ym + 0.004, z0 - 0.008, z1 + 0.008, 0.003); // the seam flange
+  gLathe(grp, m.p(MS.iron), [[0.05, 0], [0.05, 0.006], [0.042, 0.008], [0.001, 0.009]], 'y', x0 + (x1 - x0) * 0.35, y1 - 0.002, (z0 + z1) / 2, 16); // sender plate
+  gLathe(grp, mt, [[0.032, 0], [0.032, 0.012], [0.026, 0.02], [0.026, 0.05], [0.03, 0.055], [0.03, 0.062]], 'y', x0 + (x1 - x0) * 0.75, y1 - 0.004, z1 - 0.08, 14); // filler neck
   return { out: [0, -0.7, 0] };
 };
 // ----- engine (u = along the crank, +u at the timing end · v = up · w = sideways) -----
@@ -5066,11 +5103,11 @@ PB.block = (g, grp, car, m) => {
 };
 PB.oilpan = (g, grp, car, m) => {
   const b = g.bl / 2, mt = m.p(MS.dark), top = isB(g) ? g.vc - 0.1 : -0.005, w = isB(g) ? 0.11 : isV(g) ? 0.14 : 0.115;
-  gBox(grp, mt, -b + 0.005, b - 0.005, top - 0.012, top, -w - 0.008, w + 0.008); // flange
-  gBox(grp, mt, -b + 0.02, b - 0.02, top - 0.05, top - 0.012, -w, w);
-  const deep = isB(g) ? 0.03 : 0.065, s0 = isB(g) ? -b * 0.5 : -b * 0.15;
-  gBox(grp, mt, s0, b - 0.03, top - 0.05 - deep, top - 0.05, -w + 0.02, w - 0.02);
-  gSlab(grp, mt, [s0 - 0.04, top - 0.05], [s0, top - 0.05 - deep], -w + 0.02, w - 0.02, 0.01);
+  gRBox(grp, mt, -b + 0.005, b - 0.005, top - 0.012, top, -w - 0.008, w + 0.008, 0.004); // flange
+  gRBox(grp, mt, -b + 0.02, b - 0.02, top - 0.056, top - 0.008, -w, w, 0.016); // the shallow part, pressed with round corners
+  const deep = isB(g) ? 0.03 : 0.065, s0 = isB(g) ? -b * 0.5 : -b * 0.15, yb = top - 0.05 - deep;
+  gLoft(grp, mt, [[s0 - 0.045, top - 0.05], [s0 - 0.02, top - 0.05 - deep * 0.55], [s0 + 0.004, yb + 0.006], [s0 + 0.03, yb], [b - 0.06, yb], [b - 0.034, yb + 0.012], [b - 0.03, top - 0.05]].map(([u, y2]) => { // the deep well: sloping front wall, round bottom edges
+    const hw = w - 0.02, rr = Math.max(0.001, Math.min(0.02, (top - 0.044 - y2) * 0.45)); return [[u, top - 0.044, -hw], [u, y2 + rr, -hw], [u, y2 + rr * 0.3, -hw + rr * 0.3], [u, y2, -hw + rr], [u, y2, hw - rr], [u, y2 + rr * 0.3, hw - rr * 0.3], [u, y2 + rr, hw], [u, top - 0.044, hw]]; }), 0, 0);
   gCyl(grp, m.p(MS.chrome), 0.012, 0.012, 'y', b * 0.4, top - 0.056 - deep, 0, 6); // drain plug
   for (let k = 0; k < 6; k++) { const u = -b + 0.04 + k * (2 * b - 0.08) / 5; bolts(grp, m.p(MS.chrome), [[u, top - 0.01, w + 0.004], [u, top - 0.01, -w - 0.004]], 'y', 0.005, 0.006); }
   return { out: [0, -0.7, 0], eng: 1 };
@@ -5151,16 +5188,16 @@ PB.vcover = (g, grp, car, m, k, p) => {
   const finned = p && p.tier, col = ENGCOL[g.M.eng] ?? 0x2a2b2e, mt = m.p(finned ? MS.alu : { c: col, m: 0.35, r: 0.5, k: 'metal' }), ch = m.p(MS.chrome);
   eachBank(g, s => {
     const bk = bankG(grp, g, s), cyls = bankCyl(g, s), us = cyls.map(i => cylPos(g, i).u), u0 = Math.min(...us) - 0.052, u1 = Math.max(...us) + 0.052, Q = QH(g) - 0.012;
-    gBox(bk, mt, u0, u1, HH, HH + 0.012, -Q, Q);
+    gRBox(bk, mt, u0, u1, HH, HH + 0.012, -Q, Q, 0.005); // the flange
     const humps = g.dohc ? [[0.012, Q - 0.006], [-Q + 0.006, -0.012]] : [[-Q + 0.012, Q - 0.012]];
-    for (const [q0, q1] of humps) {
-      gBox(bk, mt, u0 + 0.006, u1 - 0.006, HH + 0.012, HV - 0.018, q0, q1);
-      gBox(bk, mt, u0 + 0.014, u1 - 0.014, HV - 0.018, HV, q0 + 0.012, q1 - 0.012);
+    for (const [q0, q1] of humps) { // each cam's hump cast with soft edges, a raised top on it
+      gRBox(bk, mt, u0 + 0.006, u1 - 0.006, HH + 0.006, HV - 0.014, q0, q1, 0.014);
+      gRBox(bk, mt, u0 + 0.014, u1 - 0.014, HV - 0.024, HV, q0 + 0.01, q1 - 0.01, 0.012);
       if (finned) for (let f = 0; f < 7; f++) { const u = u0 + 0.03 + f * (u1 - u0 - 0.06) / 6; gBox(bk, mt, u - 0.004, u + 0.004, HV, HV + 0.01, q0 + 0.016, q1 - 0.016); }
     }
     const nb = Math.max(2, Math.round((u1 - u0) / 0.12));
     for (let f = 0; f <= nb; f++) { const u = u0 + 0.012 + f * (u1 - u0 - 0.024) / nb; bolts(bk, ch, [[u, HH + 0.016, Q - 0.006], [u, HH + 0.016, -Q + 0.006]], 'y', 0.006, 0.008); }
-    if (s >= 0) { const qc = g.dohc ? Q / 2 : 0; gCyl(bk, m.p(MS.black), 0.022, 0.02, 'y', u0 + 0.07, HV + 0.01, qc, 12); gCyl(bk, m.p(MS.yellow), 0.012, 0.004, 'y', u0 + 0.07, HV + 0.022, qc, 8); }
+    if (s >= 0) { const qc = g.dohc ? Q / 2 : 0; gLathe(bk, m.p(MS.black), [[0.014, -0.004], [0.022, 0], [0.023, 0.012], [0.021, 0.02], [0.012, 0.023], [0.001, 0.024]], 'y', u0 + 0.07, HV - 0.002, qc, 16); gCyl(bk, m.p(MS.yellow), 0.01, 0.003, 'y', u0 + 0.07, HV + 0.023, qc, 8); } // the oil filler cap
   });
   return { out: [0, 0.8, 0], eng: 1 };
 };
@@ -5321,7 +5358,7 @@ PB.afh = (g, grp, car, m, k, p) => {
   if (tier === 2) { const n = g.cf === 'I' ? 2 : 4; for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 0.06; gCone(grp, ch, 0.024, 0.04, 0.12, 'y', u + o, v + 0.17, w, 14, true); gTorus(grp, ch, 0.04, 0.005, 'y', u + o, v + 0.23, w); } return { out: [0, 0.9, 0], eng: 1 }; }
   if (tier === 1) { gCone(grp, m.p(MS.red), 0.075, 0.06, 0.11, 'y', u, v + 0.16, w, 16); for (let i = 0; i < 4; i++) gTorus(grp, m.p(MS.dark), 0.075 - i * 0.004, 0.004, 'y', u, v + 0.12 + i * 0.025, w); gCyl(grp, ch, 0.06, 0.008, 'y', u, v + 0.218, w, 16); return { out: [0, 0.9, 0], eng: 1 }; }
   const R = g.cf === 'I' ? 0.13 : 0.15, mt = m.p(g.M.eng === 'v8_50' || g.M.eng === 'v8_70' ? MS.chrome : MS.dark);
-  gCyl(grp, mt, R, 0.06, 'y', u, v + 0.15, w, 22); gCyl(grp, mt, R - 0.01, 0.012, 'y', u, v + 0.186, w, 22);
+  gLathe(grp, mt, [[0.045, 0.118], [R - 0.01, 0.12], [R, 0.126], [R + 0.004, 0.132], [R + 0.004, 0.17], [R, 0.178], [R - 0.012, 0.182], [R - 0.03, 0.19], [R * 0.45, 0.197], [0.02, 0.2]], 'y', u, v, w, 28); // pan, rolled lip and domed lid in one
   gCone(grp, mt, 0.04, 0.035, 0.13, 'x', u + R + 0.05, v + 0.15, w, 10); // snorkel
   gCyl(grp, ch, 0.022, 0.025, 'y', u, v + 0.2, w, 8); gBox(grp, ch, u - 0.03, u + 0.03, v + 0.205, v + 0.215, w - 0.006, w + 0.006); // wing nut
   return { out: [0, 0.9, 0], eng: 1 };
@@ -5415,7 +5452,8 @@ PB.rad = (g, grp, car, m, k, p) => {
   const tank = m.p(p && p.tier ? MS.alu : MS.brass), fin = m.p(MS.dark);
   gBox(grp, m.p(MS.core), x - 0.025, x + 0.025, y0 + 0.04, y1 - 0.04, -zc, zc);
   for (let y = y0 + 0.055; y < y1 - 0.045; y += 0.022) gBox(grp, fin, x - 0.027, x + 0.027, y - 0.002, y + 0.002, -zc + 0.01, zc - 0.01);
-  gBox(grp, tank, x - 0.035, x + 0.035, y1 - 0.05, y1, -zc - 0.02, zc + 0.02); gBox(grp, tank, x - 0.035, x + 0.035, y0, y0 + 0.05, -zc - 0.02, zc + 0.02);
+  for (const [ya, yb2] of [[y1 - 0.05, y1], [y0, y0 + 0.05]]) gLoft(grp, tank, [-zc - 0.02, zc + 0.02].map(z => [[x - 0.035, ya], [x + 0.035, ya], [x + 0.035, yb2 - 0.012], [x + 0.024, yb2], [x - 0.024, yb2], [x - 0.035, yb2 - 0.012]].map(([xx, yy]) => [xx, ya < y0 + 0.01 ? y0 + y0 + 0.05 - yy : yy, z])), 0, 0); // the tanks, rounded along their outer edge
+  gRBox(grp, m.p(MS.dark), x - 0.03, x + 0.03, y0 + 0.03, y1 - 0.03, -zc - 0.032, -zc - 0.018, 0.004); gRBox(grp, m.p(MS.dark), x - 0.03, x + 0.03, y0 + 0.03, y1 - 0.03, zc + 0.018, zc + 0.032, 0.004); // side frames
   gCyl(grp, m.p(MS.chrome), 0.022, 0.02, 'y', x, y1 + 0.01, zc - 0.08, 10);
   if (!g.back) { // hoses to the thermostat and the water pump
     const t = g.E(...thermoPos(g)), wp = g.E(...wpPos(g)), d = (a, b2) => Math.hypot(a[0] - b2[0], a[1] - b2[1], a[2] - b2[2]);
@@ -6416,7 +6454,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-15.5', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+const BUILD = '2026-12-15.6', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
 // Saving: every action that changes the garage saves, a timer saves anything else that changed (every 3 s, only when
 // something did), and the page saves once more as it is hidden, reloaded or closed. lastSave is what is in storage now.
 let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleAt = 0, saveErr = '';
@@ -7969,6 +8007,7 @@ function openWin(w, keep) {
     <b>Seats</b>: factory, sport, fibreglass or carbon buckets (lighter, and they sit you lower), or heavy heated leather. A bucket takes a 4- or 6-point <b>harness</b>. The <b>steering wheel</b>: a smaller one turns the car with less lock — a deep-dish, a quick-release suede wheel, or a carbon flat-bottom wheel whose paddles shift a sequential box quicker. A <b>short shifter</b> makes every change faster, and the <b>pedal box</b> can be drilled alloy or a floor-hinged race box. Take out the <b>rear seats</b>, the <b>carpet and sound deadening</b> and the <b>door cards and headlining</b> to save weight — the cabin gets louder (you hear it from the driver's seat) and the bare painted metal shows. Weight taken out high up lowers the centre of gravity.<br>
     A <b>roll cage</b> stiffens the shell (better grip) and keeps the cabin's shape in a crash; a full cage needs the rear seats out. A <b>fire extinguisher</b> puts out a grass fire: stop and press <b>P</b> (a plumbed-in system goes off by itself) — recharge it in Service. A <b>telemetry laptop</b> on its bracket shows the car live: press <b>O</b> while driving. The OBD laptop reads values and stores fault codes; the data logger adds traces of speed, revs and pedals, a g-g plot and lap times; the pro suite adds mixture, boost, knock, tyre and brake temperatures, the lap delta and fuel per lap. <b>Air conditioning</b> is heavy and takes a little power. Change the upholstery colour on a seat's, the dashboard's or the trim's card. You need a seat, a wheel and pedals to drive.</p>
     <h3>The frame</h3><p>Every car is built on a frame — floor, sills, bulkheads, pillars, roof rails and inner wheel arches — and the panels go on round it: bonnet, front wings, doors, rear quarters, the roof, the lids, the bumpers. Take them off and you see the bare frame. On the <b>frame’s card</b> in edit mode you can rebuild the car on a new one: <b>seam-welded steel</b> (stiffer), an <b>aluminium monocoque</b> (much lighter, no rust), a <b>chromoly tube frame</b> (light, very stiff, keeps its shape in a crash) or a <b>carbon-fibre tub</b> (lightest and stiffest — and, like all carbon, it can’t be repaired). You can also cut it: <b>chop the roof</b> 65 mm, make it a <b>targa</b> with a lift-off top, or cut it into a <b>roadster</b>. A stiffer frame lets the suspension work and corners better; a steel shell without its roof or rear quarters twists, and an open car has more drag and lift.</p>
+    <h3>How the cars are built</h3><p>Every car is put together piece by piece: the shell, each panel, the lamps in their housings, the grille with its bars, the seats, the dashboard, the engine's castings, the wishbones and dampers. Panels meet at fine shut lines with dark seals and channels under them, so a join reads as a thin dark line and you never see through the car. The <b>Model detail</b> button at the bottom of this page draws fewer curve segments on phones and older computers; <b>Auto</b> picks for you.</p>
     <h3>Weight and materials</h3><p>Every part weighs what it really weighs, in the place it sits: a steel bonnet on a Golf is about 15 kg, the aluminium one 8 kg, carbon fibre under 5. The car's weight is its factory weight plus every change since — lighter panels, a smaller tank, a big engine up front — and the <b>weight balance</b> moves with them. A heavier car accelerates and brakes slower; more weight in the nose makes it push wide; lighter wheels and tyres let the suspension and the engine work less. See it all in edit mode (each part's weight and what a replacement would change) and in the <b>Dyno</b> (front and rear weight, the big groups, and the biggest changes from factory).</p><p>Panels come in <b>steel</b>, <b>aluminium</b> (half the weight, no rust), <b>fibreglass</b> (light, no rust) and <b>carbon fibre</b> (lightest). Carbon isn't a paint: it's a real carbon part. It cracks and splinters in a crash, takes more damage from the same hit and breaks off sooner — and it <b>can't be repaired or un-dented</b>: a damaged carbon part can only be replaced. Vented bonnets and wings let the heat out and cut lift; polycarbonate windows weigh half as much as glass and don't shatter; a lithium battery saves 10 kg.</p>
     <h3>Car setup</h3><p><b>Setup</b> (A) holds everything a mechanic adjusts without changing a part, with the car's figures worked out live as you move each slider (and the factory value marked on it). On any car: <b>tyre pressures</b> (set cold; each tyre has a best pressure, shown) and the <b>wheel alignment</b> — camber for cornering grip against braking grip and wear, toe for turn-in against stability. Parts made to be adjusted open up more: <b>race coilovers</b> (ride height front and rear, with rake, and spring rate), <b>adjustable dampers</b>, the <b>adjustable race anti-roll bar</b> (front and rear), a <b>race pedal box</b> (brake bias), the <b>plated race diff</b> (lock), a <b>GT wing</b> (angle — it stalls past 12°), a <b>close-ratio or sequential gearbox</b> (final drive; every gear on the sequential), a <b>turbo</b> (boost) and <b>race ignition</b> (rev limiter). The timing and the mixture can be set on any engine. Too far and it costs you: knock eats pistons, a raised limiter floats the valves, a car set too low for its springs bottoms out, rear brake bias spins it. Start from a preset (road, track, drift, drag strip, top speed, wet), fine-tune it and keep up to three setups per car. It costs nothing — you do it yourself.</p>
     <h3>Driving controls</h3><p><b>W</b>/<b>S</b> or the arrows: gas and brake · <b>A</b>/<b>D</b>: steer · <b>R</b>/<b>F</b>: gear up and down · <b>C</b> (held): the clutch — a change with the clutch down is quicker and kinder to a worn gearbox · <b>G</b>: automatic or manual gear changes · <b>I</b>: start the engine · <b>V</b>: camera (chase, far, bonnet, driver's seat) · <b>L</b>: headlights (auto, off, dipped, main beam) · <b>Z</b>/<b>X</b>: left and right indicators, which cancel themselves once you've turned · <b>H</b>: hazard lights · <b>K</b>: wipers (auto, off, intermittent, normal, fast) · <b>M</b>: mirrors (auto shows them in the bonnet and driver's-seat views) · <b>T</b>: back on the track · <b>O</b>: the telemetry laptop (if fitted) · <b>P</b>: the fire extinguisher (if fitted). The brake lamps light when you brake; a smashed lamp stays dark, and with a headlamp gone the beam is weaker. In the driver's seat the dials, the wheel and the pedals move, rain and snow land on the windscreen, the wipers sweep it, a cracked screen shows its cracks and a broken door mirror its own. The dash under the speedometer has the warning lamps of a real car (indicators, beam, ABS, traction control, oil, charging, temperature, fuel, engine, brakes), the fuel gauge, the boost gauge for a turbo, and how far each pedal is pressed. <b>A game controller</b> works too: left stick to steer, the triggers are the throttle and brake (as far as you press them), the bumpers change gear, A is nitrous, X the clutch, Y the camera, B the mirrors, the d-pad the indicators, lights and wipers, Start the engine, Back puts you on the track. It rumbles over kerbs, grass and gravel, with wheelspin, when the ABS works or a wheel locks, at the rev limiter and in a crash.</p>
