@@ -6055,7 +6055,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-15.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+const BUILD = '2026-12-15.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
 // Saving: every action that changes the garage saves, a timer saves anything else that changed (every 3 s, only when
 // something did), and the page saves once more as it is hidden, reloaded or closed. lastSave is what is in storage now.
 let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleAt = 0, saveErr = '';
@@ -7631,7 +7631,7 @@ function openWin(w, keep) {
     <h3>Every part matters</h3><p>The engine, brakes and grip are simulated from every fitted part: a dead plug misfires its cylinder, a gummed carb starves the engine, a slipping clutch caps the torque, a sticking caliper pulls the car sideways, a broken fan belt overheats it and flattens the battery. Fluids drain when you remove the oil pan, radiator or gearbox — refill them in Service.</p>
     <h3 class="kb-only">Keys</h3><table class="tbl kb-only"><tbody><tr><th>Click / drag / scroll</th><td>Select a part · rotate · zoom (right-drag pans)</td></tr><tr><th>/</th><td>Search the parts on this car (in edit mode): type a name like brake, plug or door — matches glow on the car</td></tr><tr><th>X or Delete</th><td>Remove the selected part (or everything in its way)</td></tr><tr><th>R</th><td>Refit all removed original parts</td></tr><tr><th>↑ ↓</th><td>Step through the parts list</td></tr><tr><th>E</th><td>Edit mode on / off</td></tr><tr><th>1 2 3</th><td>Body · Chassis · Engine view</td></tr><tr><th>L · C · H</th><td>Lift · condition colours · reset view</td></tr><tr><th>I</th><td>Inspect parts</td></tr><tr><th>O M S P B K T F D G Z Q Y J N</th><td>Orders · market · scrapyards · parking · shop · stock · paint · service · diagnose · drive · street races · online · dyno · honor · next day</td></tr><tr><th>Driving</th><td>W gas · S brake · A/D steer · R/F gears · Esc exit</td></tr></tbody></table>
     <h3 style="margin-top:18px">Your progress</h3><p class="small">Your garage saves in this browser by itself after everything you do, and again when you reload or leave the page. A browser can still forget it (clearing browsing data, a private window, Safari after a week away), so turn on the online backup, or download a backup file now and then.</p>${bkBox(false)}${saveBox()}
-    <p class="dim small">All cars, brands and people are fictional.</p><p><button class="btn" data-act="newgame">Start a new game…</button> <button class="btn" data-act="mute">Sound: ${G.muted ? 'off' : 'on'}</button></p>`;
+    <p class="dim small">All cars, brands and people are fictional.</p><p><button class="btn" data-act="newgame">Start a new game…</button> <button class="btn" data-act="mute">Sound: ${G.muted ? 'off' : 'on'}</button> <button class="btn" data-act="gift">Redeem a gift code…</button></p>`;
   }
   showWin(ttl, b, [], w === 'help' || w === 'honor' ? 'small' : w === 'handover' || w === 'setup' ? 'mid' : '');
   UI.win = w; renderNav();
@@ -8075,6 +8075,31 @@ ACT.bknow = async () => {
   if (CL.err) toast('Not backed up: ' + CL.err, 'bad'); else if (L && !CL.hold) toast('Your garage is backed up', 'good');
 };
 ACT.bkconf = () => { if (CL.pend) { CL.ask = false; CL.pend.f(); } };
+// ----- gift codes: each gives a car, once per garage. Only a hash of each code is kept here, so the page source doesn't give them away
+const GIFTS = { '855a0c9608e5f28f1404b6aaf8a49e83585a8de66debb44334f9b994daf3f8ac': { m: 'strela', km: 64200 }, '1ef8b561d0231b375494b72ff1c221c53e9526d5ca620bdcfc736b9bb6307b1f': { m: 'strela', km: 58700 } };
+const giftNorm = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+async function giftHash(c) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cms-gift:' + c)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+const giftMsg = (t, bad) => { const el = $('#giftmsg'); if (el) { el.textContent = t; el.className = 'small ' + (bad ? 'warnc' : 'dim'); } };
+ACT.gift = () => {
+  showWin('Redeem a gift code', `<p>Type or paste your gift code.</p><div class="bkin"><input data-inp="gift" placeholder="RS27-XXXX-XXXX" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Gift code"><button class="btn pri" data-act="giftgo">Redeem</button></div><p id="giftmsg" class="small dim">Each code works once in a garage.</p>`,
+    [{ t: 'Cancel', f: () => openWin('help') }], 'small');
+  const i = $('#modal [data-inp=gift]'); if (i) i.focus();
+};
+ACT.giftgo = async () => {
+  const i = $('#modal [data-inp=gift]'), c = giftNorm(i && i.value);
+  if (c.length < 6) { giftMsg('Type the whole code, for example RS27-XXXX-XXXX.', true); if (i) i.focus(); return; }
+  let h; try { h = await giftHash(c); } catch (e) { giftMsg('This browser can’t check gift codes. Try another browser.', true); return; }
+  const gf = GIFTS[h]; if (!gf) { giftMsg('That code isn’t right. Check it and try again.', true); if (i) i.focus(); return; }
+  const key = h.slice(0, 16); G.gifts = G.gifts || [];
+  if (G.gifts.includes(key)) { giftMsg('This garage has already used that code.', true); return; }
+  if (G.cars.length >= G.cap) { giftMsg('Your parking is full. Sell a car or add a space, then enter the code again: it will still work.', true); return; }
+  const car = makeCar(gf.m, { stock: true, km: gf.km }); car.own = true; car.paid = 0; car.gift = 1; car.v0 = carValue(car); G.cars.push(car); G.gifts.push(key);
+  if (!G.lift) { G.lift = car.id; showCar(car); }
+  save(); refresh();
+  showWin('A gift for your garage', `<p>The <b>${esc(MB[car.m].n)}</b> (${MB[car.m].yr}, ${Math.round(car.km / 1000)},000 km) is waiting in your parking, free.</p>`,
+    [{ t: 'Put it on the lift', p: 1, f: () => ACT.tolift({ id: car.id }) }, { t: 'Close' }], 'small');
+};
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.dataset && e.target.dataset.inp === 'gift') { e.preventDefault(); ACT.giftgo(); } });
 ACT.bkload = () => {
   showWin('Load a garage from its backup code', `<p>Type or paste the backup code of the garage you want to load.</p><div class="bkin"><input data-inp="bkcode" placeholder="GARAGE-XXXX-XXXX-XXXX" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Backup code"><button class="btn pri" data-act="bkfind">Find it</button></div><p id="bkmsg" class="small dim">You’ll see what is in it before it replaces the garage you are playing now.</p>`,
     [{ t: 'Cancel', f: () => openWin('help') }], 'small');
