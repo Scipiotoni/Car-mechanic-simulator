@@ -80,6 +80,7 @@ body.editing #dleg{top:132px}@media(max-width:860px){#dleg{top:auto;bottom:calc(
     <button data-act="open" data-w="shop">Parts shop<kbd>B</kbd></button>
     <button data-act="open" data-w="stock">Stock<kbd>K</kbd></button>
     <button data-act="open" data-w="paint">Paint &amp; tuning<kbd>T</kbd></button>
+    <button data-act="open" data-w="setup">Setup<kbd>A</kbd></button>
     <button data-act="open" data-w="service">Service<kbd>F</kbd></button>
     <button data-act="open" data-w="diag">Diagnose<kbd>D</kbd></button>
     <button data-act="open" data-w="drive">Drive<kbd>G</kbd></button>
@@ -449,7 +450,7 @@ ul.riv{margin:0;padding-left:18px}ul.riv li{margin:2px 0}
 #dhud .lap{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(500px,40vw);aspect-ratio:16/10;border-radius:6px;border:6px solid #23272c;border-bottom-width:12px;box-shadow:0 8px 26px rgba(0,0,0,.55);background:#0b0e12;pointer-events:none;z-index:3}
 @media (max-width:600px){#dhud .lap{width:92vw;bottom:auto;top:150px}}
 #dhud .tel .tyres{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px;margin-bottom:6px}
-#dhud .tel .ty{border:1.5px solid var(--tc);border-left:9px solid var(--tc);padding:1px 6px;display:flex;justify-content:space-between;align-items:baseline}#dhud .tel .ty small{opacity:.75}
+#dhud .tel .ty{border:1.5px solid var(--tc);border-left:9px solid var(--tc);padding:1px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap}#dhud .tel .ty small{opacity:.75}
 #dhud .tel .tl.bad{color:#ff9a8a;font-weight:700}#dhud .tel .tl.warn{color:#ffd84d}#dhud .tow{color:#ffd84d;font-weight:700}
 #dhud .dgood{color:#8fe3a0}#dhud .dbad{color:#ff9a8a}#dhud .rpanel .par{font-size:12px;opacity:.9}
 .bkcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.bkc{border:1.5px solid var(--line);padding:6px 10px;display:flex;flex-direction:column;gap:1px;font:13px "IBM Plex Mono",monospace}.bkc small{opacity:.7}.bkc b{font-size:17px;margin-top:2px}
@@ -494,6 +495,7 @@ ul.riv{margin:0;padding-left:18px}ul.riv li{margin:2px 0}
 .honbig{border:1.5px solid var(--line);padding:10px 14px;margin-bottom:8px}.honbig>b{font:600 26px "IBM Plex Mono",monospace}.honbig>.small{display:flex;justify-content:space-between;opacity:.8}
 .hlist{margin:4px 0 8px;padding-left:18px;font-size:14px}.hlist li{margin:3px 0}.honn{border-left:3px solid var(--hi);padding:2px 8px;margin:4px 0 8px;font-size:14px}
 .tbl td.up,b.up{color:#8fe3a0}.tbl td.dn,b.dn{color:#ff9a8a}
+.su h3{margin:16px 0 2px}.su h3+p{margin:0 0 6px}.susum{position:sticky;top:-12px;z-index:2;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;padding:8px;margin:-4px 0 8px;background:var(--deep);border:1.5px solid var(--line)}.susum div{display:flex;flex-direction:column;gap:1px;font:13px "IBM Plex Mono",monospace}.susum small{font:12px "IBM Plex Sans Condensed",sans-serif;opacity:.8}.susum b{font-size:16px}.susum .sv{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:5px}.susum .nw{white-space:nowrap}.susum .sv .up,.susum .sv .dn{font-size:12px}.susum i{font:11px "IBM Plex Sans Condensed",sans-serif;opacity:.75;font-style:normal}.susum .up{color:#8fe3a0}.susum .dn{color:#ff9a8a}.susum .suw{grid-column:1/-1;margin:2px 0 0;padding-left:18px;font-size:12.5px;color:var(--warn)}.balbar{position:relative;display:block;height:6px;margin-top:5px;border-radius:3px;background:linear-gradient(90deg,#ff7a5e,#8fe3a0 45%,#8fe3a0 55%,#6fb6ff)}.balbar i{position:absolute;top:-4px;width:3px;height:14px;margin-left:-1px;background:#fff}.supre{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0}.supre>.small{min-width:84px;opacity:.8}.supre .btn{min-height:34px;padding:4px 10px;font-size:13px}.suslot{display:inline-flex;gap:2px}.surow{display:grid;grid-template-columns:150px 1fr 86px 30px;gap:0 10px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.14)}.surow label{font-weight:600;font-size:14px}.srng{position:relative;display:block}.srng input{width:100%;accent-color:#ffd84d;height:26px;margin:0;display:block}.srng i{position:absolute;top:1px;width:2px;height:7px;background:rgba(255,255,255,.7);pointer-events:none}.surow .v{font:600 14px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}.surow .v.ch{color:#ffd84d}.surow .chip{min-height:28px;padding:0 7px;justify-content:center}.surow .chip:disabled{opacity:.3}.surow .ends{grid-column:2/3;display:flex;justify-content:space-between;font-size:11px;opacity:.65;margin-top:-2px}.surow .note{grid-column:2/5;font-size:12px;opacity:.9;min-height:0}.surow .note:empty{display:none}.surow.lk label,.surow.lk .srng,.surow.lk .v,.surow.lk .ends{opacity:.45}.surow.lk .note{color:var(--hi)}.suact{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.sun{margin:4px 0}@media (max-width:640px){.surow{grid-template-columns:1fr 78px 30px}.surow label{grid-column:1/2}.srng{grid-column:1/4;grid-row:2}.surow .ends{grid-column:1/4;grid-row:3}.surow .note{grid-column:1/4}.susum{grid-template-columns:repeat(2,1fr);top:-12px}.supre>.small{min-width:0;width:100%}}
 .charge input[type=range]{width:100%;accent-color:#ffd84d;height:28px}.charge .ticks{display:flex;justify-content:space-between;font-size:11px;opacity:.8}
 .hoq{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0}.hoamt{font:600 26px "IBM Plex Mono",monospace}.react{font-weight:600}.r-good{color:#8fe3a0}.r-ok{color:#fff}.r-warn{color:#ffd28a}.r-bad{color:#ff9a8a}
 .hoh{border-top:1px solid rgba(255,255,255,.3);padding-top:8px;margin-top:10px}.hoh b{font:600 18px "IBM Plex Mono",monospace}
@@ -1530,6 +1532,90 @@ function calib(M) { // scale each model+engine so a new stock car makes the engi
   CALT[key] = bestT * CAL[key];
   return CAL[key];
 }
+// ----- the setup: what a mechanic adjusts on the car without changing a part -----
+// Tyre pressures and the wheel alignment can be set on any car. The rest needs a part made to be adjusted: coilovers (ride
+// height and spring rate), adjustable dampers, the adjustable race anti-roll bar, a pedal box with a bias bar, the plated
+// race differential, a GT wing, a close-ratio or sequential gearbox, a turbo, race ignition. Without that part a setting
+// stays at its factory value (the car keeps what you set, for when the part goes back on). Only what differs from the
+// factory value is stored (car.su), so a car nobody has touched drives exactly as it always did.
+const SUG = [['tyre', 'Tyre pressures'], ['align', 'Wheel alignment'], ['susp', 'Springs, dampers & anti-roll bars'], ['brake', 'Brakes & differential'], ['aero', 'Aero'], ['gear', 'Gearing'], ['eng', 'Engine']];
+const SUK = {
+  pF: { g: 'tyre', n: 'Front tyres', u: ' bar', a: 1.4, b: 3.2, s: 0.05, d: 2.2, dig: 2, L: ['low', 'high'] },
+  pR: { g: 'tyre', n: 'Rear tyres', u: ' bar', a: 1.4, b: 3.2, s: 0.05, d: 2.2, dig: 2, L: ['low', 'high'] },
+  camF: { g: 'align', n: 'Front camber', u: '°', a: -4, b: 0.5, s: 0.1, d: -0.6, dig: 1, sg: 1, L: ['tops in', 'upright'] },
+  camR: { g: 'align', n: 'Rear camber', u: '°', a: -4, b: 0.5, s: 0.1, d: -1, dig: 1, sg: 1, L: ['tops in', 'upright'] },
+  toeF: { g: 'align', n: 'Front toe', u: ' mm', a: -4, b: 4, s: 0.5, d: 0.5, dig: 1, sg: 1, L: ['toe-out', 'toe-in'] },
+  toeR: { g: 'align', n: 'Rear toe', u: ' mm', a: -4, b: 4, s: 0.5, d: 1.5, dig: 1, sg: 1, L: ['toe-out', 'toe-in'] },
+  rhF: { g: 'susp', n: 'Front ride height', u: ' mm', a: -40, b: 30, s: 1, d: 0, sg: 1, L: ['lower', 'higher'] },
+  rhR: { g: 'susp', n: 'Rear ride height', u: ' mm', a: -40, b: 30, s: 1, d: 0, sg: 1, L: ['lower', 'higher'] },
+  spF: { g: 'susp', n: 'Front springs', u: ' / 10', a: 1, b: 10, s: 1, d: 5, L: ['soft', 'stiff'] },
+  spR: { g: 'susp', n: 'Rear springs', u: ' / 10', a: 1, b: 10, s: 1, d: 5, L: ['soft', 'stiff'] },
+  dpF: { g: 'susp', n: 'Front dampers', u: ' / 10', a: 1, b: 10, s: 1, d: 5, L: ['soft', 'firm'] },
+  dpR: { g: 'susp', n: 'Rear dampers', u: ' / 10', a: 1, b: 10, s: 1, d: 5, L: ['soft', 'firm'] },
+  arbF: { g: 'susp', n: 'Front anti-roll bar', u: ' / 5', a: 1, b: 5, s: 1, d: 3, L: ['soft', 'stiff'] },
+  arbR: { g: 'susp', n: 'Rear anti-roll bar', u: ' / 5', a: 1, b: 5, s: 1, d: 3, L: ['soft', 'stiff'] },
+  bb: { g: 'brake', n: 'Brake bias', u: ' % front', a: 50, b: 80, s: 1, d: 70, L: ['to the rear', 'to the front'] },
+  lsd: { g: 'brake', n: 'Differential lock', u: ' %', a: 10, b: 90, s: 5, d: 40, L: ['open', 'locked'] },
+  wing: { g: 'aero', n: 'Wing angle', u: '°', a: 0, b: 14, s: 0.5, d: 6, dig: 1, L: ['flat', 'steep'] },
+  fd: { g: 'gear', n: 'Final drive', u: ' %', a: 85, b: 115, s: 1, d: 100, L: ['longer · top speed', 'shorter · acceleration'] },
+  boost: { g: 'eng', n: 'Boost', u: ' %', a: 50, b: 130, s: 5, d: 100, L: ['less', 'more'] },
+  rl: { g: 'eng', n: 'Rev limiter', u: ' rpm', a: -1000, b: 500, s: 100, d: 0, sg: 1, L: ['lower', 'higher'] },
+  ign: { g: 'eng', n: 'Ignition timing', u: '°', a: -6, b: 4, s: 0.5, d: 0, dig: 1, sg: 1, L: ['retard', 'advance'] },
+  mix: { g: 'eng', n: 'Mixture (main jets)', u: ' %', a: -6, b: 6, s: 1, d: 0, sg: 1, L: ['lean', 'rich'] }
+};
+['1st', '2nd', '3rd', '4th', '5th', '6th'].forEach((n, i) => { SUK['g' + (i + 1)] = { g: 'gear', n: n + ' gear', u: ' %', a: 85, b: 115, s: 1, d: 100, L: ['taller', 'shorter'] }; });
+const SUD = Object.fromEntries(Object.entries(SUK).map(([k, S]) => [k, S.d]));
+// what each kind of tyre likes (by tyre tier: bias-ply, radial, sport, drag slick, racing slick, all-terrain):
+// the cold pressure it works best at (it rises ~0.3 bar as it warms) and the camber it corners best on
+const TYPC = [2.2, 2.2, 2.1, 1, 1.7, 2.3], TYCC = [-0.5, -1.2, -2, 0, -3, -0.8];
+const suGP = (p, pc) => 1 - 0.07 * Math.min((p - pc) ** 2, 1.6); // grip against pressure: too low the tyre squirms, too high its contact patch shrinks
+const suWA = a => a <= 12 ? 1 + 0.108 * (a - 6) : 1.648 - 0.09 * (a - 12); // a wing's downforce against its angle (6° as made): past 12° it stalls
+const suWD = a => 1 + 0.0917 * (a - 6) + (a > 12 ? 0.05 * (a - 12) : 0); // ...and its drag, which only keeps rising
+const suAx = k => /F$/.test(k) ? ['FL', 'FR'] : ['RL', 'RR'];
+function suGears(car) { const M = specOf(car), P = car.parts; return M.gr.length === 4 && P.gbox && tierOf(P.gbox).g5 ? 5 : M.gr.length; }
+function suLock(car, k) { // why this car can't have the setting changed ('' when it can)
+  const P = car.parts, tr = s => P[s] ? P[s].tier || 0 : -1, ax = suAx(k), end = /F$/.test(k) ? 'front' : 'rear';
+  switch (k) {
+    case 'pF': case 'pR': return ax.every(w => P['tire_' + w]) ? '' : 'Fit the ' + end + ' tyres';
+    case 'camF': case 'camR': case 'toeF': case 'toeR': return ax.every(w => P['arm_' + w]) ? '' : 'Fit the ' + end + ' control arms';
+    case 'rhF': case 'rhR': case 'spF': case 'spR': return ax.every(w => tr('shock_' + w) >= 2) ? '' : 'Needs race coilovers at the ' + end;
+    case 'dpF': case 'dpR': return ax.every(w => tr('shock_' + w) >= 1) ? '' : 'Needs adjustable dampers at the ' + end + ' (gas sport or race coilovers)';
+    case 'arbF': case 'arbR': return tr('sway') >= 2 ? '' : 'Needs the adjustable race anti-roll bar';
+    case 'bb': return P.pedals && tierOf(P.pedals).bias ? '' : 'Needs a race pedal box with a bias bar (interior)';
+    case 'lsd': return specOf(car).lay === 'FF' ? 'Front-wheel drive: the diff is in the gearbox and can’t be adjusted' : P.axle && tierOf(P.axle).lsdA ? '' : 'Needs the plated race differential';
+    case 'wing': return P.wing && (tierOf(P.wing).cda || 0) >= 0.05 ? '' : 'Needs a GT wing (a lip or ducktail is fixed)';
+    case 'fd': return tr('gbox') >= 2 ? '' : 'Needs a close-ratio or sequential gearbox';
+    case 'boost': return P.turbo && P.man ? '' : 'Needs a turbo';
+    case 'rl': return tr('dist') >= 2 ? '' : 'Needs race ignition (its rev limiter can be set)';
+    case 'ign': return P.dist ? '' : 'Fit the distributor';
+    case 'mix': return P.carb ? '' : 'Fit the carburettor';
+  }
+  if (/^g\d$/.test(k)) return !(P.gbox && tierOf(P.gbox).seq) ? 'Needs the sequential race gearbox' : +k[1] > suGears(car) ? 'This gearbox has ' + suGears(car) + ' gears' : '';
+  return 'Unknown setting';
+}
+function suLim(car, k) { // the range this car allows: past −2° of camber needs rose-jointed arms
+  const S = SUK[k]; if ((k === 'camF' || k === 'camR') && !suAx(k).every(w => car.parts['arm_' + w] && (car.parts['arm_' + w].tier || 0) >= 2)) return [-2, S.b];
+  return [S.a, S.b];
+}
+const suSnap = (k, v, a, b) => { const S = SUK[k]; return +clamp(Math.round(v / S.s) * S.s, a, b).toFixed(S.dig || 0); };
+function suGet(car) { // every setting as the car runs it now
+  const o = { ...SUD }, su = car && car.su; if (!su || typeof su !== 'object') return o;
+  for (const k in su) { if (!SUK[k] || !Number.isFinite(su[k]) || suLock(car, k)) continue; const [a, b] = suLim(car, k); o[k] = suSnap(k, su[k], a, b); }
+  return o;
+}
+function suSet(car, k, v) { const S = SUK[k]; if (!S || !Number.isFinite(v) || suLock(car, k)) return false; const [a, b] = suLim(car, k); v = suSnap(k, v, a, b); if (!car.su || typeof car.su !== 'object') car.su = {}; if (v === S.d) delete car.su[k]; else car.su[k] = v; return true; }
+function suClean(o) { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const k in SUK) if (Number.isFinite(+o[k]) && o[k] !== null && o[k] !== '') r[k] = +clamp(+o[k], SUK[k].a, SUK[k].b).toFixed(SUK[k].dig || 0); return r; }
+const suVis = car => { const S = suGet(car); return S.rhF + ',' + S.rhR + ',' + S.wing; }; // what shows on the 3D car
+const suVal = (k, v) => { const S = SUK[k]; return (S.sg && v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(S.dig || 0) + S.u; };
+// a tyre at its pressure and alignment: grip sideways and lengthways, rolling drag, wear and how fast its carcass heats,
+// all against the same tyre at the factory settings (so a car nobody has adjusted is unchanged)
+function suTyre(SU, f, tier) {
+  const p = f ? SU.pF : SU.pR, pc = TYPC[tier] ?? 2.2, c = f ? SU.camF : SU.camR, c0 = SUD[f ? 'camF' : 'camR'], co = TYCC[tier] ?? -1.2, ds = tier === 3 ? 2.5 : 1;
+  const t = f ? SU.toeF : SU.toeR, t0 = SUD[f ? 'toeF' : 'toeR'];
+  const gp = suGP(p, pc) / suGP(2.2, pc), gl = x => 1 - 0.008 * (x - co) ** 2, gx = x => 1 - 0.007 * ds * x * x; // a drag slick wants to stand dead upright
+  const wr = (pp, cc, tt) => (1 + 0.6 * Math.max(0, Math.abs(pp - pc) - 0.2)) * (1 + 0.12 * Math.max(0, Math.abs(cc) - 1.5)) * (1 + 0.05 * Math.abs(tt));
+  return { lat: gp * gl(c) / gl(c0), lon: gp * gx(c) / gx(c0), rr: Math.pow(2.2 / p, 0.45) * (1 + 0.025 * (Math.abs(t) - Math.abs(t0))), wear: wr(p, c, t) / wr(2.2, c0, t0), heat: Math.pow(2.2 / p, 0.7), pc, co };
+}
 function analyze(car) {
   const M = specOf(car), n = M.cyl, P = car.parts, F = car.fl;
   const scale = CAL[M.key] || calib(M);
@@ -1537,6 +1623,7 @@ function analyze(car) {
   const has = k => !!P[k], c = k => P[k] ? P[k].c : 0;
   const tv = (k, key, def) => { const p = P[k]; if (!p) return def; const v = tierOf(p)[key]; return v === undefined ? def : v; };
   const A = { M, car, sym: [], fatal: [], noDrive: [], cyl: [], warn: [] };
+  const SU = suGet(car); A.su = SU; // the setup (all factory values on a car nobody has adjusted)
   const S = (id, sev, txt, when) => A.sym.push({ id, sev, txt, when });
 
   // ---------- things that stop the engine ----------
@@ -1593,10 +1680,12 @@ function analyze(car) {
   A.boostBar = 0; A.boostGain = 0; A.lag = 0.3; A.hasTurbo = false; A.spool = 0.4;
   const tb = P.turbo;
   if (tb && has('man')) { const tt = tierOf(tb); A.hasTurbo = true; A.boostBar = tt.bar * hl(tb.c, 0.35, 0.3) * (c('man') < 0.2 ? 0.75 : 1); A.lag = 0.25 + tt.lag; A.spool = tt.spool; A.turboN = tt.n; }
+  if (A.hasTurbo && SU.boost !== 100) A.boostBar *= SU.boost / 100; // the boost controller: a bleed valve on the wastegate's line
   const icp = P.icool && A.hasTurbo ? P.icool : null;
   A.icG = icp ? 1 + (tierOf(icp).gain - 1) * hl(icp.c, 0.3, 0.4) : 1; A.icKT = icp ? tierOf(icp).kt : 0; A.hasIC = !!icp;
   A.forged = [...Array(n)].every((_, i) => P['piston' + (i + 1)] && tierOf(P['piston' + (i + 1)]).forged);
   A.rl = Math.round(M.rl * (1 + (cam.sh - 1) * 0.6) + tv('crank', 'rl', 0) + tv('block', 'rl', 0) + tv('tchain', 'rl', 0)); // a stronger bottom end and gear-driven cams rev higher
+  A.rlSafe = A.rl; if (SU.rl) A.rl += SU.rl; // race ignition's limiter can be moved: past the safe rpm the valve springs can't keep up (valve float)
   A.strong = !!tv('block', 'str', 0); A.mls = !!tv('gasket', 'hb', 0);
   A.idle = Math.round(850 + cam.idle * 300);
   A.shiftR = A.rl - 120;
@@ -1615,8 +1704,9 @@ function analyze(car) {
     return t;
   };
   const fanF = (has('fan') ? tv('fan', 'fr', 1) : 1.015) * tv('wpump', 'fr', 1) * tv('oilpan', 'fr', 1); // parts the engine no longer has to drive
-  const base = scale * engEff * flow * oilF * fanF;
-  const capKW = A.fuelSupply * stockKW;
+  const suE = (SU.ign ? 1 + 0.008 * SU.ign - 0.0016 * SU.ign * SU.ign : 1) * (SU.mix ? 1 - 0.0015 * SU.mix - 0.0004 * SU.mix * SU.mix : 1); A.suE = suE; // ignition timing (best ~2.5° advanced) and mixture (best a touch lean of the factory jets)
+  const base = scale * engEff * flow * oilF * fanF * suE;
+  const capKW = A.fuelSupply * stockKW * (1 + 0.012 * SU.mix); // bigger main jets let more fuel through at full throttle
   A.boostAt = rpm => A.hasTurbo ? A.boostBar * sstep(A.spool * 0.75, A.spool + 0.3, rpm / xs) : 0;
   A.tqU = (rpm, bf = 1) => base * shape(rpm / xs) * (1 + 0.82 * A.icG * A.boostAt(rpm) * bf);
   A.tq = (rpm, bf = 1) => { const t = A.tqU(rpm, bf); const tc = capKW * 9549 / Math.max(rpm, 500); return t > tc ? tc : t; };
@@ -1629,6 +1719,8 @@ function analyze(car) {
   A.kw = pk; A.hp = pk * 1.341; A.hpR = pkR; A.nm = tk; A.nmR = tkR; A.leanMax = leanMax;
   A.knock = clamp(leanMax > 1.03 ? (leanMax - 1) * 1.5 : 0, 0, 1);
   const kLim = 0.7 + A.icKT; if (A.boostBar > kLim && !A.forged) A.knock = Math.max(A.knock, clamp((A.boostBar - kLim) * 0.22, 0, 0.3)); // stock pistons don't like high boost
+  if (SU.ign > 0) { const aL = 2.5 - A.boostBar * 1.2 + (A.forged ? 1 : 0) + A.icKT * 2; if (SU.ign > aL) A.knock = Math.max(A.knock, clamp((SU.ign - aL) * 0.07, 0, 0.45)); } // too much advance knocks — sooner on boost
+  if (SU.mix < -2) A.knock = Math.max(A.knock, clamp((-SU.mix - 2) * 0.025 * (A.boostBar > 0 ? 2 : 1), 0, 0.3)); // so does a lean mixture
   // ---------- nitrous: extra power only while the button is held at full throttle, until the bottle is empty ----------
   // About the same extra torque all the way up the rev range, so the shot (in hp) is what it adds near peak power.
   // A shot that is big next to what the engine makes on its own hammers stock pistons; forged ones take far more.
@@ -1652,7 +1744,7 @@ function analyze(car) {
     * (thStuck === 'closed' ? 0.38 : 1) * (1 - gLeak * 0.25)
     * (1 - 0.55 * Math.min(1, car.clog || 0)) // grass seed and chaff packed into the fins
     * tv('grille', 'cool', 1) * (1 + (P.hood && tierOf(P.hood).vent && M.lay !== 'RR' ? 0.06 : 0) + (P.elid && tierOf(P.elid).vent ? 0.06 : 0) + (M.lay === 'MR' || M.lay === 'MA' ? ['quarter_L', 'quarter_R'].filter(k => P[k] && tierOf(P[k]).duct).length * 0.04 : 0)); // side intakes feed a mid engine's radiators; a mesh grille, a vented bonnet over the radiator and louvres over a rear engine let the heat out
-  A.heatNeed = 0.72 * Math.pow(Math.max(pk, 1) / stockKW, 0.85);
+  A.heatNeed = 0.72 * Math.pow(Math.max(pk, 1) / stockKW, 0.85) * (1 + 0.025 * Math.max(0, -SU.ign) + 0.012 * Math.max(0, -SU.mix)); // late timing and a lean mixture run hot
   A.tSet = thStuck === 'open' ? 72 : tv('thermo', 'tset', 90);
   A.tempAt = load => { const need = A.heatNeed * (0.22 + 0.78 * load); return A.coolCap >= need ? A.tSet + (thStuck === 'open' ? load * 10 : 0) : A.tSet + 48 * (need / Math.max(A.coolCap, 0.02) - 1); };
   A.tempFull = A.tempAt(1); A.tempCruise = A.tempAt(0.3);
@@ -1676,6 +1768,8 @@ function analyze(car) {
   const last = gr[gr.length - 1];
   A.gears = gr.map(g => close ? last * Math.pow(g / last, 0.78) : g);
   A.fd = M.fd * (close ? 1.06 : 1);
+  if (SU.fd !== 100) A.fd *= SU.fd / 100; // a different crown wheel and pinion
+  if (tv('gbox', 'seq', 0) && A.gears.some((g, i) => (SU['g' + (i + 1)] ?? 100) !== 100)) { A.gears = A.gears.map((g, i) => g * (SU['g' + (i + 1)] ?? 100) / 100); for (let i = 1; i < A.gears.length; i++) A.gears[i] = Math.min(A.gears[i], A.gears[i - 1] / 1.03); } // a sequential box's dog rings: each gear on its own
   const G2 = F.gear;
   A.eta = ({ FF: 0.9, FR: 0.87, RR: 0.89, MR: 0.89, AWD: 0.81, MA: 0.84, RA: 0.84 })[layD(M)] * hl(c('gbox'), 0.3, 0.86) * (has('gbox') ? (0.955 + 0.045 * Math.min(1, G2.l / 0.6)) * (0.985 + 0.015 * G2.q) : 0.88) * hl(c('shaft'), 0.3, 0.9) * hl(c('axle'), 0.3, 0.9) * tv('shaft', 'eta', 1);
   A.gbC = has('gbox') ? c('gbox') * (G2.l < 0.3 ? 0.6 : 1) : 0; A.seq = !!tv('gbox', 'seq', 0);
@@ -1684,11 +1778,12 @@ function analyze(car) {
   // ---------- wheels & suspension ----------
   const tread = x => x > 0.25 ? 0.94 + 0.06 * x : 0.6 + 0.34 * x / 0.25;
   const steerF = has('steer') ? hl(c('steer'), 0.35, 0.85) : 0.8, rodF = Math.min(hl(c('tierod_L'), 0.3, 0.85), hl(c('tierod_R'), 0.3, 0.85));
-  A.mu = {}; A.lat = {}; A.tw = {}; let rrSum = 0, rSum = 0, ofrN = 0;
+  A.mu = {}; A.lat = {}; A.tw = {}; A.suT = {}; let rrSum = 0, rSum = 0, ofrN = 0;
   for (const w of WHEELS) {
     const ti = P['tire_' + w], rm = P['rim_' + w], sh = P['shock_' + w], sp = P['spring_' + w], ar = P['arm_' + w];
     if (!ti || !rm) A.noDrive.push('wheel:' + w);
     if (!sp || !ar) A.noDrive.push('susp:' + w);
+    const sT = ti ? (A.suT[w] = suTyre(SU, w[0] === 'F', ti.tier || 0)) : null; // its pressure, camber and toe
     const tr = ti ? tread(ti.c) : 0, ws = ti ? (tireMM(car, 'tire_' + w) - tireBase(car.m)) / 20 : 0, wf = 1 + 0.045 * Math.min(ws, 3) + 0.025 * Math.max(0, ws - 3); // wider tyre: more grip (less for each step past +60 mm), more drag, more weight
     A.tw[w] = ti ? tireMM(car, 'tire_' + w) : 0;
     const hi = ti && ti.hi || 0, inch = rm && rm.in || 0; // taller tyres: heavier, softer sidewalls · bigger wheels: heavier, stiffer low-profile tyres
@@ -1697,32 +1792,39 @@ function analyze(car) {
     const shF = sh ? tierOf(sh).grip * hl(sh.c, 0.4, 0.72) : 0.62;
     const spF = sp ? tierOf(sp).grip * (sp.c < 0.12 ? 0.86 : 1) : 0.5;
     const arF = ar ? tierOf(ar).grip * (ar.c < 0.25 ? 0.9 : 1) : 0.5;
-    A.mu[w] = ti ? tierOf(ti).mu * wf * tr * (rm && rm.c < 0.3 ? 0.97 : 1) * (0.94 + 0.06 * Math.min(1, shF)) : 0.3;
-    A.lat[w] = ti ? tierOf(ti).lat * wf * tr * shF * spF * arF * szF : 0.3;
-    rrSum += ti ? tierOf(ti).rr * (1 + 0.03 * ws) * (1 + 0.04 * hi) : 0.03;
+    A.mu[w] = ti ? tierOf(ti).mu * wf * tr * (rm && rm.c < 0.3 ? 0.97 : 1) * (0.94 + 0.06 * Math.min(1, shF)) * sT.lon : 0.3;
+    A.lat[w] = ti ? tierOf(ti).lat * wf * tr * shF * spF * arF * szF * sT.lat : 0.3;
+    rrSum += ti ? tierOf(ti).rr * (1 + 0.03 * ws) * (1 + 0.04 * hi) * sT.rr : 0.03;
   }
-  const lift = liftOf(car), rise = (rSum / 4 - M.tr) * 1000, drop = (car.drop || 0) - lift - rise; // ride height in mm below stock (negative: higher)
-  A.lift = lift; A.cgH = M.H * 0.36 - drop / 1000;
+  A.suW = ['F', 'R'].map(a => { const t = A.suT[a + 'L'] || A.suT[a + 'R']; return t ? t.wear : 1; }); // how fast the setup wears each end's tyres
+  A.kyF = clamp((1 - 0.025 * (SU.toeF - 0.5)) * (1 + 0.1 * (SU.pF - 2.2)), 0.75, 1.25); A.kyR = clamp((1 + 0.04 * (SU.toeR - 1.5)) * (1 + 0.1 * (SU.pR - 2.2)), 0.7, 1.25); // how sharply each end answers: toe-out and soft tyres front, toe-in and firm tyres rear
+  const lift = liftOf(car), rise = (rSum / 4 - M.tr) * 1000, drop = (car.drop || 0) - lift - rise - (SU.rhF + SU.rhR) / 2; // ride height in mm below stock (negative: higher); coilovers move it
+  A.lift = lift; A.cgH = M.H * 0.36 - drop / 1000; A.rake = SU.rhR - SU.rhF;
   // springs, dampers and the anti-roll bar: how far the body leans and dives, how fast it settles, and how well a worn damper
   // keeps the tyre on the road. Natural frequency ~1.25 Hz on soft road springs, ~2.2 Hz on race springs; damping ratio ~0.3
   // with good road dampers, falling towards 0.05 as they wear out (the body floats and bounces).
   const sTier = k => P[k] ? Math.min(2, P[k].tier || 0) : -1;
-  const fsOf = w => { const p = P['spring_' + w]; return p ? [1.25, 1.6, 2.2][sTier('spring_' + w)] * (p.c < 0.12 ? 0.7 : 1) * (lift ? 0.88 : 1) : 0.6; };
-  const zOf = w => { const p = P['shock_' + w]; return p ? [0.28, 0.38, 0.52][sTier('shock_' + w)] * (0.1 + 0.9 * Math.pow(clamp(p.c / 0.6, 0, 1), 0.8)) : 0.03; };
-  const fsF = (fsOf('FL') + fsOf('FR')) / 2, fsR = (fsOf('RL') + fsOf('RR')) / 2, fs = (fsF + fsR) / 2, barK = P.sway ? [1, 1.5, 2][sTier('sway')] * (P.sway.c < 0.15 ? 0.5 : 1) : 0;
+  const fsOf = w => { const p = P['spring_' + w]; return (p ? [1.25, 1.6, 2.2][sTier('spring_' + w)] * (p.c < 0.12 ? 0.7 : 1) * (lift ? 0.88 : 1) : 0.6) * (1 + 0.036 * (SU['sp' + w[0]] - 5)); }; // coilovers take a softer or stiffer spring
+  const zOf = w => { const p = P['shock_' + w]; return (p ? [0.28, 0.38, 0.52][sTier('shock_' + w)] * (0.1 + 0.9 * Math.pow(clamp(p.c / 0.6, 0, 1), 0.8)) : 0.03) * (1 + 0.09 * (SU['dp' + w[0]] - 5)); }; // adjustable dampers: clicks firmer or softer
+  const fsF = (fsOf('FL') + fsOf('FR')) / 2, fsR = (fsOf('RL') + fsOf('RR')) / 2, fs = (fsF + fsR) / 2, barK = P.sway ? [1, 1.5, 2][sTier('sway')] * (P.sway.c < 0.15 ? 0.5 : 1) * (1 + 0.0633 * (SU.arbF + SU.arbR - 6)) : 0;
   const rollB = { suv: 7, sedan: 5.5, mini: 5, mini2: 5.5, hatch: 4.8, coupe: 4.5, muscle: 5, longnose: 4, fastback: 4, roadster: 4.2, gt: 3.6, wedge: 3, spyder: 3, mid60: 3.2, hyper: 1.6 }[M.st] || 4.5; // degrees of lean at 1 g, stock
   const hK = A.cgH / Math.max(0.2, M.H * 0.36), kS = (fs / 1.25) ** 2;
   A.sus = { wn: 2 * Math.PI * fs, wr: 2 * Math.PI * fs * Math.sqrt((0.6 * kS + 0.4 * barK) / Math.max(0.2, kS)), zF: (zOf('FL') + zOf('FR')) / 2, zR: (zOf('RL') + zOf('RR')) / 2,
     roll: rollB * Math.PI / 180 / 9.81 * hK / Math.max(0.25, 0.6 * kS + 0.4 * barK), pitch: 2.2 * Math.PI / 180 / 9.81 * hK / Math.max(0.25, kS) }; // rad of lean (or dive) per m/s²
-  A.sus.z = (A.sus.zF + A.sus.zR) / 2;
+  A.sus.z = (A.sus.zF + A.sus.zR) / 2; A.sus.fsF = fsF; A.sus.fsR = fsR;
+  { // too low for its springs: it hits the bump stops over bumps and kerbs (the tyres skip; the sump and the exhaust scrape)
+    const d0 = (car.drop || 0) - lift - rise, bot = (rh, sp) => clamp((25 - (85 - (d0 - rh) + 4 * (sp - 5))) / 25, 0, 1);
+    A.sus.kbF = 1 + 0.06 * (SU.spF - 5); A.sus.kbR = 1 + 0.06 * (SU.spR - 5); A.sus.botF = bot(SU.rhF, SU.spF); A.sus.botR = bot(SU.rhR, SU.spR); A.bot = Math.max(A.sus.botF, A.sus.botR);
+  }
+  A.rollD = 0.025 * (SU.spF - SU.spR) + 0.03 * (SU.arbF - SU.arbR); A.dpD = 0.012 * (SU.dpF - SU.dpR); A.lsdK = (SU.lsd - 40) / 50; // how the roll is shared between the ends · dampers in a quick change · diff lock
   // each axle has its own grip; the car corners only as hard as the weaker one, and that end lets go first
   const axl = (l, r) => (A.lat[l] + A.lat[r]) / 2 * (Math.abs(A.lat[l] - A.lat[r]) / Math.max(A.lat[l], A.lat[r], 0.01) > 0.08 ? 0.97 : 1);
-  A.latF = axl('FL', 'FR'); A.latR = axl('RL', 'RR'); A.bal = A.latR / Math.max(0.01, A.latF); // < 1: the rear lets go first (oversteer)
+  A.latF = axl('FL', 'FR') * (1 - 0.2 * A.rollD - 0.02 * A.lsdK); A.latR = axl('RL', 'RR') * (1 + 0.2 * A.rollD); A.bal = A.latR / Math.max(0.01, A.latF); // < 1: the rear lets go first (oversteer)
   A.balN = A.bal < 0.97 ? 'oversteer' : A.bal > 1.04 ? 'understeer' : 'neutral';
   const spT = ((partTier(car, 'flare_F') || {}).sp || 0) + ((partTier(car, 'flare_R') || {}).sp || 0); // a wider track leans less
   A.latG = Math.min(A.latF, A.latR) * 0.93 * (1 + drop * (drop > 0 ? 0.0011 : 0.0008)) * (1 + spT * 0.0002) * (0.9 + 0.1 * car.al) * (A.lsd ? 1.02 : 1) * tv('sway', 'grip', 0.95) * steerF * rodF;
   const ax = (l, r) => A.lsd ? (A.mu[l] + A.mu[r]) / 2 * 1.02 : Math.min(A.mu[l], A.mu[r]) * 0.65 + (A.mu[l] + A.mu[r]) / 2 * 0.35;
-  A.muF = ax('FL', 'FR'); A.muR = ax('RL', 'RR');
+  A.muF = ax('FL', 'FR'); A.muR = ax('RL', 'RR'); if (A.lsdK) A.muR *= 1 + 0.035 * A.lsdK; // a tighter diff puts more of the power down
   A.muBrake = WHEELS.reduce((s, w) => s + A.mu[w], 0) / 4;
 
   // ---------- mass & aero ----------
@@ -1765,18 +1867,19 @@ function analyze(car) {
   A.rr = rrSum / 4 * (1 + (1 - car.al) * 0.6);
   const openBits = (has('hood') ? 0 : 0.04) + (has('wshield') ? 0 : 0.08) + carSlots(car).filter(s => s.t === 'door' && !P[s.k]).length * 0.03 + (slotOf(car, 'roof') && !P.roof ? 0.05 : 0) + carSlots(car).filter(s => s.t === 'quarter' && !P[s.k]).length * 0.015 + (M.sh === 'road' ? 0.04 : 0); // open to the air: more drag and lift
   const kitT = ['lip', 'skirts', 'diff', 'flare_F', 'flare_R'].map(k => P[k] && { x: tierOf(P[k]), f: P[k].c < 0.3 ? 0.5 : 1 }).filter(Boolean); // body kit aero, half as good when smashed
-  A.cda = M.cda * (1 - drop * 0.0008) * (1 + openBits) + (P.wing ? tierOf(P.wing).cda : 0) + kitT.reduce((a, o) => a + (o.x.cda || 0), 0) - ['mirror_L', 'mirror_R'].filter(k => P[k] && tierOf(P[k]).aero).length * 0.0025;
+  A.cda = M.cda * (1 - drop * 0.0008) * (1 + openBits) + (P.wing ? tierOf(P.wing).cda * suWD(SU.wing) : 0) + kitT.reduce((a, o) => a + (o.x.cda || 0), 0) - ['mirror_L', 'mirror_R'].filter(k => P[k] && tierOf(P[k]).aero).length * 0.0025;
   if (M.sh === 'chop') A.cda *= 0.965; // a lower roof: less frontal area
   A.ofr = clamp(ofrN / 4 * 0.55 + lift / 100 * 0.25 + Math.max(0, rise) / 75 * 0.1, 0, 0.8); // how well it copes with grass and gravel
   A.latG0 = A.latG; // grip without the wing: on a circuit the wing's downforce is worked out from the speed instead
-  if (P.wing) A.latG *= tierOf(P.wing).lat;
+  if (P.wing) A.latG *= SU.wing === 6 ? tierOf(P.wing).lat : 1 + (tierOf(P.wing).lat - 1) * suWA(SU.wing);
   // aerodynamics: lift on each axle as an area (m²; + lifts the car, − presses it down), from the body shape,
   // the ride height, the wing and any crash damage. Force = ½ ρ v² × area. Old saloons lift at speed; a hypercar's floor sucks it down.
   const BL = { sedan: [0.3, 0.56], coupe: [0.26, 0.56], hatch: [0.28, 0.52], suv: [0.36, 0.52], mini: [0.18, 0.56], mini2: [0.22, 0.56], fastback: [0.18, 0.6], wedge: [0.06, 0.62], gt: [0.14, 0.6], roadster: [0.2, 0.56], spyder: [0.05, 0.62], mid60: [0.12, 0.62], hyper: [-0.34, 0.42] }[M.st] || [0.25, 0.55];
   let liftF = BL[0] * BL[1] - drop * 0.0014 + openBits * 0.35, liftR = BL[0] * (1 - BL[1]) - drop * 0.0008; // lowered: less air gets under the car
+  if (A.rake) { const uf = 1 + (P.lip ? 0.5 : 0) + (P.diff ? 0.5 : 0); liftF -= A.rake * 0.0011 * uf; liftR += A.rake * 0.0004; } // rake: nose down and tail up turns the floor into a wing (more with a splitter and a diffuser)
   let dF = 0, dR = 0, dS = 0, dW = 0;
   for (const [k, p] of Object.entries(P)) if (p && p.dents && T[p.t] && T[p.t].cat === 'body') for (const d of p.dents) { const sv = d.t === 'c' ? d.k * d.r * 1.3 : d.k * d.r * d.r * 12; /* about the dented area × depth */ if (k === 'wing') dW += sv; else if (d.c[0] > 0) dF += sv; else dR += sv; dS += sv * (d.t === 'c' ? clamp(d.c[2] / 0.6, -1, 1) : Math.sign(d.c[2])); }
-  const wg = P.wing, wingDF = wg ? tierOf(wg).cda * 7 * hl(wg.c, 0.3, 0.5) * Math.max(0.15, 1 - dW * 1.4) : 0; // a GT wing: about 0.4 m² of downforce for 0.06 m² of drag
+  const wg = P.wing, wingDF = wg ? tierOf(wg).cda * 7 * hl(wg.c, 0.3, 0.5) * Math.max(0.15, 1 - dW * 1.4) * suWA(SU.wing) : 0; // a GT wing: about 0.4 m² of downforce for 0.06 m² of drag
   A.cda += (dF + dR) * 0.02; // crumpled panels disturb the flow
   const kitF = kitT.reduce((a, o) => a + ((o.x.clF || 0) + (o.x.cl || 0) / 2) * o.f, 0), kitR = kitT.reduce((a, o) => a + ((o.x.clR || 0) + (o.x.cl || 0) / 2) * o.f, 0);
   const ventF = ['hood', 'fender_L', 'fender_R'].reduce((a, k) => a + (P[k] && tierOf(P[k]).vent ? (k === 'hood' ? 0.018 : 0.007) : 0), 0); // vents let the air out of the nose and wheel arches: less lift
@@ -1804,6 +1907,8 @@ function analyze(car) {
   }
   const bfl = F.brake, fluidF = bfl.l < 0.45 ? 0.35 + bfl.l / 0.45 * 0.65 : 1;
   A.brakeG = 1.15 * WHEELS.reduce((s, w) => s + A.bf[w], 0) * fluidF;
+  A.bbF = SU.bb / 100; A.bbR = (100 - SU.bb) / 100; // the bias bar: how the pedal's push is shared between the front and rear brakes
+  if (SU.bb !== 70) { const h = A.cgH / A.wb * Math.max(0.5, A.muBrake), f = A.fb, eff = b => Math.min(1, f / Math.max(0.05, b - h), (1 - f) / Math.max(0.05, 1 - b + h)); A.muBrake *= Math.sqrt(eff(A.bbF) / eff(0.7)); } // the end that locks first sets how hard the car can stop
   A.fade = fadeSum / 4 * (1 + (1 - bfl.q) * 1.6);
   A.drag = stick * 90 + 15;
   const imb = (l, r) => (A.bf[l] - A.bf[r]) / Math.max(1e-6, A.bf[l] + A.bf[r]);
@@ -1816,7 +1921,7 @@ function analyze(car) {
   // the engine's own friction at those revs and the pumping work of a part-open throttle, at the engine's efficiency
   // indicated efficiency (in the cylinders): ~34% for a sound petrol engine, less with a stuck-open thermostat, a wild cam, a
   // choked intake or a worn carb; a two-stroke wastes more through its ports. Misfires are counted as they happen.
-  A.etaI = 0.34 * (thStuck === 'open' ? 0.92 : 1) * (cam.idle > 0.2 ? 0.95 : 1) * Math.min(1, flow) * (has('carb') && c('carb') < 0.35 ? 0.88 : 1) * (carEng(car) === 'i2_06' ? 0.8 : 1);
+  A.etaI = 0.34 * (thStuck === 'open' ? 0.92 : 1) * (cam.idle > 0.2 ? 0.95 : 1) * Math.min(1, flow) * (has('carb') && c('carb') < 0.35 ? 0.88 : 1) * (carEng(car) === 'i2_06' ? 0.8 : 1) * suE * (SU.mix > 0 ? 1 - 0.009 * SU.mix : 1 - 0.003 * SU.mix); // rich wastes fuel, lean saves a little
   const rpm90 = 25 / A.r * A.gears[A.gears.length - 1] * A.fd * 30 / Math.PI, net90 = fres * 25 / Math.max(0.5, A.eta), thr90 = clamp((net90 / (rpm90 * Math.PI / 30)) / Math.max(1, A.tq(rpm90)), 0.05, 1);
   A.l100 = fuelLs(A, rpm90, net90, thr90) / Math.max(0.3, 1 - A.misAvg * 1.4) * 3600 / 90 * 100;
 
@@ -1930,8 +2035,10 @@ function wear(car, km, load = 0.5, A) {
     const w = k.includes('_') ? k.split('_')[1] : null;
     switch (p.t) {
       case 'piston': case 'head': case 'cam': case 'opump': case 'crank': case 'gasket': case 'block':
-        mul *= ew; if (A.knock > 0) mul *= 1 + A.knock * 30 * load; if (A.boostBar > 0 && !A.forged && p.t === 'piston') mul *= 1 + A.boostBar * 0.8; if (p.t === 'gasket' || p.t === 'head') mul *= 1 + hot * (p.t === 'gasket' && A.mls ? 2 : 6); if (p.t === 'gasket' && A.boostBar > 0) mul *= 1 + A.boostBar * (A.mls ? 0.1 : 1.2); /* boost lifts the head: a fibre gasket blows, a multi-layer steel one holds */ if (p.t === 'block' && A.strong) mul *= 0.5; break;
-      case 'tire': mul *= (1 + (1 - car.al) * 3) * (1 + load * pw); break;
+        mul *= ew; if (A.knock > 0) mul *= 1 + A.knock * 30 * load; if (A.boostBar > 0 && !A.forged && p.t === 'piston') mul *= 1 + A.boostBar * 0.8; if (p.t === 'gasket' || p.t === 'head') mul *= 1 + hot * (p.t === 'gasket' && A.mls ? 2 : 6); if (p.t === 'gasket' && A.boostBar > 0) mul *= 1 + A.boostBar * (A.mls ? 0.1 : 1.2); /* boost lifts the head: a fibre gasket blows, a multi-layer steel one holds */ if (p.t === 'block' && A.strong) mul *= 0.5; if (p.t === 'cam' && A.su && A.su.rl > 0) mul *= 1 + A.su.rl / 500 * load; break;
+      case 'tire': mul *= (1 + (1 - car.al) * 3) * (1 + load * pw) * (A.suW ? A.suW[w && w[0] === 'F' ? 0 : 1] : 1); break;
+      case 'plug': if (A.su && A.su.mix > 2) mul *= 1 + (A.su.mix - 2) * 0.3; break; // a rich mixture sooty-fouls the plugs
+      case 'oilpan': case 'expipe': if (A.bot) mul *= 1 + 3 * A.bot; break; // scraping over the bumps
       case 'pads': case 'shoes': if (P['cal_' + w] && P['cal_' + w].c < 0.25) mul *= 3; mul *= 1 + load * pw * 0.5; break;
       case 'disc': if (!P['pads_' + w] || P['pads_' + w].c < 0.05) mul *= 12; break;
       case 'drum': if (!P['shoes_' + w] || P['shoes_' + w].c < 0.05) mul *= 12; break;
@@ -2040,6 +2147,7 @@ function makeSim(car, A, o = {}) {
       engT = A.tq(Math.max(s.rpm, 900), s.bf) * thr * (1 - s.mf) + nT;
       if (s.temp > 121) { engT *= 0.65; s.derate = true; }
       if (s.rpm >= A.rl) { engT = 0; s.limiter = true; }
+      if (A.rl > A.rlSafe && s.rpm > A.rlSafe + 40) { const ov = s.rpm / A.rlSafe - 1, P2 = car.parts; if (P2.cam) P2.cam.c = Math.max(0, P2.cam.c - ov * 0.02 * dt); if (P2.head) P2.head.c = Math.max(0, P2.head.c - ov * 0.006 * dt); if (!s.floatW) { s.floatW = 1; emit('Valve float above ' + A.rlSafe + ' rpm — the valve springs can’t keep up and the cam takes a beating', 2, 'float'); } }
     }
     const pkT = A.nm;
     const fric = s.rpm > 1 ? (0.06 + (s.on ? A.acL || 0 : 0) + 0.1 * s.rpm / A.rl) * pkT * (s.on ? 1 : 1.6) : 0;
@@ -2823,7 +2931,7 @@ function clipX(poly, xa, xb) { // keep the part of a polygon with xa <= x <= xb
 
 // ----------------------------------------------------------------------
 function carGeom(car) {
-  const M = specOf(car), st = { ...PROF3[M.st], ...(MB[car.m].sty || {}), ...(MB[car.m].bd && MB[car.m].bd.st || {}) }, drop = (car.drop || 0) / 1000;
+  const M = specOf(car), st = { ...PROF3[M.st], ...(MB[car.m].sty || {}), ...(MB[car.m].bd && MB[car.m].bd.st || {}) }, SUv = suGet(car), drop = ((car.drop || 0) - (SUv.rhF + SUv.rhR) / 2) / 1000;
   const L = M.L, W = M.W, H = M.H, r = M.tr, wb = M.wb;
   const fo = (L - wb) * (M.lay === 'RR' ? 0.45 : M.lay === 'MR' || M.lay === 'MA' ? 0.5 : 0.52), xF = L / 2, xR = -L / 2, xfA = xF - fo, xrA = xfA - wb;
   const X = f => xF - f * L;
@@ -3026,8 +3134,8 @@ PB.bumper = (g, grp, car, m, k, p) => {
   for (const sz of [1, -1]) gBox(grp, m.p(MS.rubber), x + d * 0.06, x + d * 0.09, y0 + 0.02, y0 + 0.12, sz * 0.35, sz * 0.47);
   return { out: [d * 0.9, 0.1, 0] };
 };
-PB.wing = (g, grp, car, m, k, p) => { // rear spoiler: lip · ducktail · GT wing
-  const W2 = g.W / 2, tier = p ? lk(p) : 0, mt = panel(m, p);
+PB.wing = (g, grp, car, m, k, p) => { // rear spoiler: lip · ducktail · GT wing (its blade at the angle set in Setup)
+  const W2 = g.W / 2, tier = p ? lk(p) : 0, mt = panel(m, p), wTA = 0.28 * Math.tan(suGet(car).wing * Math.PI / 180);
   if (['hatch', 'suv'].includes(g.M.st)) { gSlab(grp, mt, [g.xrr + 0.02, g.yr], [g.xrr - 0.2 - tier * 0.06, g.yr - 0.03 + tier * 0.02], -W2 + 0.14, W2 - 0.14, 0.025); return { out: [-0.4, 0.7, 0] }; }
   let x = g.xR + 0.06, y = g.yb + (g.back ? 0.02 : 0.005);
   if (g.rb) { // on a lofted body: sit it on the tail deck, as wide as the tail
@@ -3036,12 +3144,12 @@ PB.wing = (g, grp, car, m, k, p) => { // rear spoiler: lip · ducktail · GT win
     const hw = rbSec(g, x + 0.1)[RBN.s][0] - 0.06, W3 = Math.min(W2, hw + 0.16), dy = xx => rbTopY(g, xx, 0); // a lip or ducktail rises from the deck
     if (tier === 0) gSlab(grp, mt, [x + 0.16, dy(x + 0.16) - 0.006], [x, dy(x) + 0.04], -W3 + 0.16, W3 - 0.16, 0.025);
     else if (tier === 1) gSlab(grp, mt, [x + 0.34, dy(x + 0.34) - 0.008], [x, Math.max(dy(x) + 0.08, dy(x + 0.34) + 0.02)], -W3 + 0.13, W3 - 0.13, 0.03);
-    else { for (const sz of [1, -1]) gBox(grp, m.p(MS.dark), x + 0.08, x + 0.14, y - 0.04, y + 0.27, sz * (W2 - 0.3), sz * (W2 - 0.27)); gSlab(grp, mt, [x + 0.26, y + 0.27], [x - 0.02, y + 0.3], -W2 + 0.04, W2 - 0.04, 0.025); for (const sz of [1, -1]) gBox(grp, mt, x - 0.03, x + 0.28, y + 0.2, y + 0.34, sz * (W2 - 0.05), sz * (W2 - 0.03)); }
+    else { for (const sz of [1, -1]) gBox(grp, m.p(MS.dark), x + 0.08, x + 0.14, y - 0.04, y + 0.27, sz * (W2 - 0.3), sz * (W2 - 0.27)); gSlab(grp, mt, [x + 0.26, y + 0.27], [x - 0.02, y + 0.27 + wTA], -W2 + 0.04, W2 - 0.04, 0.025); for (const sz of [1, -1]) gBox(grp, mt, x - 0.03, x + 0.28, y + 0.2, y + 0.34, sz * (W2 - 0.05), sz * (W2 - 0.03)); }
     return { out: [-0.5, 0.8, 0] };
   }
   if (tier === 0) gSlab(grp, mt, [x + 0.16, y], [x, y + 0.04], -W2 + 0.16, W2 - 0.16, 0.025);
   else if (tier === 1) gSlab(grp, mt, [x + 0.34, y], [x, y + 0.1], -W2 + 0.13, W2 - 0.13, 0.03);
-  else { for (const sz of [1, -1]) gBox(grp, m.p(MS.dark), x + 0.08, x + 0.14, y, y + 0.27, sz * (W2 - 0.3), sz * (W2 - 0.27)); gSlab(grp, mt, [x + 0.26, y + 0.27], [x - 0.02, y + 0.3], -W2 + 0.04, W2 - 0.04, 0.025); for (const sz of [1, -1]) gBox(grp, mt, x - 0.03, x + 0.28, y + 0.2, y + 0.34, sz * (W2 - 0.05), sz * (W2 - 0.03)); }
+  else { for (const sz of [1, -1]) gBox(grp, m.p(MS.dark), x + 0.08, x + 0.14, y, y + 0.27, sz * (W2 - 0.3), sz * (W2 - 0.27)); gSlab(grp, mt, [x + 0.26, y + 0.27], [x - 0.02, y + 0.27 + wTA], -W2 + 0.04, W2 - 0.04, 0.025); for (const sz of [1, -1]) gBox(grp, mt, x - 0.03, x + 0.28, y + 0.2, y + 0.34, sz * (W2 - 0.05), sz * (W2 - 0.03)); }
   return { out: [-0.5, 0.8, 0] };
 };
 // ----- body kits: front lip, side skirts, rear diffuser, wide arches (painted, or carbon on race parts) -----
@@ -5351,8 +5459,9 @@ const SGV = new THREE.Vector3();
 function applySag(v, car) {
   const sp = v.sprung; if (!sp) return; const P = car.parts, g = v.g;
   const sag = w => { const a = P['spring_' + w], d = P['shock_' + w]; return (a && a.c < 0.3 ? (0.3 - a.c) / 0.3 * 0.05 : 0) + (d && d.c < 0.12 ? 0.012 : 0); };
-  const fl = sag('FL'), fr = sag('FR'), rl = sag('RL'), rr = sag('RR'), avg = (fl + fr + rl + rr) / 4;
-  const up = g.up || 0; sp.rotation.set(0, 0, 0); sp.position.set(0, up, 0); if (!avg) return;
+  const su = suGet(car), rk = (su.rhR - su.rhF) / 2000; // coilovers set with rake: the nose down, the tail up (the average height is in the body itself)
+  const fl = sag('FL') + rk, fr = sag('FR') + rk, rl = sag('RL') - rk, rr = sag('RR') - rk, avg = (fl + fr + rl + rr) / 4;
+  const up = g.up || 0; sp.rotation.set(0, 0, 0); sp.position.set(0, up, 0); if (!fl && !fr && !rl && !rr) return;
   const xm = (g.xfA + g.xrA) / 2, wb = Math.max(0.5, g.xfA - g.xrA), tr = Math.max(0.5, 2 * g.tw);
   sp.rotation.set(((fl + rl) - (fr + rr)) / 2 / tr, 0, -((fl + fr) - (rl + rr)) / 2 / wb);
   SGV.set(xm, 0, 0).applyEuler(sp.rotation); sp.position.set(xm - SGV.x, -SGV.y - avg + up, -SGV.z);
@@ -5907,6 +6016,7 @@ function migrate(g) { // saves from before engine swaps: give every car its engi
     for (const p of [...Object.values(c.parts), ...(c.box || [])]) if (p && p.t === 'bat' && !Number.isFinite(p.chg)) p.chg = 1; // batteries bought before the charge fix
     if (!c.frameMig && c.parts.shell) frameMig(c); // the roof and the rear quarters used to be part of the shell
     if (!c.intMig) intMig(c); // the cabin used to be drawn with the shell: now every piece of it is a part
+    if (c.su != null) { const su = suClean(c.su); if (Object.keys(su).length) c.su = su; else delete c.su; } if (c.suS != null) c.suS = Array.isArray(c.suS) ? [0, 1, 2].map(i => c.suS[i] && typeof c.suS[i] === 'object' ? suClean(c.suS[i]) : null) : undefined; // the setup, checked
     slotFix(c);
     for (const p of [...Object.values(c.parts), ...(c.box || [])]) if (p && ESPEC.has(p.t) && !p.e) { p.e = c.eng; p.m = null; }
     if (c.fin === 'carbon') { // the old carbon-look paint: those panels become real carbon parts, free, as dented and worn as they were
@@ -6751,6 +6861,10 @@ function select(k) {
   if (k) { const p = car.parts[k]; if (p && !p.k && reachable(car, k)) p.k = true; if (G.filt !== 'all' && !$(`#plist [data-k="${k}"]`)) G.filt = 'all'; }
   applyLook(); renderSide(); renderCard(); save();
 }
+function suOpens(car, k) { // the settings this part lets you change (now that it is on)
+  const t = slotOf(car, k).t, end = /_F[LR]$/.test(k) ? 'F' : /_R[LR]$/.test(k) ? 'R' : '', ks = { tire: ['p'], arm: ['cam', 'toe'], shock: ['rh', 'sp', 'dp'], sway: ['arbF', 'arbR'], pedals: ['bb'], axle: ['lsd'], wing: ['wing'], gbox: ['fd', 'g1'], turbo: ['boost'], dist: ['rl', 'ign'], carb: ['mix'] }[t] || [];
+  return ks.map(x => SUK[x] ? x : x + end).filter(x => SUK[x] && !suLock(car, x)).map(x => ({ pF: 'front tyre pressure', pR: 'rear tyre pressure', g1: 'each gear' })[x] || SUK[x].n.toLowerCase());
+}
 function effectText(car, A, k) {
   const p = car.parts[k], s = slotOf(car, k), t = s.t, B = x => `<b>${x}</b>`;
   const i = s.cyl, w = s.w;
@@ -6824,6 +6938,7 @@ function renderCard() {
     if (own.length || inv.length) h += `<h4>Fit a part you have</h4><div class="buys">${own.map(q => row(q, q.from === k ? 'original · hotbar' : q.from && T[q.t].any ? 'hotbar · from ' + (slotOf(car, q.from) || { lab: 'another car' }).lab.toLowerCase() : 'hotbar')).join('')}${inv.map(q => row(q, 'stock')).join('')}</div>`;
   }
   if (p && p.k) { const e = effectText(car, A, k); if (e) h += `<p class="eff">${e}</p>`; }
+  if (p) { const sk = suOpens(car, k); if (sk.length) h += `<p class="small sun">Adjustable in <button class="linkb" data-act="open" data-w="setup">Setup (A)</button>: ${esc(sk.join(', '))}.</p>`; }
   if (s.t === 'block') h += engineSection(car);
   if (s.t === 'shell') h += frameSection(car);
   if (!t.fixed) {
@@ -7139,7 +7254,7 @@ function openWin(w, keep) {
   UI.win = w; const car = liftCar(), sc = keep ? ($('#modal .mbody') || {}).scrollTop : 0;
   const lift = car ? `<b>${esc(MB[car.m].n)}</b>` : '<i>nothing</i>';
   const free = G.cap - G.cars.length;
-  const ttl = { orders: 'Customer orders', market: 'Car market', yard: 'Scrapyards', honor: 'Honor', handover: 'Hand the car back', parking: 'Parking', shop: 'Parts shop', stock: 'Stock room', box: 'Hotbar parts', paint: 'Paint & tuning', service: 'Service', diag: 'Diagnose', drive: 'Drive', street: 'Street races', online: 'Online', help: 'How to play', more: 'Workshop', dyno: 'Dyno & performance', books: 'The books' }[w];
+  const ttl = { orders: 'Customer orders', market: 'Car market', yard: 'Scrapyards', honor: 'Honor', handover: 'Hand the car back', parking: 'Parking', shop: 'Parts shop', stock: 'Stock room', box: 'Hotbar parts', paint: 'Paint & tuning', setup: 'Car setup', service: 'Service', diag: 'Diagnose', drive: 'Drive', street: 'Street races', online: 'Online', help: 'How to play', more: 'Workshop', dyno: 'Dyno & performance', books: 'The books' }[w];
   let b = '';
   if (w === 'more') {
     const tl = (id, n, sub, act, extra = '') => `<button class="tile" ${act} ${extra}>${icon(id)}<b>${n}</b><small>${sub}</small></button>`;
@@ -7153,6 +7268,7 @@ function openWin(w, keep) {
       tl('stock', 'Stock', G.inv.length + ' part' + (G.inv.length === 1 ? '' : 's'), 'data-act="open" data-w="stock"') +
       tl('box', 'Hotbar parts', car ? car.box.length + ' for this car' : 'no car on the lift', 'data-act="open" data-w="box"', car ? '' : 'disabled') +
       tl('paint', 'Paint & tuning', job ? 'customer car' : 'paint · tint · lower', 'data-act="open" data-w="paint"', car ? '' : 'disabled') +
+      tl('setup', 'Setup', 'pressures · alignment · suspension', 'data-act="open" data-w="setup"', car ? '' : 'disabled') +
       tl('service', 'Service', 'fluids · battery', 'data-act="open" data-w="service"', car ? '' : 'disabled') +
       tl('diag', 'Diagnose', car ? (car.obs.length ? car.obs.length + ' notes' : 'testers') : '—', 'data-act="open" data-w="diag"', car ? '' : 'disabled') +
       tl('drive', 'Drive', 'test drive · races', 'data-act="open" data-w="drive"', car ? '' : 'disabled') +
@@ -7290,6 +7406,9 @@ function openWin(w, keep) {
     b += w === 'box' ? `<p class="dim">Everything in the ${lift}’s hotbar: parts taken off it and parts bought for it. Repair worn ones on the bench, then fit them from the hotbar in edit mode.</p>` : `<p class="dim">Your shelf. Parts fit any car of the model shown in brackets; universal parts fit everything.</p>`;
     b += list.length ? `<table class="tbl stack"><tbody>${list.map(q => `<tr>${PV.fail ? '' : `<td style="width:52px">${pvBtn(qSpec(q, car), 'pvsm', 'Look at it in 3D')}</td>`}<td>${esc(partName(q))}${q.from && car ? `<br><span class="small dim">from ${esc(slotLab(car, q.from))}</span>` : ''}</td><td style="width:120px">${bar(condOf(q))}</td><td class="n">${pct(condOf(q))}</td><td class="n">${isCarbonP(q) && (q.c < 0.9 || (q.dents && q.dents.length)) ? '<span class="chip bad" title="Carbon fibre can’t be repaired or un-dented">carbon · replace only</span>' : ''}${canRep(q) && (q.c < 0.9 || (q.dents && q.dents.length)) ? `<button class="chip" data-act="repair" data-u="${q.u}" data-w="${w}" ${G.money < repairCost(q) ? 'disabled' : ''}>Repair · ${money(repairCost(q))}</button>` : ''} ${q.t === 'bat' && q.chg < 0.98 ? `<button class="chip" data-act="chargeq" data-u="${q.u}" data-w="${w}">Charge</button>` : ''} ${w === 'box' && car ? `<button class="chip" data-act="tostock" data-u="${q.u}">To stock</button>` : ''}${w === 'stock' && car && (hbTarget(car, q) || ((q.t === 'block' || q.t === 'crate') && !engFits(q.e, car.m, car))) ? `<button class="chip" data-act="tohot" data-u="${q.u}">To hotbar</button>` : ''} <button class="chip" data-act="sellq" data-u="${q.u}" data-w="${w}">Sell · ${money(sellVal(q))}</button></td></tr>`).join('')}</tbody></table>` : '<p class="dim">Empty.</p>';
     if (list.some(q => q.c < 0.25)) b += `<p><button class="btn" data-act="scrap" data-w="${w}">Scrap everything under 25%</button></p>`;
+  } else if (w === 'setup') {
+    if (!car) b += '<p>Put a car on the lift first.</p>';
+    else b += suWin(car);
   } else if (w === 'paint') {
     if (!car) b += '<p>Put a car on the lift first.</p>';
     else {
@@ -7309,7 +7428,7 @@ function openWin(w, keep) {
       else b += `<p class="small dim">Panels below 70 % rust, more the lower they get. Cutting out the rot, welding in new metal and blending the paint brings each one back to ${pct(RUSTFIX)}.</p><table class="tbl rusttbl"><tbody>${RP.map(o => `<tr><th>${esc(o.lab)}</th><td>${pct(o.p.c)} · rust <b>${pct(o.r)}</b></td><td><button class="btn" data-act="rustp" data-k="${o.k}" ${G.money < o.cost ? 'disabled' : ''}>Treat · ${money(o.cost)}</button></td></tr>`).join('')}</tbody></table>${RP.length > 1 ? `<p><button class="btn" data-act="rustall" ${G.money < rAll ? 'disabled' : ''}>Treat all ${RP.length} panels · ${money(rAll)}</button></p>` : ''}`;
       b += `<p class="small dim">Dented doors, wings, bumpers and lids: repair them from the part list (or fit new ones). Dents spoil the airflow — more drag, less downforce.</p>`;
       b += `<h3 style="margin-top:14px">Window tint · €60</h3><div class="seg">${[[0, 'None'], [0.35, 'Light'], [0.6, 'Dark'], [0.85, 'Limo']].map(([v, n]) => `<button class="btn ${Math.abs((car.tint || 0) - v) < 0.01 ? 'on' : ''}" data-act="tint" data-v="${v}">${n}</button>`).join('')}</div>`;
-      b += `<h3 style="margin-top:14px">Lowering · €80</h3><div class="seg">${[0, 20, 40, 60].map(v => `<button class="btn ${(car.drop || 0) === v ? 'on' : ''}" data-act="drop" data-v="${v}">${v ? '−' + v + ' mm' : 'Stock height'}</button>`).join('')}</div><p class="dim small">Lower is quicker through corners and better for drag launches, until the bumpers scrape.</p>`;
+      b += `<h3 style="margin-top:14px">Lowering · €80</h3><div class="seg">${[0, 20, 40, 60].map(v => `<button class="btn ${(car.drop || 0) === v ? 'on' : ''}" data-act="drop" data-v="${v}">${v ? '−' + v + ' mm' : 'Stock height'}</button>`).join('')}</div><p class="dim small">Lower is quicker through corners and better for drag launches, until the bumpers scrape. With race coilovers the height front and rear can be set to the millimetre in <button class="linkb" data-act="open" data-w="setup">Setup (A)</button>.</p>`;
       if (car.job) b += `<p class="dim">This is a customer’s car — only change what they asked for.</p>`;
     }
   } else if (w === 'service') {
@@ -7376,6 +7495,7 @@ function openWin(w, keep) {
     A <b>roll cage</b> stiffens the shell (better grip) and keeps the cabin's shape in a crash; a full cage needs the rear seats out. A <b>fire extinguisher</b> puts out a grass fire: stop and press <b>P</b> (a plumbed-in system goes off by itself) — recharge it in Service. A <b>telemetry laptop</b> on its bracket shows the car live: press <b>O</b> while driving. The OBD laptop reads values and stores fault codes; the data logger adds traces of speed, revs and pedals, a g-g plot and lap times; the pro suite adds mixture, boost, knock, tyre and brake temperatures, the lap delta and fuel per lap. <b>Air conditioning</b> is heavy and takes a little power. Change the upholstery colour on a seat's, the dashboard's or the trim's card. You need a seat, a wheel and pedals to drive.</p>
     <h3>The frame</h3><p>Every car is built on a frame — floor, sills, bulkheads, pillars, roof rails and inner wheel arches — and the panels go on round it: bonnet, front wings, doors, rear quarters, the roof, the lids, the bumpers. Take them off and you see the bare frame. On the <b>frame’s card</b> in edit mode you can rebuild the car on a new one: <b>seam-welded steel</b> (stiffer), an <b>aluminium monocoque</b> (much lighter, no rust), a <b>chromoly tube frame</b> (light, very stiff, keeps its shape in a crash) or a <b>carbon-fibre tub</b> (lightest and stiffest — and, like all carbon, it can’t be repaired). You can also cut it: <b>chop the roof</b> 65 mm, make it a <b>targa</b> with a lift-off top, or cut it into a <b>roadster</b>. A stiffer frame lets the suspension work and corners better; a steel shell without its roof or rear quarters twists, and an open car has more drag and lift.</p>
     <h3>Weight and materials</h3><p>Every part weighs what it really weighs, in the place it sits: a steel bonnet on a Golf is about 15 kg, the aluminium one 8 kg, carbon fibre under 5. The car's weight is its factory weight plus every change since — lighter panels, a smaller tank, a big engine up front — and the <b>weight balance</b> moves with them. A heavier car accelerates and brakes slower; more weight in the nose makes it push wide; lighter wheels and tyres let the suspension and the engine work less. See it all in edit mode (each part's weight and what a replacement would change) and in the <b>Dyno</b> (front and rear weight, the big groups, and the biggest changes from factory).</p><p>Panels come in <b>steel</b>, <b>aluminium</b> (half the weight, no rust), <b>fibreglass</b> (light, no rust) and <b>carbon fibre</b> (lightest). Carbon isn't a paint: it's a real carbon part. It cracks and splinters in a crash, takes more damage from the same hit and breaks off sooner — and it <b>can't be repaired or un-dented</b>: a damaged carbon part can only be replaced. Vented bonnets and wings let the heat out and cut lift; polycarbonate windows weigh half as much as glass and don't shatter; a lithium battery saves 10 kg.</p>
+    <h3>Car setup</h3><p><b>Setup</b> (A) holds everything a mechanic adjusts without changing a part, with the car's figures worked out live as you move each slider (and the factory value marked on it). On any car: <b>tyre pressures</b> (set cold; each tyre has a best pressure, shown) and the <b>wheel alignment</b> — camber for cornering grip against braking grip and wear, toe for turn-in against stability. Parts made to be adjusted open up more: <b>race coilovers</b> (ride height front and rear, with rake, and spring rate), <b>adjustable dampers</b>, the <b>adjustable race anti-roll bar</b> (front and rear), a <b>race pedal box</b> (brake bias), the <b>plated race diff</b> (lock), a <b>GT wing</b> (angle — it stalls past 12°), a <b>close-ratio or sequential gearbox</b> (final drive; every gear on the sequential), a <b>turbo</b> (boost) and <b>race ignition</b> (rev limiter). The timing and the mixture can be set on any engine. Too far and it costs you: knock eats pistons, a raised limiter floats the valves, a car set too low for its springs bottoms out, rear brake bias spins it. Start from a preset (road, track, drift, drag strip, top speed, wet), fine-tune it and keep up to three setups per car. It costs nothing — you do it yourself.</p>
     <h3>Driving controls</h3><p><b>W</b>/<b>S</b> or the arrows: gas and brake · <b>A</b>/<b>D</b>: steer · <b>R</b>/<b>F</b>: gear up and down · <b>C</b> (held): the clutch — a change with the clutch down is quicker and kinder to a worn gearbox · <b>G</b>: automatic or manual gear changes · <b>I</b>: start the engine · <b>V</b>: camera (chase, far, bonnet, driver's seat) · <b>L</b>: headlights (auto, off, dipped, main beam) · <b>Z</b>/<b>X</b>: left and right indicators, which cancel themselves once you've turned · <b>H</b>: hazard lights · <b>K</b>: wipers (auto, off, intermittent, normal, fast) · <b>M</b>: mirrors (auto shows them in the bonnet and driver's-seat views) · <b>T</b>: back on the track · <b>O</b>: the telemetry laptop (if fitted) · <b>P</b>: the fire extinguisher (if fitted). The brake lamps light when you brake; a smashed lamp stays dark, and with a headlamp gone the beam is weaker. In the driver's seat the dials, the wheel and the pedals move, rain and snow land on the windscreen, the wipers sweep it, a cracked screen shows its cracks and a broken door mirror its own. The dash under the speedometer has the warning lamps of a real car (indicators, beam, ABS, traction control, oil, charging, temperature, fuel, engine, brakes), the fuel gauge, the boost gauge for a turbo, and how far each pedal is pressed. <b>A game controller</b> works too: left stick to steer, the triggers are the throttle and brake (as far as you press them), the bumpers change gear, A is nitrous, X the clutch, Y the camera, B the mirrors, the d-pad the indicators, lights and wipers, Start the engine, Back puts you on the track. It rumbles over kerbs, grass and gravel, with wheelspin, when the ABS works or a wheel locks, at the rev limiter and in a crash.</p>
     <h3>The engine's sound</h3><p>Every engine sounds like its layout: you hear the cylinders firing, at a pitch that follows the revs. A V8 with a cross-plane crank burbles (each bank fires unevenly), a flat-plane V8 or a four is hard and even, a flat-four thrums, a flat-six howls, a V12 shrieks, and the Trabant's two-stroke buzzes. Under load the note is louder and rougher; lift off and it goes hollow. At the rev limiter it stutters, a misfire makes it stumble, a turbo whistles as the boost builds, and from the driver's seat it is muffled by the bulkhead. Rain hisses outside and drums on the roof inside, and the tyres hiss through standing water.</p>
     <h3>Front, rear and four-wheel drive</h3><p>Front-wheel drive pulls the car out of a corner, but under power the front tyres have less grip left for steering and it runs wide; at a hard start the weight moves off them and they spin. Rear-wheel drive puts the power through the tyres that the weight moves onto, but too much throttle in a corner steps the tail out. Four-wheel drive shares the power between all four tyres, so it spins them least and gets off the line best. The car's layout is in its details (the Porsche 959 has its engine at the back and drives all four wheels).</p>
@@ -7401,7 +7521,7 @@ function openWin(w, keep) {
     <h3 style="margin-top:18px">Your progress</h3><p class="small">Your garage saves in this browser by itself after everything you do, and again when you reload or leave the page. A browser can still forget it (clearing browsing data, a private window, Safari after a week away), so turn on the online backup, or download a backup file now and then.</p>${bkBox(false)}${saveBox()}
     <p class="dim small">All cars, brands and people are fictional.</p><p><button class="btn" data-act="newgame">Start a new game…</button> <button class="btn" data-act="mute">Sound: ${G.muted ? 'off' : 'on'}</button></p>`;
   }
-  showWin(ttl, b, [], w === 'help' || w === 'honor' ? 'small' : w === 'handover' ? 'mid' : '');
+  showWin(ttl, b, [], w === 'help' || w === 'honor' ? 'small' : w === 'handover' || w === 'setup' ? 'mid' : '');
   UI.win = w; renderNav();
   if (w === 'handover') { hoUpdate(); const r = $('#modal [data-inp=charge]'); if (r && !keep) r.focus({ preventScroll: true }); }
   if (keep && sc) { const mb = $('#modal .mbody'); if (mb) mb.scrollTop = sc; }
@@ -7546,6 +7666,132 @@ ACT.drop = d => { const car = liftCar(); if (G.money < 80 || (car.drop || 0) ===
 ACT.serv = d => { doService(liftCar(), d.s, d.full === '1'); refresh(); };
 ACT.extfill = () => { const car = liftCar(), p = car && car.parts.ext; if (!p) return; const c = extCost(p); if (G.money < c) return; book(-c, 'service', car, 'Extinguisher recharge'); p.fill = 1; toast('Extinguisher recharged · ' + money(c), 'good'); refresh(); };
 const ICOST = 180; // re-trimming the seats, dashboard and door cards in another colour
+// ----- the setup window (A): sliders for every adjustable setting, what each does, and the car's figures as you move them -----
+const SUGH = {
+  tyre: 'Set cold, in the workshop; they rise about 0.3 bar as the tyres warm up. Too low and the tyre squirms, runs hot, wears its shoulders and rolls heavier; too high and its contact patch shrinks — less grip, and the middle wears. The front and rear pressures also move the balance: the end with the pressure further from the best gives up first.',
+  align: 'Camber leans the tops of the wheels in (−) so the tyre stands flat on the road when the body rolls in a corner: more cornering grip, less under hard braking and acceleration, and the inside edges wear. Toe-in (+) points the fronts of the wheels together and keeps the car steady; toe-out (−) sharpens turn-in at the front and makes the back loose. Any toe scrubs the tyres a little: more drag, more wear.',
+  susp: 'Ride height: lower means less weight transfer, drag and lift, but too low for the springs and the car bottoms out on bumps and kerbs (and scrapes its sump and exhaust). Rake — the tail higher than the nose — makes the floor push the nose down at speed. Stiffer springs and bars lean less and respond quicker, but skip over bumps; the stiffer end takes more of the load in a corner and lets go first (stiffer front: understeer, stiffer rear: oversteer). Firmer dampers settle the body at once; a firmer front makes the nose bite later on turn-in.',
+  brake: 'Brake bias sends more of the braking to the front or the rear. The ideal follows the weight: forward enough that the rear never locks first, but not so far that the fronts lock and the car runs wide. Too far back and the tail steps out under hard braking (ABS softens it). The differential lock sets how hard the rear wheels are tied together: locked puts more power down and is stable on the brakes but pushes wide on the throttle; open turns in eagerly but spins the inside wheel.',
+  aero: 'A steeper wing presses the tail down harder — more grip in fast corners — for more drag and a lower top speed. Past about 12° the air can’t follow the wing any more: it stalls, the drag keeps rising and the downforce falls away.',
+  gear: 'A shorter final drive (above 100 %) pulls harder in every gear but runs out of revs sooner, and revs higher on the motorway (more fuel, more noise). With the sequential race gearbox each gear can be set on its own; each stays at least 3 % taller than the one before.',
+  eng: 'More boost and more advance make more power, more heat and more strain: stock pistons knock (detonation) and it eats them — forged pistons and an intercooler take far more. Retarded timing is safe but slow and runs hot. A rich mixture is cooler and safer but slower and thirstier, and it fouls the plugs; lean saves a little fuel, runs hot and knocks. Raising the rev limiter past the engine’s safe rpm makes the valves float: the cam and the head wear fast.'
+};
+function suA0(car) { // the same car with every setting at the factory value, to compare against
+  const key = car.id + ':' + (car.rev || 0) + ':' + carSig(car);
+  if (UI.suA0 && UI.suA0.key === key) return UI.suA0.A;
+  const A = analyze(Object.assign({}, car, { su: null })); UI.suA0 = { key, A }; return A;
+}
+function suTop(A) { // flat-out top speed on a level road: where the drive force meets the drag, or the limiter in top gear
+  if (!A.runs || !A.canDrive) return null; let best = 0, by = 'drag';
+  for (let i = 0; i < A.gears.length; i++) {
+    const k = A.gears[i] * A.fd / A.r, vL = A.rl * Math.PI / 30 / k;
+    for (let v = 5; v <= vL; v += 0.5) { const F = A.tq(v * k * 30 / Math.PI) * k * A.eta, R = 0.6 * A.cda * v * v + A.rr * A.kg * GRAV + A.drag; if (F >= R && v > best) { best = v; by = v + 0.5 > vL ? 'limiter' : 'drag'; } }
+  }
+  return { v: best * 3.6, by };
+}
+const suBias = A => Math.round(clamp((A.fb + A.cgH / A.wb * Math.min(1.2, A.muBrake)) * 100, 55, 78)); // the bias that locks both ends together under hard braking
+const suTy = (car, f) => { const p = car.parts['tire_' + (f ? 'FL' : 'RL')] || car.parts['tire_' + (f ? 'FR' : 'RR')]; return p ? p.tier || 0 : 1; };
+function suNote(car, k, SU, A) { // what the setting is doing on this car right now
+  const B = x => `<b>${x}</b>`, W = x => `<b class="warnc">${x}</b>`, f = /F$/.test(k);
+  switch (k) {
+    case 'pF': case 'pR': { const ti = suTy(car, f), c = TYC[ti] || TYC[1]; return `Best for these tyres (${esc(T.tire.tiers[ti].n.toLowerCase())}): about ${B(TYPC[ti].toFixed(1) + ' bar')} cold · warm on the road: ${(SU[k] + 0.0065 * (c.opt - 20)).toFixed(2)} bar`; }
+    case 'camF': case 'camR': { const ti = suTy(car, f), [a] = suLim(car, k); return `Best for cornering on these tyres: about ${B(suVal(k, TYCC[ti]))}${a > SUK[k].a ? ' · past −2° needs rose-jointed race arms' : ''}`; }
+    case 'toeF': return SU.toeF < 0 ? 'Toe-out: darts into corners, wanders on the straight' : SU.toeF > 1.5 ? 'Lots of toe-in: steady but slow to turn in' : '';
+    case 'toeR': return SU.toeR < 0 ? W('Rear toe-out: the back steps out on its own — few drivers want this') : '';
+    case 'rhF': case 'rhR': { const d = Math.round((car.drop || 0) - (A.lift || 0) - SU[k]), bt = A.sus && (f ? A.sus.botF : A.sus.botR); return (d > 0 ? 'Sits ' + B(d + ' mm') + ' below stock' : d < 0 ? 'Sits ' + B(-d + ' mm') + ' above stock' : 'Factory height') + (k === 'rhR' && A.rake ? ' · rake ' + B(suVal('rhF', A.rake)) : '') + (bt ? ' · ' + W('bottoms out on bumps — stiffer springs or higher') : ''); }
+    case 'spF': case 'spR': return A.sus ? 'Ride frequency ' + B((f ? A.sus.fsF : A.sus.fsR).toFixed(2) + ' Hz') + ' (road cars ~1.2, race cars 2 or more)' : '';
+    case 'dpF': case 'dpR': return A.sus ? 'Damping ' + B(Math.round((f ? A.sus.zF : A.sus.zR) * 100) + ' %') + ' of critical (~30 % comfortable, 50 %+ firm)' : '';
+    case 'arbF': case 'arbR': return k === 'arbR' ? 'Front takes ' + B(Math.round(clamp((A.M.lay === 'FF' ? 0.6 : A.M.lay === 'RR' ? 0.5 : 0.55) + (A.rollD || 0), 0.3, 0.8) * 100) + ' %') + ' of the roll' : '';
+    case 'bb': { const id = suBias(A); return `Best for this car under hard braking: about ${B(id + ' %')}` + (SU.bb < id - 6 ? ' · ' + W('the rear locks first: the tail steps out') : SU.bb > id + 6 ? ' · the fronts lock first: it runs wide' : ''); }
+    case 'lsd': return '';
+    case 'wing': return `Downforce on the tail at 200 km/h: ${B(Math.round((A.wingDF || 0) * 0.6 * 55.56 ** 2 / GRAV) + ' kg')}` + (SU.wing > 12 ? ' · ' + W('stalled') : '');
+    case 'fd': { if (!A.gears || !A.gears.length) return ''; const k2 = A.gears[A.gears.length - 1] * A.fd / A.r; return `${B(Math.round(27.78 * k2 * 30 / Math.PI) + ' rpm')} at 100 km/h in top · the limiter in top at ${Math.round(A.rl * Math.PI / 30 / k2 * 3.6)} km/h`; }
+    case 'boost': return A.hasTurbo ? B(A.boostBar.toFixed(2) + ' bar') + (A.knock > 0.05 ? ' · ' + W('knocks under load') : '') : '';
+    case 'rl': return `Limiter at ${B(A.rl + ' rpm')} · safe to ${A.rlSafe} rpm` + (A.rl > A.rlSafe ? ' · ' + W('valve float above ' + A.rlSafe) : '');
+    case 'ign': return A.knock > 0.05 ? W('knocks under load — it will eat pistons') : SU.ign < 0 ? 'Safe, but slower and the engine runs hotter' : '';
+    case 'mix': return SU.mix > 2 ? 'Cool and safe; the plugs foul faster' : SU.mix < -2 ? W('lean: runs hot and can knock') : '';
+  }
+  if (/^g\d$/.test(k)) { const i = +k[1] - 1; return A.gears && A.gears[i] ? `Up to ${B(Math.round(A.rl * Math.PI / 30 / (A.gears[i] * A.fd / A.r) * 3.6) + ' km/h')} · ratio ${A.gears[i].toFixed(2)}` : ''; }
+  return '';
+}
+function suSum(car, A, A0) { // the figures, live, against the same car on factory settings
+  const dlt = (v, v0, fm, lowGood) => { if (v == null || v0 == null) return ''; const a = fm(v), b = fm(v0); if (a === b) return ''; const dg = (a.split('.')[1] || '').length, d = +a - +b, good = lowGood ? -d : d; return `<span class="${good > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(dg)}</span>`; };
+  const tile = (n, v, v0, fm, unit, lowGood, sub = '') => `<div><small>${n}</small><span class="sv"><span class="nw"><b>${v == null ? '—' : fm(v)}</b>${v == null ? '' : unit}</span>${dlt(v, v0, fm, lowGood)}</span>${sub ? `<i>${sub}</i>` : ''}</div>`;
+  const brk = X => X.canDrive ? 27.78 ** 2 / (2 * Math.min(X.brakeG, X.muBrake) * GRAV * 0.97) : null, dfK = X => -((X.clF || 0) + (X.clR || 0)) * 0.6 * 55.56 ** 2 / GRAV, roll = X => X.sus ? X.sus.roll * GRAV * 180 / Math.PI : null;
+  const t = suTop(A), t0 = suTop(A0), sw = A.suW ? (A.suW[0] + A.suW[1]) / 2 : 1, pos = clamp((A.bal - 0.85) / 0.3, 0, 1) * 100;
+  const f0 = x => Math.round(x) + '', f1 = x => x.toFixed(1), f2 = x => x.toFixed(2), f3 = x => x.toFixed(3);
+  let h = tile('Cornering grip', A.latG, A0.latG, f2, ' g', 0) +
+    `<div><small>Balance</small><span class="sv"><b>${esc(A.balN)}</b></span><span class="balbar" title="oversteer · neutral · understeer"><i style="left:${pos.toFixed(0)}%"></i></span></div>` +
+    tile('Braking 100–0', brk(A), brk(A0), f1, ' m', 1) +
+    tile('Downforce at 200', dfK(A), dfK(A0), f0, ' kg', 0, [['front', A.clF], ['rear', A.clR]].map(([n, c]) => { const k = Math.round(-(c || 0) * 0.6 * 55.56 ** 2 / GRAV); return k < 0 ? n + ' lifts ' + -k : n + ' ' + k; }).join(' · ')) +
+    tile('Drag area', A.cda, A0.cda, f3, ' m²', 1) +
+    tile('Top speed', t && t.v, t0 && t0.v, f0, ' km/h', 0, t ? (t.by === 'limiter' ? 'on the limiter in top' : 'held back by drag') : '') +
+    tile('Power', A.runs ? A.hp : null, A0.runs ? A0.hp : null, f0, ' hp', 0) +
+    tile('Fuel', A.runs ? A.l100 : null, A0.runs ? A0.l100 : null, f1, ' l/100 km', 1) +
+    tile('Body roll', roll(A), roll(A0), f1, '°', 1, 'cornering at 1 g') +
+    `<div><small>Tyre wear</small><span class="sv"><b>×${sw.toFixed(2)}</b></span><i>against the factory settings</i></div>`;
+  const warn = [];
+  if (A.knock > 0.05 && !(A0.knock > 0.05)) warn.push('The engine knocks under load with these settings — it will eat its pistons.');
+  if (A.bot) warn.push('Set too low for its springs: it bottoms out over bumps and kerbs (grip, sump and exhaust suffer).');
+  if (A.rl > A.rlSafe) warn.push('The rev limiter is past the engine’s safe ' + A.rlSafe + ' rpm: valve float wears the cam fast.');
+  if (A.su.bb < suBias(A) - 6) warn.push('The brakes are biased far to the rear: the tail steps out under hard braking.');
+  if (A.su.toeR < 0) warn.push('Rear toe-out makes the car loose and nervous.');
+  if (A.su.wing > 12) warn.push('The wing is stalled: past 12° it only adds drag.');
+  return h + (warn.length ? `<ul class="suw">${warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+}
+function suRow(car, k, SU, A) {
+  const S = SUK[k], lk = suLock(car, k), v = SU[k], [a, b] = suLim(car, k), ch = v !== S.d, fp = clamp((S.d - a) / (b - a), 0, 1);
+  return `<div class="surow${lk ? ' lk' : ''}"><label for="su_${k}">${esc(S.n)}</label>` +
+    `<span class="srng"><input type="range" id="su_${k}" data-inp="su" data-k="${k}" min="${a}" max="${b}" step="${S.s}" value="${v}" ${lk ? 'disabled' : ''} aria-valuetext="${esc(suVal(k, v))}"><i style="left:calc(9px + (100% - 18px) * ${fp.toFixed(3)})" title="Factory: ${esc(suVal(k, S.d))}"></i></span>` +
+    `<b class="v${ch ? ' ch' : ''}" id="suv_${k}">${suVal(k, v)}</b>` +
+    `<button class="chip" data-act="suone" data-k="${k}" title="Back to the factory ${esc(suVal(k, S.d))}" aria-label="${esc(S.n)}: back to factory" ${lk || !ch ? 'disabled' : ''}>↺</button>` +
+    `<small class="ends"><span>${esc(S.L[0])}</span><span>factory ${esc(suVal(k, S.d))}</span><span>${esc(S.L[1])}</span></small>` +
+    `<small class="note" id="sun_${k}">${lk ? '🔒 ' + esc(lk) : suNote(car, k, SU, A)}</small></div>`;
+}
+function suWin(car) {
+  const SU = suGet(car), A = analyze(car), A0 = suA0(car), any = car.su && Object.keys(car.su).length;
+  let b = `<div class="su"><div class="susum" id="susum">${suSum(car, A, A0)}</div>`;
+  b += `<p class="small dim">You do this yourself on the lift — it costs nothing. Tyre pressures and the alignment can be set on any car; the other settings need a part made to be adjusted (it says which). The figures above are worked out from the settings; run the car on the dyno or a track for the real thing.</p>`;
+  b += `<div class="supre"><span class="small">Start from</span>${Object.entries(SUPRE).map(([id, p]) => `<button class="btn" data-act="supre" data-p="${id}" title="${esc(p.d)}">${esc(p.n)}</button>`).join('')}</div>`;
+  b += `<div class="supre"><span class="small">Your setups</span>${[0, 1, 2].map(i => { const s = car.suS && car.suS[i]; return `<span class="suslot"><button class="btn" data-act="suload" data-i="${i}" ${s ? '' : 'disabled'} title="${s ? 'Load the setup saved in slot ' + (i + 1) : 'Nothing saved here yet'}">${s ? 'Load ' + (i + 1) : (i + 1) + ': empty'}</button><button class="btn" data-act="susave" data-i="${i}" title="Save the settings as they are now in slot ${i + 1}">Save</button></span>`; }).join('')}</div>`;
+  for (const [g, gn] of SUG) {
+    let ks = Object.keys(SUK).filter(k => SUK[k].g === g);
+    if (g === 'gear') { const seq = car.parts.gbox && tierOf(car.parts.gbox).seq; ks = ks.filter(k => !/^g\d$/.test(k) || (seq && +k[1] <= suGears(car))); }
+    b += `<h3>${esc(gn)}</h3><p class="small dim">${esc(SUGH[g])}</p>${ks.map(k => suRow(car, k, SU, A)).join('')}`;
+    if (g === 'gear' && !(car.parts.gbox && tierOf(car.parts.gbox).seq)) b += `<div class="surow lk"><label>Each gear on its own</label><small class="note">🔒 Needs the sequential race gearbox</small></div>`;
+  }
+  b += `<p class="suact"><button class="btn" data-act="sureset" ${any ? '' : 'disabled'}>Everything back to factory</button><button class="btn" data-act="open" data-w="dyno">Dyno &amp; full figures</button><button class="btn" data-act="open" data-w="drive">Test it on a track</button></p></div>`;
+  return b;
+}
+function suLive(car) { // after a slider moves: the figures and the notes, without rebuilding the window (the slider keeps its grip)
+  const SU = suGet(car), A = analyze(car), el = $('#susum'); if (el) el.innerHTML = suSum(car, A, suA0(car));
+  for (const k in SUK) { const v = $('#suv_' + k), n = $('#sun_' + k), s = $('#su_' + k); if (v) { v.textContent = suVal(k, SU[k]); v.classList.toggle('ch', SU[k] !== SUK[k].d); } if (n && s && !s.disabled) n.innerHTML = suNote(car, k, SU, A); if (s) s.setAttribute('aria-valuetext', suVal(k, SU[k])); }
+}
+// presets: a starting point for each kind of driving, filled in for this car's tyres and weight (only what the car can adjust)
+const SUPRE = {
+  factory: { n: 'Factory', d: 'Every setting back to how the car left the factory.', f: () => ({}) },
+  road: { n: 'Road', d: 'Comfortable and forgiving: a little softer and higher than the factory, easy on the tyres.', f: () => ({ pF: 2.1, pR: 2.1, camF: -0.5, camR: -0.8, rhF: 10, rhR: 10, spF: 3, spR: 3, dpF: 4, dpR: 4, arbF: 2, arbR: 2, lsd: 30, wing: 3, mix: 1 }) },
+  track: { n: 'Track', d: 'The most grip: pressures and camber made for its tyres, low and stiff with a little rake, the brakes balanced to its weight.', f: (car, A, y) => ({ pF: y.pF, pR: y.pR, camF: y.cF, camR: Math.min(0, y.cR + 0.8), toeF: 0, toeR: 1.5, rhF: -25, rhR: -15, spF: 7, spR: 6, dpF: 7, dpR: 6, arbF: 4, arbR: 3, bb: y.bb, lsd: 50, wing: 10, ign: A.hasTurbo ? 0 : 1.5, mix: 1 }) },
+  drift: { n: 'Drift', d: 'Loose at the back on purpose: grip and lock at the front, a hard rear bar, high rear pressures, a locked diff and shorter gearing.', f: (car, A, y) => ({ pF: y.pF, pR: Math.min(3.2, y.pR + 0.6), camF: -3.5, camR: -0.3, toeF: -1.5, toeR: 0, rhF: -10, rhR: -5, spF: 6, spR: 4, dpF: 6, dpR: 4, arbF: 2, arbR: 5, bb: Math.max(50, y.bb - 6), lsd: 90, wing: 2, fd: 108 }) },
+  drag: { n: 'Drag strip', d: 'Straight-line launches: big soft contact patches on the driven tyres, no camber, the weight thrown onto the driven wheels, a locked diff, shorter gearing.', f: (car, A, y) => { const ff = A.M.lay === 'FF'; return { pF: ff ? y.lpF : 2.6, pR: ff ? 2.6 : y.lpR, camF: 0, camR: 0, toeF: 0, toeR: 0.5, rhF: ff ? 0 : 20, rhR: ff ? 10 : -10, spF: ff ? 6 : 3, spR: ff ? 3 : 6, dpF: ff ? 7 : 2, dpR: ff ? 3 : 8, arbF: 1, arbR: 1, lsd: 90, wing: 0, fd: 108, mix: 2 }; } },
+  top: { n: 'Top speed', d: 'The least drag: higher pressures, little camber or toe, low and level, the wing flat, a longer final drive.', f: () => ({ pF: 2.6, pR: 2.6, camF: -0.3, camR: -0.5, toeF: 0, toeR: 0.5, rhF: -30, rhR: -30, spF: 7, spR: 7, dpF: 6, dpR: 6, wing: 0, fd: 92 }) },
+  wet: { n: 'Wet', d: 'Gentle for rain: higher and softer, soft bars, the bias a little rearward, a looser diff, the wing steep, less boost.', f: (car, A, y) => ({ pF: 2.3, pR: 2.3, camF: -1, camR: -1, toeF: 0.5, toeR: 2, rhF: 10, rhR: 10, spF: 3, spR: 3, dpF: 4, dpR: 4, arbF: 2, arbR: 2, bb: y.bb - 3, lsd: 25, wing: 12, boost: 85, ign: -1 }) }
+};
+function suPreset(car, id) {
+  const P = SUPRE[id]; if (!P) return; const A = analyze(Object.assign({}, car, { su: null })), tf = suTy(car, true), tr = suTy(car, false);
+  const y = { pF: TYPC[tf], pR: TYPC[tr], cF: TYCC[tf], cR: TYCC[tr], bb: suBias(A), lpF: Math.max(1.4, TYPC[tf] - 0.4), lpR: Math.max(1.4, TYPC[tr] - 0.4) }; // launch pressures: a bigger, softer patch on the driven tyres
+  const v = P.f(car, A, y), keep = {}; for (const k in (car.su || {})) if (suLock(car, k)) keep[k] = car.su[k]; // a setting for a part that's off now stays put
+  car.su = keep; for (const k in v) suSet(car, k, v[k]);
+  if (analyze(car).knock > A.knock + 0.01) { suSet(car, 'ign', Math.min(0, suGet(car).ign)); suSet(car, 'boost', Math.min(100, suGet(car).boost)); } // never a preset that knocks
+}
+function suCommit(car, vis) { bump(car); if (SC.car === car && suVis(car) !== vis) rebuildView(); refresh(); }
+ACT.suone = d => { const car = liftCar(); if (!car || !car.su || !SUK[d.k]) return; const vis = suVis(car); delete car.su[d.k]; suCommit(car, vis); };
+ACT.sureset = () => { const car = liftCar(); if (!car) return; const vis = suVis(car); car.su = {}; suCommit(car, vis); toast('Setup back to the factory settings', 'good'); };
+ACT.supre = d => { const car = liftCar(); if (!car || !SUPRE[d.p]) return; const vis = suVis(car); suPreset(car, d.p); suCommit(car, vis); toast(SUPRE[d.p].n + ' setup — fine-tune it from here', 'good'); };
+ACT.susave = d => { const car = liftCar(), i = +d.i; if (!car || !(i >= 0 && i < 3)) return; if (!Array.isArray(car.suS)) car.suS = [null, null, null]; car.suS[i] = { ...(car.su || {}) }; refresh(); toast('Setup saved in slot ' + (i + 1), 'good'); };
+ACT.suload = d => { const car = liftCar(), i = +d.i, s = car && Array.isArray(car.suS) && car.suS[i]; if (!s) return; const vis = suVis(car); car.su = suClean(s); suCommit(car, vis); toast('Setup ' + (i + 1) + ' loaded', 'good'); };
+document.addEventListener('input', e => { const t = e.target; if (!t.dataset || t.dataset.inp !== 'su') return; const car = liftCar(); if (!car) return; if (UI.suVis0 == null) UI.suVis0 = suVis(car); suSet(car, t.dataset.k, +t.value); suLive(car); });
+document.addEventListener('change', e => { const t = e.target; if (!t.dataset || t.dataset.inp !== 'su') return; const car = liftCar(); if (!car) return; const vis = UI.suVis0 ?? suVis(car); UI.suVis0 = null; suSet(car, t.dataset.k, +t.value); suCommit(car, vis); });
 ACT.icol = d => { const car = liftCar(), i = +d.i; if (!car || !Number.isInteger(i) || ICOL[i] === undefined || icOf(car) === i) return; if (G.money < ICOST) { toast('Not enough money', 'bad'); return; } book(-ICOST, 'service', car, 'Interior re-trim: ' + ICOLN[i]); car.ic = i; bump(car); if (SC.car === car) rebuildView(); save(); refresh(); };
 ACT.nosfill = () => { const car = liftCar(), p = car && car.parts.nos; if (!p) return; const c = nosCost(p); if (G.money < c) return; book(-c, 'service', car, 'Nitrous refill'); p.n2o = 1; toast('Nitrous bottle filled · ' + money(c), 'good'); refresh(); };
 ACT.wash = () => { const car = liftCar(); if (!car || G.money < 15) return; book(-15, 'service', car, 'Car wash'); car.dirt = 0; bump(car); if (SC.car === car) { syncView(); SC.dirty = true; } toast('Washed — the mud and grass stains are off', 'good'); refresh(); };
@@ -7778,7 +8024,7 @@ function pvKey(sp) {
   return ['p', sp.t, sp.tier, sp.m, sp.e, sp.k, sp.mm, Math.round((sp.c ?? 1) * 4), sp.dent ? 1 : 0, sp.col, sp.ic].map(keyBit).join('.');
 }
 function carSig(car) {
-  let h = hashStr(car.col + '|' + (car.tint || 0) + '|' + (car.drop || 0) + '|' + carEng(car) + '|' + (car.fin || '') + '|' + (car.rimf || '') + '|' + shapeOf(car) + '|' + (car.ic ?? ''));
+  let h = hashStr(car.col + '|' + (car.tint || 0) + '|' + (car.drop || 0) + '|' + carEng(car) + '|' + (car.fin || '') + '|' + (car.rimf || '') + '|' + shapeOf(car) + '|' + (car.ic ?? '') + '|' + suVis(car));
   for (const [k, p] of Object.entries(car.parts)) h = Math.imul(h ^ hashStr(p ? k + p.tier + '.' + Math.round(p.c * 4) + (p.dent ? 'd' : '') + (p.dents ? 'D' + p.dents.length : '') + (p.mm || '') : k), 16777619) >>> 0;
   return h.toString(36);
 }
@@ -8233,7 +8479,8 @@ function initDyn(D, warm = 30) {
     const t = P['tire_' + k], f = k[0] === 'F', pd = P[(f ? 'pads_' : 'shoes_') + k], dc = P['disc_' + k];
     return { k, f, T: warm, Tc: warm, wear: 0, c0: t ? t.c : 0, cmp: TYC[t ? t.tier : 1] || TYC[1], trd: 1, punct: !t, fz: 1, mu: 0, g: 1, bT: 45, cT: 40, bF: 1, padW: 0, pad: f ? (PADT[pd ? pd.tier : 0] || PADT[0]) : DRUMT, cool: (f ? DISCC[dc ? dc.tier : 0] || 1 : DRUMC[(P['drum_' + k] || {}).tier || 0] || 0.7) * (f && P['fender_' + (k[1] === 'L' ? 'L' : 'R')] && tierOf(P['fender_' + (k[1] === 'L' ? 'L' : 'R')]).vent ? 1.08 : 1) };
   });
-  D.rollF = A.M.lay === 'FF' ? 0.6 : A.M.lay === 'RR' ? 0.5 : 0.55; // share of the roll the front axle carries (road cars: a little more at the front)
+  D.rollF = clamp((A.M.lay === 'FF' ? 0.6 : A.M.lay === 'RR' ? 0.5 : 0.55) + (A.rollD || 0), 0.3, 0.8); // share of the roll the front axle carries (road cars: a little more at the front; springs and bars move it)
+  for (const w of D.w) { const sT = A.suT && A.suT[w.k], t = P['tire_' + w.k]; w.p = A.su ? (w.f ? A.su.pF : A.su.pR) : 2.2; w.pc = TYPC[t ? t.tier || 0 : 1] ?? 2.2; w.sw = sT ? sT.wear : 1; w.hf = sT ? sT.heat : 1; w.pg = 1; } // pressures, wear and heating from the setup
   D.aero = aeroOf(A); D.tow = 0; D.boil = 0; D.bk = 1; D.bmu = 1; D.tk = 1; D.cdaNow = A.cda; D.df = 0; D.leak = 0; D.pullS = (1 - (car.al ?? 1)) * 0.03 * (hashStr(car.id || 'x') % 2 ? 1 : -1);
   D.capF0 = D.capR0 = 1; D.Fyf = D.Fyr = D.Fxf = D.Fxr = 0; D.gLat = 0; D.bankN = 1; D.py = 0; D.shake = 0; D.dmg = [];
 }
@@ -8250,20 +8497,23 @@ function vehStep(D, dt, dIn, surf) {
   const dFz = m * axE * A.cgH / L, Fz0f = mg * fb, Fz0r = mg * (1 - fb), bn = D.bankN;
   const Fzf = Math.max(0.12 * Fz0f, (Fz0f - dFz) * bn + dfF), Fzr = Math.max(0.12 * Fz0r, (Fz0r + dFz) * bn + dfR);
   // ...and across: a corner loads the outside wheels (+ay is to the right, so it loads the left side)
-  const dl = m * ayE * A.cgH / (D.g.tw * 2), dlF = dl * D.rollF, dlR = dl * (1 - D.rollF);
+  const rF = A.dpD && Q ? clamp(D.rollF + A.dpD * clamp(Math.abs(Q.rv) / 0.25, 0, 1), 0.25, 0.85) : D.rollF; // while the body is still rolling, the firmer dampers carry more of it
+  const dl = m * ayE * A.cgH / (D.g.tw * 2), dlF = dl * rF, dlR = dl * (1 - rF);
   const fz = [Fzf / 2 + dlF, Fzf / 2 - dlF, Fzr / 2 + dlR, Fzr / 2 - dlR];
   // each tyre's grip: compound at its temperature, tread left, punctures; a heavily loaded tyre grips a little less per kilo
   const bF = A.latF * D.gk * surf, bR = A.latR * D.gk * surf; let capF0 = 0, capR0 = 0, drvN = 0, drv0 = 0, allN = 0;
   const dr = DRIVEF[layD(A.M)] ?? 0, stL = (mg * (s.a >= 0 ? 1 : 1) * A.cgH / L) * Math.max(0, s.a) / GRAV;
   for (let i = 0; i < 4; i++) {
-    const w = W4[i], z = Math.max(fz[i], 30), z0 = (i < 2 ? Fz0f : Fz0r) / 2, ls = 1 - 0.12 * (z / z0 - 1); w.fz = z; w.g = tyreGrip(w) * (w.wxk ?? 1);
+    const w = W4[i], z = Math.max(fz[i], 30), z0 = (i < 2 ? Fz0f : Fz0r) / 2, ls = 1 - 0.12 * (z / z0 - 1); w.fz = z; w.g = tyreGrip(w) * (w.wxk ?? 1) * (w.pg ?? 1);
     w.mu = (i < 2 ? bF : bR) * w.g * ls; if (i < 2) capF0 += w.mu * z; else capR0 += w.mu * z;
     const dShare = i < 2 ? dr : 1 - dr; if (dShare > 0) { drvN += z * w.g * ls * dShare; drv0 += ((i < 2 ? Fz0f - stL : Fz0r + stL) / 2) * dShare; }
     allN += z * w.g * ls;
   }
-  const Fdr = m * Math.abs(s.a), Fxf = s.a >= 0 ? Fdr * dr : Fdr * 0.7, Fxr = s.a >= 0 ? Fdr * (1 - dr) : Fdr * 0.3; // brakes biased to the front, like a road car
+  const Fdr = m * Math.abs(s.a), Fxf = s.a >= 0 ? Fdr * dr : Fdr * (A.bbF ?? 0.7), Fxr = s.a >= 0 ? Fdr * (1 - dr) : Fdr * (A.bbR ?? 0.3); // brakes biased to the front, like a road car (the bias bar moves it)
   let capF = Math.sqrt(Math.max((0.12 * capF0) ** 2, capF0 ** 2 - Fxf ** 2)), capR = Math.sqrt(Math.max((0.12 * capR0) ** 2, capR0 ** 2 - Fxr ** 2));
   if (s.spin) { const sp = clamp(1.05 - 0.5 * ((s.spinX || 1.5) - 1), 0.55, 0.95); if (dr < 1) capR *= sp; if (dr > 0) capF *= 0.5 + sp * 0.5; } // a tyre spinning up holds less sideways — a lot less when it really lights up
+  if (s.a < 0 && (A.bbF ?? 0.7) < 0.7) { const k = clamp((0.7 - A.bbF) * 5, 0, 1) * clamp(Fdr / (mg * 0.6) - 0.4, 0, 1) * (s.absOn ? 0.35 : 1); if (k > 0) capR *= 1 - 0.55 * k; } // brakes biased to the rear: the rears reach the edge of locking first and let go sideways
+  if (A.lsdK && s.a > 0.5 && dr < 1) capF *= 1 - 0.04 * A.lsdK; // a tight diff pushes the nose wide on the power
   if (Q) { capF *= 1 - (Q.lossF || 0); capR *= 1 - (Q.lossR || 0); } // worn dampers on a bumpy surface: the tyres skip and hop
   if (s.lock && vx > 2) { D.lockT = 0.2; capF = 0.06 * capF0; } else D.lockT = Math.max(0, (D.lockT || 0) - dt); // locked fronts don't steer (with ABS they keep steering)
   const vs = Math.max(vx, 0.8), thF = Math.atan2(D.vy + a * D.r, vs);
@@ -8272,7 +8522,7 @@ function vehStep(D, dt, dIn, surf) {
   const delta = (vx > 3 ? clamp(dIn, thF - lim, thF + lim) : dIn) + D.pullS; D.dEff = delta;
   const af = thF - delta;
   // road cars are set up to run out of front grip first (roll stiffness, alignment): a touch less at the front, a touch more at the back
-  let Fyf = -tyreF(af, capF * 0.93, 13, 1.4), Fyr = -tyreF(ar, capR * 1.07, 21, 1.2);
+  let Fyf = -tyreF(af, capF * 0.93, 13 * (A.kyF ?? 1), 1.4), Fyr = -tyreF(ar, capR * 1.07, 21 * (A.kyR ?? 1), 1.2);
   const Fya = qd * AE.yaw; // dents down one side push the nose sideways at speed
   let Mz = a * (Fyf * Math.cos(delta) + Fya) - b * Fyr + (D.pudM || 0); // pudM: standing water dragging at the wheels on one side
   // stability control (on unless switched off): trims a yaw that runs away from what the steering asks for
@@ -8294,7 +8544,7 @@ function vehStep(D, dt, dIn, surf) {
   D.capF0 = capF0; D.capR0 = capR0; D.Fyf = Fyf; D.Fyr = Fyr; D.Fxf = Fxf; D.Fxr = Fxr;
   // what the drive and the brakes can use right now, against the car standing on level ground with cool, new tyres
   const latUse = clamp(Math.abs(dr >= 0.5 ? Fyf / Math.max(1, capF0) : Fyr / Math.max(1, capR0)), 0, 0.95);
-  D.tk = clamp(drvN / Math.max(1, drv0) * surf * Math.sqrt(1 - latUse * latUse * 0.7), 0.15, 3);
+  D.tk = clamp(drvN / Math.max(1, drv0) * surf * Math.sqrt(1 - latUse * latUse * 0.7) * (A.lsdK ? 1 + 0.05 * A.lsdK * latUse : 1), 0.15, 3);
   D.bmu = clamp(allN / mg * surf, 0.2, 3);
 }
 // ----- springs and dampers: the body rides on them. It leans in corners, dives under braking and squats under power, a
@@ -8314,7 +8564,9 @@ function susStep(D, dt, ay, ax, sf, v) {
   Q.pv += (wp * wp * (ax * S.pitch + up - Q.p) - 2 * z * wp * (Q.pv - upv)) * dt; Q.p = clamp(Q.p + Q.pv * dt, -0.09, 0.09);
   Q.hv += (wn * wn * (uh - Q.h) - 2 * z * wn * (Q.hv - uhv)) * dt; Q.h = clamp(Q.h + Q.hv * dt, -0.08, 0.08);
   const rk = (SRK[sf] ?? 0.05) * Math.min(1, v / 20), loss = zz => clamp(rk * Math.max(0, 0.28 / Math.max(zz, 0.03) - 1) * 0.06, 0, 0.2);
-  Q.lossF = loss(S.zF); Q.lossR = loss(S.zR);
+  const ov = zz => Math.max(0, zz - 0.62) * 0.08 * rk; // dampers so firm the tyre can't follow the bumps
+  Q.lossF = clamp(loss(S.zF) * (S.kbF ?? 1) + ov(S.zF) + rk * (S.botF || 0) * 0.3, 0, 0.25); Q.lossR = clamp(loss(S.zR) * (S.kbR ?? 1) + ov(S.zR) + rk * (S.botR || 0) * 0.3, 0, 0.25);
+  if ((S.botF || S.botR) && rk > 0.3 && v > 8 && !D.botW) { D.botW = 1; dynNote(D, 'bottom', 1, 'The floor slams on the bump stops over the kerbs — it’s set too low for its springs'); }
 }
 // the body on its springs, drawn: lean, dive and bounce about the middle of the wheelbase, at the ground (the wheels stay put)
 const SPE = new THREE.Euler(), SPV = new THREE.Vector3(), SPV2 = new THREE.Vector3();
@@ -8334,12 +8586,13 @@ function dynSlow(D, dt, sf) {
     const Fy = Math.abs(fr ? D.Fyf : D.Fyr) * share, al = Math.abs(fr ? D.af : D.ar), Fx = (fr ? D.Fxf : D.Fxr) / 2;
     const driven = s.a >= 0 && (fr ? dr > 0 : dr < 1);
     const vLat = vx * Math.sin(Math.min(al, 1.2)), vLon = (fr && D.lockT > 0) ? vx * 0.8 : s.spin && driven ? 1 + ((s.spinX || 1.5) - 1) * 5 + vx * 0.05 : vx * 0.05 * Math.min(1.5, Fx / Math.max(1, w.mu * w.fz));
-    const Pf = (Fy * vLat + Fx * vLon) * (off ? 0.3 : 1), Ps = 0.55 * Pf, Pr = A.rr * w.fz * vx * 0.6; // sliding heats the tread; flexing heats the carcass
+    const Pf = (Fy * vLat + Fx * vLon) * (off ? 0.3 : 1), Ps = 0.55 * Pf, Pr = A.rr * w.fz * vx * 0.6 * (w.hf ?? 1); // sliding heats the tread; flexing heats the carcass
     w.T += (Ps - (10 + 1.6 * vx) * wetC * (w.T - TAMB) - 80 * (w.T - w.Tc)) / 1200 * dt; // the air and the road cool the tread
     w.Tc += (Pr + 80 * (w.T - w.Tc) - (5 + 0.4 * vx) * (w.Tc - TAMB)) / 9000 * dt;
     // wear: sliding energy against what the tread can take; too hot (blistering) or too cold (graining) wears it faster
     const c = w.cmp, hot = Math.max(0, (w.T - c.opt - c.win) / c.win), cold = w.T < c.opt - c.win ? 0.3 : 0;
-    w.wear += Pf * 0.5 * dt / (c.E * 1e6) * (1 + 2 * Math.min(hot, 1.2) ** 2 + cold) + (off ? vx * dt * 2e-7 : 0);
+    w.wear += Pf * 0.5 * dt / (c.E * 1e6) * (1 + 2 * Math.min(hot, 1.2) ** 2 + cold) * (w.sw ?? 1) + (off ? vx * dt * 2e-7 : 0);
+    if (w.p) w.pg = suGP(w.p + 0.0065 * (w.Tc - c.opt), w.pc) / suGP(w.p, w.pc); // the pressure rises as the carcass warms: a cold tyre runs soft, an overheated one hard
     const cN = Math.max(0, w.c0 - w.wear); w.trd = treadF(cN) / Math.max(0.3, treadF(w.c0));
     if (!w.punct && cN < 0.012 && vx > 5) { w.punct = true; dynNote(D, 'tyre' + w.k, 3, 'The ' + WNl[w.k] + ' tyre wore through to the cords and blew out'); }
     if (!w.hotW && w.T > c.opt + c.win * 1.3) { w.hotW = 1; dynNote(D, 'thot', 2, 'The ' + WNl[w.k] + ' tyre is overheating (' + Math.round(w.T) + ' °C) — it goes greasy and wears fast'); }
@@ -8748,7 +9001,7 @@ function fxClear(C) { if (C && C.smoke) { C.fxP = []; C.fxS = []; C.fxF = []; C.
 function tcol(T, c) { const x = (T - c.opt) / c.win; return x < -0.75 ? '#6fb7ff' : x < -0.3 ? '#8fe0c0' : x < 0.45 ? '#59d98c' : x < 1 ? '#f1c40f' : '#ff5a4e'; }
 function telHud(D) {
   const el = $('#dtel'); if (!el || !D.w) return;
-  const s = D.s, A = D.A, cell = w => { const cN = Math.max(0, w.c0 - w.wear); return `<div class="ty" style="--tc:${tcol(w.T, w.cmp)}"><b>${w.punct ? 'FLAT' : Math.round(w.T) + '°'}</b><small>${Math.round(cN * 100)}%</small></div>`; };
+  const s = D.s, A = D.A, cell = w => { const cN = Math.max(0, w.c0 - w.wear); return `<div class="ty" style="--tc:${tcol(w.T, w.cmp)}"><b>${w.punct ? 'FLAT' : Math.round(w.T) + '°'}</b><small>${Math.round(cN * 100)}%${w.p && !w.punct ? ' · ' + (w.p + 0.0065 * (w.Tc - 20)).toFixed(1) + ' bar' : ''}</small></div>`; };
   const bt = i => Math.round(Math.max(D.w[i].bT, D.w[i + 1].bT)), bcls = D.boil > 0.05 ? 'bad' : D.w[0].bF < 0.9 ? 'warn' : '';
   const op = s.oilPr * 5.2, dfKg = Math.round(D.df / GRAV);
   el.innerHTML = `<div class="tyres">${cell(D.w[0])}${cell(D.w[1])}${cell(D.w[2])}${cell(D.w[3])}</div>
@@ -10142,7 +10395,7 @@ function lapDraw(x, w, h, D, car, lvl) {
   // pro: the delta to your best lap, tyres and brakes, fuel per lap
   const bt = D.bestTr && D.lapStart != null ? D.bestTr[D.hint] : NaN, dl = isNaN(bt) ? null : D.t - D.lapStart - bt;
   if (dl != null) { x.font = F(12); x.fillStyle = dl <= 0 ? '#2fe060' : '#ff5a4e'; x.fillText('Δ ' + (dl <= 0 ? '−' : '+') + Math.abs(dl).toFixed(2), lx, ly + 2 * u); ly += 14 * u; }
-  if (D.w) { const tx = w - pad - 78 * u, ty = by; D.w.forEach((w2, i) => { const bx = tx + (i % 2) * 40 * u, byy = ty + Math.floor(i / 2) * 30 * u; x.fillStyle = tcol(w2.T, w2.cmp); x.fillRect(bx, byy, 37 * u, 26 * u); x.fillStyle = '#0b0e12'; x.font = F(8); x.textAlign = 'center'; x.fillText(w2.punct ? 'FLAT' : Math.round(w2.T) + '° ' + Math.round(Math.max(0, w2.c0 - w2.wear) * 100) + '%', bx + 18.5 * u, byy + 11 * u); x.fillText(Math.round(w2.bT) + '° brk', bx + 18.5 * u, byy + 22 * u); }); x.textAlign = 'left'; }
+  if (D.w) { const tx = w - pad - 78 * u, ty = by; D.w.forEach((w2, i) => { const bx = tx + (i % 2) * 40 * u, byy = ty + Math.floor(i / 2) * 36 * u; x.fillStyle = tcol(w2.T, w2.cmp); x.fillRect(bx, byy, 37 * u, 33 * u); x.fillStyle = '#0b0e12'; x.font = F(8); x.textAlign = 'center'; x.fillText(w2.punct ? 'FLAT' : Math.round(w2.T) + '° ' + Math.round(Math.max(0, w2.c0 - w2.wear) * 100) + '%', bx + 18.5 * u, byy + 11 * u); x.fillText(Math.round(w2.bT) + '° brk', bx + 18.5 * u, byy + 21 * u); if (w2.p) x.fillText((w2.p + 0.0065 * (w2.Tc - 20)).toFixed(2) + ' bar', bx + 18.5 * u, byy + 30 * u); }); /* the pressure, warm */ x.textAlign = 'left'; }
   const fuelNow = fuelL(car); if (laps.length && D.lapFuel) { const per = (D.lapFuel[0] - fuelNow) / Math.max(1, laps.length); if (per > 0.05) { x.textAlign = 'left'; x.font = F(9); x.fillStyle = '#6f8ba3'; x.fillText(per.toFixed(1) + ' L/lap', lx, ly); x.fillText(Math.floor(fuelNow / per) + ' laps of fuel', lx, ly + 11 * u); } }
 }
 function gauges(D) { // the dials, the pedals and the steering wheel in the cockpit follow the car
@@ -10567,7 +10820,7 @@ function cleanCar(o) { // a car from someone else: rebuilt from scratch so nothi
     c.km = Math.round(clamp(+o.km || 0, 0, 2e6)); c.col = /^#[0-9a-f]{6}$/i.test(o.col) ? o.col : c.col;
     c.tint = clamp(+o.tint || 0, 0, 1); c.drop = [0, 20, 40, 60].includes(+o.drop) ? +o.drop : 0; if (typeof o.fin === 'string' && FIN[o.fin]) c.fin = o.fin; if (typeof o.rimf === 'string' && RIMSPEC[o.rimf]) c.rimf = o.rimf;
     for (const k of Object.keys(c.fl)) { const f = o.fl && o.fl[k]; if (f) c.fl[k] = { q: num01(f.q), l: num01(f.l) }; }
-    c.al = num01(o.al, 1); c.own = true; if (Number.isInteger(+o.ic) && ICOL[+o.ic] !== undefined) c.ic = +o.ic; if (Number.isFinite(+o.fuel)) c.fuel = Math.round(clamp(+o.fuel, 0, tankL(c)) * 10) / 10;
+    c.al = num01(o.al, 1); c.own = true; if (o.su) c.su = suClean(o.su); if (Number.isInteger(+o.ic) && ICOL[+o.ic] !== undefined) c.ic = +o.ic; if (Number.isFinite(+o.fuel)) c.fuel = Math.round(clamp(+o.fuel, 0, tankL(c)) * 10) / 10;
     return c;
   } catch (e) { return null; }
 }
@@ -10776,7 +11029,7 @@ function driveKey(k) {
   if (k.length === 1 && 'zxhlkmg'.includes(k) && D.lamps) ctlKey(D, k);
 }
 const DKEY = { KeyW: 'thr', ArrowUp: 'thr', KeyS: 'brk', ArrowDown: 'brk', Space: 'brk', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'nos', ShiftRight: 'nos', KeyN: 'nos', KeyC: 'clu' };
-const WKEY = { KeyU: 'books', KeyJ: 'honor', KeyO: 'orders', KeyM: 'market', KeyS: 'yard', KeyP: 'parking', KeyB: 'shop', KeyK: 'stock', KeyT: 'paint', KeyF: 'service', KeyD: 'diag', KeyG: 'drive', KeyZ: 'street', KeyQ: 'online', KeyY: 'dyno' };
+const WKEY = { KeyU: 'books', KeyJ: 'honor', KeyO: 'orders', KeyM: 'market', KeyS: 'yard', KeyP: 'parking', KeyB: 'shop', KeyK: 'stock', KeyT: 'paint', KeyA: 'setup', KeyF: 'service', KeyD: 'diag', KeyG: 'drive', KeyZ: 'street', KeyQ: 'online', KeyY: 'dyno' };
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (SC.mode === 'drive') {
