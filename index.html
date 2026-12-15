@@ -6055,7 +6055,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-15.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+const BUILD = '2026-12-15.3', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
 // Saving: every action that changes the garage saves, a timer saves anything else that changed (every 3 s, only when
 // something did), and the page saves once more as it is hidden, reloaded or closed. lastSave is what is in storage now.
 let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleAt = 0, saveErr = '';
@@ -7578,12 +7578,13 @@ function openWin(w, keep) {
       b += `<p><label><input type="checkbox" data-act="autogb" ${G.auto ? 'checked' : ''}> Automatic gear changes</label> &nbsp; <label><input type="checkbox" data-act="escgb" ${G.esc !== false ? 'checked' : ''}> Stability control (ESC) on circuits</label> &nbsp; <label><input type="checkbox" data-act="absgb" ${G.abs !== false ? 'checked' : ''}> ABS</label> &nbsp; <label><input type="checkbox" data-act="tcgb" ${G.tc !== false ? 'checked' : ''}> Traction control</label></p><p class="small dim">Fuel: ${fuelL(car).toFixed(1)} of ${tankL(car)} litres${fuelL(car) < 3 ? ' — <b>fill up in Service first</b>' : ''}.</p>`;
       b += `<div class="wxsel"><span class="small">Circuit weather</span> <div class="seg">${Object.entries(WXK).map(([k, n]) => `<button class="btn ${(G.wx || 'auto') === k ? 'on' : ''}" data-act="wxsel" data-v="${k}">${n}</button>`).join('')}</div> <span class="small">Start time</span> <div class="seg">${Object.entries(TODK).map(([k, n]) => `<button class="btn ${(G.tod || 'auto') === k ? 'on' : ''}" data-act="todsel" data-v="${k}">${n}</button>`).join('')}</div><p class="small dim">Changeable: the weather picks itself and can turn during the session. On the track the clock runs 20× fast, so a long race can run into the dusk. Online races are always dry, at midday.</p></div>`;
       b += `<p class="streetlink"><b>Street races tonight</b> — night races through the city for cash, prize cars and pink slips. <button class="btn" data-act="open" data-w="street">Street races<kbd>Z</kbd></button></p>`;
+      if (G.tix > 0) b += `<p class="small">You have <b>${G.tix} race ticket${G.tix > 1 ? 's' : ''}</b>: each is a free entry to a drag race or a circuit race. Press <b>Ticket</b> instead of paying.</p>`;
       b += `<div class="grid"><div class="card2"><h3>Test drive</h3><p>A quiet road. Feel for symptoms, log 0–100 km/h and top speed. Wear is applied.</p><button class="btn pri" data-act="drive" data-m="test" ${why ? 'disabled' : ''}>Start test drive</button></div>`;
-      for (const r of RACES) { const lock = level() < r.lv, done = (G.raceDone || {})[r.id]; b += `<div class="card2"><h3>${r.n}</h3><p>¼-mile drag race against ${r.d}. Entry ${money(r.fee)} · win ${money(r.prize)} + ${r.xp} XP.</p>${lock ? `<span class="lock">Unlocks at level ${r.lv}</span>` : ''}<button class="btn pri" data-act="drive" data-m="${r.id}" ${why || lock || car.job || done || G.money < r.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(r.fee)}</button></div>`; }
+      for (const r of RACES) { const lock = level() < r.lv, done = (G.raceDone || {})[r.id]; b += `<div class="card2"><h3>${r.n}</h3><p>¼-mile drag race against ${r.d}. Entry ${money(r.fee)} · win ${money(r.prize)} + ${r.xp} XP.</p>${lock ? `<span class="lock">Unlocks at level ${r.lv}</span>` : ''}<div class="acts"><button class="btn pri" data-act="drive" data-m="${r.id}" ${why || lock || car.job || done || G.money < r.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(r.fee)}</button>${G.tix > 0 && !car.job && !done ? `<button class="btn" data-act="drive" data-m="${r.id}" data-tix="1" ${why || lock ? 'disabled' : ''} title="Enter free with a race ticket">Ticket</button>` : ''}</div></div>`; }
       b += '</div><h3 style="margin-top:16px">Circuits</h3><p class="small">Race three rivals over a few laps, practise alone, or run a <b>time trial</b>: ${TT_LAPS} flying laps against gold, silver and bronze times worked out for this car. Grip, brakes, tyre temperatures and aero count here as much as power.</p><div class="grid">';
       for (const T0 of TRACKS.filter(t => !t.city)) {
         const tr = getTrack(T0.id), lock = level() < T0.lv, done = (G.raceDone || {})['c_' + T0.id], mine = car.meas && car.meas.lap && car.meas.lap[T0.id], rec = (G.trk || {})[T0.id];
-        b += `<div class="card2"><h3>${esc(T0.n)}</h3>${trackSVG(T0.id)}<p class="small">${(tr.len / 1000).toFixed(2)} km · ${T0.laps} laps · entry ${money(T0.fee)} · 1st ${money(T0.prize[0])}, 2nd ${money(T0.prize[1])}, 3rd ${money(T0.prize[2])}</p><p class="small dim">${esc(T0.d)}</p><p class="small">${mine ? 'This car’s best lap <b>' + fmtT(mine) + '</b>' : 'No lap with this car yet'}${rec ? ' · record ' + fmtT(rec.t) + ' (' + esc(MB[rec.m].n) + ')' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${T0.lv}</span>` : ''}<div class="acts"><button class="btn" data-act="circuit" data-t="${T0.id}" data-m="practice" ${why ? 'disabled' : ''}>Practice</button><button class="btn" data-act="circuit" data-t="${T0.id}" data-m="trial" ${why || lock ? 'disabled' : ''} title="${TT_LAPS} flying laps against medal times worked out for this car">Time trial${(G.raceDone || {})['tt_' + T0.id] ? ' ✓' : ''}</button><button class="btn pri" data-act="circuit" data-t="${T0.id}" data-m="race" ${why || lock || car.job || done || G.money < T0.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(T0.fee)}</button></div></div>`;
+        b += `<div class="card2"><h3>${esc(T0.n)}</h3>${trackSVG(T0.id)}<p class="small">${(tr.len / 1000).toFixed(2)} km · ${T0.laps} laps · entry ${money(T0.fee)} · 1st ${money(T0.prize[0])}, 2nd ${money(T0.prize[1])}, 3rd ${money(T0.prize[2])}</p><p class="small dim">${esc(T0.d)}</p><p class="small">${mine ? 'This car’s best lap <b>' + fmtT(mine) + '</b>' : 'No lap with this car yet'}${rec ? ' · record ' + fmtT(rec.t) + ' (' + esc(MB[rec.m].n) + ')' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${T0.lv}</span>` : ''}<div class="acts"><button class="btn" data-act="circuit" data-t="${T0.id}" data-m="practice" ${why ? 'disabled' : ''}>Practice</button><button class="btn" data-act="circuit" data-t="${T0.id}" data-m="trial" ${why || lock ? 'disabled' : ''} title="${TT_LAPS} flying laps against medal times worked out for this car">Time trial${(G.raceDone || {})['tt_' + T0.id] ? ' ✓' : ''}</button><button class="btn pri" data-act="circuit" data-t="${T0.id}" data-m="race" ${why || lock || car.job || done || G.money < T0.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(T0.fee)}</button>${G.tix > 0 && !car.job && !done ? `<button class="btn" data-act="circuit" data-t="${T0.id}" data-m="race" data-tix="1" ${why || lock ? 'disabled' : ''} title="Enter free with a race ticket">Ticket</button>` : ''}</div></div>`;
       }
       b += '</div>';
       if (car.meas && (car.meas.t100 || car.meas.qm)) b += `<p>Best runs: 0–100 ${car.meas.t100 ? car.meas.t100.toFixed(2) + ' s' : '—'} · ¼ mile ${car.meas.qm ? car.meas.qm.toFixed(2) + ' s' : '—'} · top ${car.meas.vmax ? Math.round(car.meas.vmax) + ' km/h' : '—'}</p>`;
@@ -8076,22 +8077,23 @@ ACT.bknow = async () => {
 };
 ACT.bkconf = () => { if (CL.pend) { CL.ask = false; CL.pend.f(); } };
 // ----- gift codes: each gives a car, once per garage. Only a hash of each code is kept here, so the page source doesn't give them away
-const GIFTS = { '855a0c9608e5f28f1404b6aaf8a49e83585a8de66debb44334f9b994daf3f8ac': { m: 'strela', km: 64200 }, '1ef8b561d0231b375494b72ff1c221c53e9526d5ca620bdcfc736b9bb6307b1f': { m: 'strela', km: 58700 } };
+const GIFTS = { '855a0c9608e5f28f1404b6aaf8a49e83585a8de66debb44334f9b994daf3f8ac': { m: 'strela', km: 64200 }, '1ef8b561d0231b375494b72ff1c221c53e9526d5ca620bdcfc736b9bb6307b1f': { m: 'strela', km: 58700 }, '03a0e90bf72584fa2ca113cd22caf0ac9fde38560fb46a7673eb7bae4137f5dc': { tix: 25 } };
 const giftNorm = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 async function giftHash(c) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cms-gift:' + c)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const giftMsg = (t, bad) => { const el = $('#giftmsg'); if (el) { el.textContent = t; el.className = 'small ' + (bad ? 'warnc' : 'dim'); } };
 ACT.gift = () => {
-  showWin('Redeem a gift code', `<p>Type or paste your gift code.</p><div class="bkin"><input data-inp="gift" placeholder="RS27-XXXX-XXXX" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Gift code"><button class="btn pri" data-act="giftgo">Redeem</button></div><p id="giftmsg" class="small dim">Each code works once in a garage.</p>`,
+  showWin('Redeem a gift code', `<p>Type or paste your gift code.</p><div class="bkin"><input data-inp="gift" placeholder="XXXX-XXXX-XXXX" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Gift code"><button class="btn pri" data-act="giftgo">Redeem</button></div><p id="giftmsg" class="small dim">Each code works once in a garage.</p>`,
     [{ t: 'Cancel', f: () => openWin('help') }], 'small');
   const i = $('#modal [data-inp=gift]'); if (i) i.focus();
 };
 ACT.giftgo = async () => {
   const i = $('#modal [data-inp=gift]'), c = giftNorm(i && i.value);
-  if (c.length < 6) { giftMsg('Type the whole code, for example RS27-XXXX-XXXX.', true); if (i) i.focus(); return; }
+  if (c.length < 6) { giftMsg('Type the whole code: four letters or numbers, then two groups of four.', true); if (i) i.focus(); return; }
   let h; try { h = await giftHash(c); } catch (e) { giftMsg('This browser can’t check gift codes. Try another browser.', true); return; }
   const gf = GIFTS[h]; if (!gf) { giftMsg('That code isn’t right. Check it and try again.', true); if (i) i.focus(); return; }
   const key = h.slice(0, 16); G.gifts = G.gifts || [];
   if (G.gifts.includes(key)) { giftMsg('This garage has already used that code.', true); return; }
+  if (gf.tix) { G.tix = (G.tix || 0) + gf.tix; G.gifts.push(key); save(); refresh(); showWin('A gift for your garage', `<p><b>${gf.tix} race tickets</b> are yours: each one is a free entry to a drag race or a circuit race. You have <b>${G.tix}</b> now. On a race, press <b>Ticket</b> instead of paying the entry.</p>`, [{ t: 'Go racing', p: 1, f: () => openWin('drive') }, { t: 'Close' }], 'small'); return; }
   if (G.cars.length >= G.cap) { giftMsg('Your parking is full. Sell a car or add a space, then enter the code again: it will still work.', true); return; }
   const car = makeCar(gf.m, { stock: true, km: gf.km }); car.own = true; car.paid = 0; car.gift = 1; car.v0 = carValue(car); G.cars.push(car); G.gifts.push(key);
   if (!G.lift) { G.lift = car.id; showCar(car); }
@@ -8433,11 +8435,12 @@ function wheelPivots(view, g) {
   }
   return piv;
 }
-function startDrive(mode, ev) { // ev: a street race from tonight's board (a drag down Main Street at night)
+const useTix = tix => { if (!tix || !(G.tix > 0)) return false; G.tix--; return true; }; // a race ticket pays the entry
+function startDrive(mode, ev, tix) { // ev: a street race from tonight's board (a drag down Main Street at night); tix: enter with a race ticket
   const car = liftCar(); if (!car) return;
   const why = driveBlock(car); if (why) { toast('Can’t drive: ' + why, 'bad'); return; }
   const race = ev ? { n: SKIND[ev.kind], street: ev } : RACES.find(r => r.id === mode);
-  if (race && !ev) { if (G.money < race.fee) return; book(-race.fee, 'race', car, 'Entry · ' + race.n); G.raceDone = G.raceDone || {}; G.raceDone[race.id] = 1; }
+  if (race && !ev) { if (!(tix && G.tix > 0) && G.money < race.fee) return; if (useTix(tix)) toast('Race ticket used · ' + G.tix + ' left'); else book(-race.fee, 'race', car, 'Entry · ' + race.n); G.raceDone = G.raceDone || {}; G.raceDone[race.id] = 1; }
   closeWin(); if (SC.edit) exitEdit(); const NS = ev ? buildNightStrip() : (buildTrack(), null), scn = NS ? NS.scene : SC.dscene; AU.init();
   const A = analyze(car), view = buildCar(car), g = view.g;
   const lane = race ? 2.1 : 2.3;
@@ -8579,7 +8582,7 @@ function endDrive() {
   } else if (D.log.length) toast('Driver’s notes saved under Diagnose');
   refresh();
 }
-ACT.drive = d => startDrive(d.m);
+ACT.drive = d => startDrive(d.m, undefined, d.tix === '1');
 // ===================== car dynamics on a circuit: tyres, brakes, aero, damage =====================
 // How the car moves: a two-axle model with tyre slip angles, load transfer and a friction circle.
 // Each axle's tyres make sideways force from their slip angle (rising to a peak, then falling off a little),
@@ -9756,11 +9759,11 @@ function trackSVG(id, w = 220) { // small map for the Drive window
 }
 // ----- a race or a practice session -----
 function gridSpot(tr, slot) { const i = tr.n - Math.round((10 + slot * 8) / tr.step), q = (slot % 2 ? 1 : -1) * Math.min(2.6, tr.w / 2 - 1.8); return { i, q, x: tr.c[i][0] - tr.tz[i] * q, z: tr.c[i][1] + tr.tx[i] * q, h: Math.atan2(tr.tz[i], tr.tx[i]) }; }
-function startCircuit(tid, mode, ev) { // ev: a street race from tonight's board
+function startCircuit(tid, mode, ev, tix) { // ev: a street race from tonight's board; tix: enter with a race ticket
   const car = liftCar(); if (!car) return;
   const why = driveBlock(car); if (why) { toast('Can’t drive: ' + why, 'bad'); return; }
   const T0 = TRACKS.find(t => t.id === tid), mp = mode === 'mp', race = mode === 'race' || mp, R0 = mp ? { ...T0, laps: ev.laps, mp: ev } : ev ? { ...T0, laps: ev.laps, street: ev } : T0;
-  if (race && !ev) { if (G.money < T0.fee || car.job) return; book(-T0.fee, 'race', car, 'Entry · ' + T0.n); G.raceDone = G.raceDone || {}; G.raceDone['c_' + tid] = 1; }
+  if (race && !ev) { if (!(tix && G.tix > 0) && G.money < T0.fee || car.job) return; if (useTix(tix)) toast('Race ticket used · ' + G.tix + ' left'); else book(-T0.fee, 'race', car, 'Entry · ' + T0.n); G.raceDone = G.raceDone || {}; G.raceDone['c_' + tid] = 1; }
   closeWin(); if (SC.edit) exitEdit(); const C = buildCircuit(tid), tr = C.tr; AU.init(); wxScan(C); // before the cars go in: the scene's own materials only
   const A = analyze(car), view = buildCar(car), nAI = mp ? 0 : race ? (ev ? ev.cars.length : 3) : 0, me = gridSpot(tr, mp ? ev.grid.findIndex(g => g.id === MP.id) : race ? nAI : 0);
   if (mode === 'trial') { const i = (tr.n - Math.round(Math.min(420, tr.len * 0.15) / tr.step)) % tr.n, q = tr.off[i]; Object.assign(me, { i, x: tr.c[i][0] - tr.tz[i] * q, z: tr.c[i][1] + tr.tx[i] * q, h: Math.atan2(tr.tz[i], tr.tx[i]) }); } // a run-up: the laps are flying laps
@@ -10799,7 +10802,7 @@ function endCircuit(D) { // results after a race, a time trial or a practice ses
   const rows = S.map((x, i) => { const lb = x.laps.length ? Math.min(...x.laps) : null, isMe = x.me, dnf = isMe && D.fin == null; return `<tr class="${isMe ? 'me' : ''}"><td>${dnf ? '—' : i + 1}</td><td>${esc(x.n)}</td><td>${esc(MB[x.car.m].n)}</td><td class="n">${dnf ? 'DNF' : x.fin != null ? fmtT(x.fin) : 'running'}</td><td class="n">${fmtT(lb)}</td></tr>`; }).join('');
   showWin(D.fin == null ? 'Retired' : pos === 1 ? 'You won!' : 'Finished P' + pos, `<table class="tbl"><thead><tr><th></th><th>Driver</th><th>Car</th><th class="n">Time</th><th class="n">Best lap</th></tr></thead><tbody>${rows}</tbody></table>${prize ? `<p>Prize <b class="price">${money(prize)}</b> + ${xp} XP</p>` : `<p>${xp} XP. ${D.fin == null ? '' : 'Only the top three win prize money. '}Tune the car — grip, brakes and power all count on a circuit — and try again tomorrow.</p>`}${rec}${rep}`);
 }
-ACT.circuit = d => startCircuit(d.t, d.m);
+ACT.circuit = d => startCircuit(d.t, d.m, undefined, d.tix === '1');
 // ===================== street races: tonight's board =====================
 // A new board every day. Cash runs (stake against a rival, winner takes both), crew nights (four cars, winner takes the pot),
 // prize cars (buy in, the winner drives the car home) and pink slips (one against one, the winner keeps the loser's car).
