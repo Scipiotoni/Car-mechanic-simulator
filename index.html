@@ -3267,7 +3267,7 @@ PB.wing = (g, grp, car, m, k, p) => { // rear spoiler: lip · ducktail · GT win
         return [[x + L, ty(x + L) - 0.008], [x + L * 0.45, ty(x + L * 0.45) + h * 0.5 * e], [x + 0.008, ty(x) + h * e], [x - 0.004, ty(x) + h * e - 0.012], [x + 0.004, ty(x) - 0.012]].map(([xx, yy]) => [xx, yy, z]); }), 0, 0);
     }
     else if (swan) { const bx = x + 0.3; wingBlade(grp, m, mt, { xL: x + 0.26, xT: x - 0.03, yB: y + 0.3, a: wTA, zw: W2 - 0.04, bx, by: dy(bx) - 0.004, swan, st }); }
-    else { for (const sz of [1, -1]) gBox(grp, m.p(MS.dark), x + 0.08, x + 0.14, y - 0.04, y + 0.27, sz * (W2 - 0.3), sz * (W2 - 0.27)); gSlab(grp, mt, [x + 0.26, y + 0.27], [x - 0.02, y + 0.27 + wTA], -W2 + 0.04, W2 - 0.04, 0.025); for (const sz of [1, -1]) gBox(grp, mt, x - 0.03, x + 0.28, y + 0.2, y + 0.34, sz * (W2 - 0.05), sz * (W2 - 0.03)); }
+    else { const bx = x + 0.11; wingBlade(grp, m, mt, { xL: x + 0.26, xT: x - 0.02, yB: y + 0.27, a: wTA, zw: W2 - 0.04, bx, by: dy(bx) - 0.004, swan: false, st: m.p(MS.dark), upZ: W2 - 0.285 }); }
     return { out: [-0.5, 0.8, 0] };
   }
   if (tier === 0) gSlab(grp, mt, [x + 0.16, y], [x, y + 0.04], -W2 + 0.16, W2 - 0.16, 0.025);
@@ -3419,9 +3419,26 @@ PB.whcov = (g, grp, car, m, k, p) => { // a flat disc over the wheel's face, a l
   for (let i = 0; i < 3; i++) { const an = i / 3 * Math.PI * 2 + 0.4; gCyl(grp, m.p(MS.black), 0.008, 0.012, 'z', x + Math.cos(an) * R * 0.8, y + Math.sin(an) * R * 0.8, face + sz * 0.015, 8); }
   return { out: [0, 0, sz * 0.9] };
 };
+// an aerofoil section from the leading edge (xL, yL) back to the trailing edge (xT, yT): t thick for its chord, cambered by cam
+// toward the underside (a car's wing presses down). An outline of [x, y] round it; with yL = yT the second number is a sideways offset
+function foilPts(xL, yL, xT, yT, t, cam, n = 9) {
+  const ch = Math.hypot(xT - xL, yT - yL), ux = (xT - xL) / ch, uy = (yT - yL) / ch, nx = uy, ny = -ux, P = [];
+  const yt = s => 5 * t * (0.2969 * Math.sqrt(s) - 0.126 * s - 0.3516 * s * s + 0.2843 * s ** 3 - 0.1036 * s ** 4), yc = s => -cam * 4 * s * (1 - s);
+  const at = (s, o) => [xL + ux * s * ch + nx * o * ch, yL + uy * s * ch + ny * o * ch];
+  for (let k = n; k >= 1; k--) { const s = (1 - Math.cos(Math.PI * k / n)) / 2; P.push(at(s, yc(s) + yt(s) + (k === n ? 0.004 : 0))); } // the top, back to front (a blunt trailing edge)
+  for (let k = 0; k <= n; k++) { const s = (1 - Math.cos(Math.PI * k / n)) / 2; P.push(at(s, yc(s) - yt(s) - (k === n ? 0.004 : 0))); } // the underside, front to back
+  return P;
+}
+function rrOutline(x0, x1, y0, y1, r) { // a plate's outline with its own radius at each corner: front-top, back-top, back-bottom, front-bottom
+  const P = [], C = [[x1 - r[0], y1 - r[0], 0, r[0]], [x0 + r[1], y1 - r[1], 1, r[1]], [x0 + r[2], y0 + r[2], 2, r[2]], [x1 - r[3], y0 + r[3], 3, r[3]]], n = DET.lo ? 3 : 5;
+  for (const [cx, cy, q, rr] of C) for (let i = 0; i <= n; i++) { const a = (q + i / n) * Math.PI / 2; P.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+  return P;
+}
 function wingBlade(grp, m, mt, o) { // a big rear wing: the plane at the leading edge (xL, yB) rising a to the trailing edge xT, end plates, and its mounts
   const { xL, xT, yB, a, zw, bx, by, swan } = o, ch = xL - xT, yAt = x => yB + a * (xL - x) / ch, st = o.st || m.p(MS.dark);
-  gSlab(grp, mt, [xL, yB], [xT, yB + a], -zw, zw, 0.024);
+  const sec = foilPts(xL, yB, xT, yB + a, 0.12, 0.035, DET.lo ? 6 : 10); // the main plane: a cambered aerofoil, full width between the end plates
+  gLoft(grp, mt, [-zw - 0.003, zw + 0.003].map(z => sec.map(([x, y]) => [x, y, z])), 0, 0);
+  if (!swan) gBox(grp, m.p(MS.black), xT - 0.004, xT + 0.003, yB + a, yB + a + 0.022, -zw, zw); // a gurney strip along the trailing edge
   if (swan) { // a flap over the trailing edge with a gurney strip, and two necks that hold the plane by its top surface
     const fx0 = xT + ch * 0.24, fx1 = xT - ch * 0.12, fy0 = yAt(fx0) + 0.035, fy1 = fy0 + 0.03 + a * 0.7;
     gSlab(grp, mt, [fx0, fy0], [fx1, fy1], -zw + 0.02, zw - 0.02, 0.012);
@@ -3431,8 +3448,13 @@ function wingBlade(grp, m, mt, o) { // a big rear wing: the plane at the leading
       gTube(grp, st, [[bx, by, z], [bx, (by + yB) / 2, z], [bx - 0.01, yB + 0.07, z], [xa + 0.06, ya + 0.1, z], [xa, ya + 0.035, z], [xa, ya, z]], 0.012, false, 28);
       gBox(grp, st, bx - 0.05, bx + 0.05, by - 0.006, by + 0.008, z - 0.03, z + 0.03); gBox(grp, st, xa - 0.045, xa + 0.045, ya - 0.004, ya + 0.004, z - 0.014, z + 0.014);
     }
-  } else for (const sz of [1, -1]) gBox(grp, st, bx - 0.03, bx + 0.03, by - 0.02, yB, sz * (zw * 0.62 - 0.015), sz * (zw * 0.62 + 0.015));
-  for (const sz of [1, -1]) gBox(grp, mt, xT - 0.05, xL + 0.03, yB - 0.07, yB + Math.max(a, 0) + (swan ? 0.12 : 0.07), sz * (zw + 0.002), sz * (zw + 0.016));
+  } else for (const sz of [1, -1]) { // two uprights with a streamlined section, swept back a touch, on feet bolted to the deck
+    const z = sz * (o.upZ ?? zw * 0.62), top = yAt(bx) - 0.006, f = foilPts(bx + 0.045, 0, bx - 0.05, 0, 0.22, 0, DET.lo ? 4 : 6);
+    gLoft(grp, st, [by - 0.02, (by + top) / 2, top].map((yy, i) => f.map(([x, w]) => [x - i * 0.012, yy, z + w])), 0, 0);
+    gBox(grp, st, bx - 0.06, bx + 0.06, by - 0.006, by + 0.006, z - 0.03, z + 0.03);
+  }
+  const ol = rrOutline(xT - 0.06, xL + 0.035, yB - 0.075, yB + Math.max(a, 0) + (swan ? 0.12 : 0.075), [0.055, 0.02, 0.025, 0.04]); // end plates: a thin shaped plate on each tip
+  for (const sz of [1, -1]) gLoft(grp, mt, [zw + 0.002, zw + 0.014].map(zz => ol.map(([x, y]) => [x, y, sz * zz])), 0, 0);
 }
 PB.flare = (g, grp, car, m, k, p) => { // a pair of wide arches: black bolt-on flares with rivets, or painted widebody arches
   const W2 = g.W / 2, tier = p ? lk(p) : 0, f = k.endsWith('F'), xa = f ? g.xfA : g.xrA, wb = tier === 1;
@@ -4285,6 +4307,12 @@ function gutter(grp, mat, g, xa, xb, k, sz) { // a dark channel just under a lon
   if (xb - xa < 0.02) return null;
   return rbGrid(grp, mat, RB.xs(xa, xb, 0.03).map(x => { const S = rbSec(g, x), f = (q, dz, dy) => [x, q[1] + dy, sz * (q[0] + dz)]; return [f(S[Math.max(0, k - 1)], -0.008, 0), f(S[k], -0.009, -0.006), f(S[Math.min(S.length - 1, k + 1)], -0.004, -0.009)]; }));
 }
+// a row of points up a side, moved in under the skin by d along the section's own inward normal (not just sideways: near the shoulder
+// the skin lies almost flat, and a sideways shift would leave the copy poking through it)
+function rbInset(r, sz, d) {
+  return r.map(([x, y, z], j) => { const a = r[Math.max(0, j - 1)], b = r[Math.min(r.length - 1, j + 1)], tz = (b[2] - a[2]) * sz, ty = b[1] - a[1], l = Math.hypot(tz, ty) || 1;
+    return [x, y + d * tz / l, z - sz * d * ty / l]; });
+}
 const rbRows = (g, xs, k0, k1, sz) => xs.map(x => rbSec(g, x).slice(k0, k1 + 1).map(([z, y]) => [x, y, sz * z]));
 const rbAcross = (g, xs, k0) => xs.map(x => { const h = rbSec(g, x).slice(k0); return [...h.map(([z, y]) => [x, y, z]), ...h.slice(0, -1).reverse().map(([z, y]) => [x, y, -z])]; });
 const rbSide = (grp, mat, g, xa, xb, k0, k1, sz, step = 0.04) => xb - xa > 0.005 ? rbGrid(grp, mat, rbRows(g, RB.xs(xa, xb, step), k0, k1, sz)) : null;
@@ -4406,7 +4434,7 @@ RB.shell = (g, grp, car, m) => { // the frame: floor, firewall, inner arches, si
     rbGrid(grp, well, RB.xn(0, Math.PI, dsg(28)).map(a => { const c = Math.cos(a), sn = Math.sin(a), P = (r, dz) => { const x = xa + c * r, y = g.r + sn * r; return [x, y, sz * (rbSideZ(g, x, Math.max(y, g.ys)) - dz)]; }; return [P(g.ar + 0.008, 0.007), P(g.ar - 0.002, 0.004), P(g.ar - 0.005, 0.02), P(g.ar - 0.005, 0.3)]; })); // its lip curls up behind the skin's edge
   }
   for (const sz of [1, -1]) {
-    const inner = (xa, xb, k1) => { if (xb - xa > 0.02) rbGrid(grp, fr, rbRows(g, RB.xs(xa, xb, 0.05), 0, k1, sz).map(r => r.map(([x, y, z]) => [x, y, z - sz * 0.045]))); }; // the inner wing under the quarter panel
+    const inner = (xa, xb, k1) => { if (xb - xa > 0.02) rbGrid(grp, fr, rbRows(g, RB.xs(xa, xb, 0.05), 0, k1, sz).map(r => rbInset(r, sz, 0.04))); }; // the inner wing under the quarter panel
     inner(g.xR + 0.02, g.xdk, kS); inner(g.xdk, dr - gp, kC);
     rbSide(grp, paint, g, dr - gp, df + gp, 0, 1, sz); // sill under the doors
   }
@@ -4546,6 +4574,16 @@ function rbDoorCard(g, grp, car, m, x0, x1, sz) { // the inside of the door, jus
   const zh = rbSideZ(g, x1 - 0.18, g.yb - 0.105) - ins; gBox(grp, m.p(MS.black), x1 - 0.235, x1 - 0.125, g.yb - 0.13, g.yb - 0.08, sz * (zh - 0.012), sz * (zh + 0.004), 0.008); gBox(grp, m.p(MS.chrome), x1 - 0.22, x1 - 0.14, g.yb - 0.118, g.yb - 0.092, sz * (zh - 0.022), sz * (zh - 0.008), 0.006); // the release lever in its cup
   const xsp = x1 - 0.22, ysp = g.ys + 0.3, zsp = rbSideZ(g, xsp, ysp) - ins; gCyl(grp, m.p(MS.black), 0.07, 0.012, 'z', xsp, ysp, sz * (zsp - 0.004), 18); gCyl(grp, m.p(MS.dark), 0.055, 0.008, 'z', xsp, ysp, sz * (zsp - 0.012), 18, 0.035); // the speaker grille and its cone
 }
+// the wing swells up round a standing headlamp (the classic 911 nose): a cowl in the wing's paint that rises out of the wing top
+// and runs forward round the lamp, its lip rolled in over the chrome bezel. Its back end sinks into the wing, so there is no seam to see
+function podCowl(g, grp, mt, e, sz) {
+  const r = e.r * g.H, y = rbH(g, e.y), z = sz * e.z * g.W / 2, x = rbFace(g, y, z, true), tl = e.tilt || 0.18, dx = Math.cos(tl), dy = Math.sin(tl);
+  const fx = x + 0.045, fy = y + 0.006, R0 = r + 0.026, N = DET.lo ? 14 : 22, L = 0.36, uy = [-dy, dx]; // the lens face, the lamp's axis, and its up across the axis
+  const ring = (s, rr, sink) => { let cx = fx - dx * s, cy = fy - dy * s; if (sink > 0) { const top = rbTopY(g, cx, z) + lerp(cy + rr - rbTopY(g, cx, z), 0.003, sink); cy = Math.min(cy, top - rr); }
+    return lsteps(N, 0, 2 * Math.PI).slice(0, N).map(a => [cx + uy[0] * Math.sin(a) * rr, cy + uy[1] * Math.sin(a) * rr, z + Math.cos(a) * rr]); };
+  const S = [[L, R0 * 0.9, 1], [L * 0.72, R0 * 0.97, 0.75], [L * 0.45, R0, 0.35], [0.16, R0, 0], [0.05, R0, 0], [0.014, R0 - 0.005, 0], [0.012, r + 0.015, 0], [0.03, r + 0.014, 0]];
+  gLoft(grp, mt, S.map(([s2, rr, k]) => ring(s2, rr, sstep(0, 1, k))), 0, 0);
+}
 RB.fender = (g, grp, car, m, k, pp) => {
   const R = g.rb, b = R.b, sz = side(k), mt = panelS(m, pp), gp = 0.005, df = g.doors[0][1], kC = R.kU(b.cw), kH = R.kU(b.hs);
   rbSide(grp, mt, g, df > g.xws ? df + gp : g.xws, g.xF, 0, kH, sz); // to the foot of the windscreen with no gap; a shut line only where it meets the door
@@ -4554,6 +4592,7 @@ RB.fender = (g, grp, car, m, k, pp) => {
   if (b.lip !== false && g.sleek) archLip(grp, mt, g, g.xfA, sz);
   if (pp && tierOf(pp).vent) { const xa = g.xfA - g.ar - 0.04, yv = g.r + g.ar * 0.35; for (let i = 0; i < 4; i++) { const x = xa - i * 0.045; rbSideDecal(grp, m.p(MS.well), g, sz, x - 0.028, x, yv, yv + 0.16, 0.004, 1, 2); rbSideDecal(grp, mt, g, sz, x - 0.006, x, yv, yv + 0.16, 0.012, 1, 2); } } // louvres behind the wheel let the arch breathe
   rbFx(g, grp, car, m, k, mt);
+  for (const e of b.hl || []) if (e.t === 'pod') podCowl(g, grp, mt, e, sz); // the wing's own bulge round a standing lamp
   return { out: [0.2, 0.2, sz * 0.9] };
 };
 RB.mirror = (g, grp, car, m, k, p) => {
@@ -4657,9 +4696,13 @@ RB.hl = (g, grp, car, m, k, p) => {
       continue;
     }
     if (e.t === 'pod') { // round lamps standing up in the front of the wings (Porsche)
-      const r = e.r * g.H, y = rbH(g, e.y), z = sz * e.z * g.W / 2, x = rbFace(g, y, z, true), tl = e.tilt || 0.18;
-      const ring = gCyl(grp, m.p(MS.chrome), r + 0.012, 0.15, 'x', x - 0.035, y, z, 24); ring.rotation.z = tl;
-      const ln = gCyl(grp, m.p(MS.lamp), r, 0.02, 'x', x + 0.035, y + 0.006, z, 22); ln.rotation.z = tl;
+      // the lamp sits in the wing's cowl (podCowl): a rolled chrome trim ring, a dark reflector bowl and a domed glass lens
+      const r = e.r * g.H, y = rbH(g, e.y), z = sz * e.z * g.W / 2, x = rbFace(g, y, z, true), tl = e.tilt || 0.18, dx = Math.cos(tl), dy = Math.sin(tl);
+      const fx = x + 0.045, fy = y + 0.006, N = DET.lo ? 14 : 24, uy = [-dy, dx];
+      const ring = (s2, rr) => lsteps(N, 0, 2 * Math.PI).slice(0, N).map(a => [fx - dx * s2 + uy[0] * Math.sin(a) * rr, fy - dy * s2 + uy[1] * Math.sin(a) * rr, z + Math.cos(a) * rr]);
+      gLoft(grp, m.p(MS.dark), [ring(0.028, r + 0.002), ring(0.004, r + 0.004), ring(0.006, r * 0.5)], 0, 0); // the bowl behind the glass
+      gLoft(grp, m.p(MS.chrome), [ring(0.026, r + 0.013), ring(0.008, r + 0.0135), ring(0.001, r + 0.0115), ring(-0.003, r + 0.006), ring(-0.002, r + 0.001), ring(0.004, r + 0.001)], 0, 0);
+      gLoft(grp, m.p(MS.lamp), [ring(0.002, r + 0.0005), ring(-0.003, r * 0.94)], 0, DET.lo ? 0.006 : 0.012); // the glass bulges a little
       continue;
     }
     if (e.t === 'flat') { // lamps lying in the top of the wings, looking forward (Porsche 928): a disc tilted back with a chrome rim
