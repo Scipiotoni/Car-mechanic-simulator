@@ -637,6 +637,17 @@ const nosFill = p => p && Number.isFinite(p.n2o) ? clamp(p.n2o, 0, 1) : 1; // ho
 const nosCost = p => Math.round(8 + 52 * (1 - nosFill(p))); // a refill: €60 for an empty bottle
 const extCost = p => tierOf(p).auto ? 120 : 25; // recharging an extinguisher: the plumbed system costs more
 T.crate = { n: 'Crate engine', cat: 'engine', noslot: 1, life: 1e9, d: 'A complete new engine, everything bolted on, ready to drop into an empty engine bay.', tiers: [{ n: 'Complete engine', p: 0 }] };
+// ----- the hybrid system of the 14.0 L W16 (only that engine has these places): three electric motors — one at each front wheel,
+// one on the gearbox — the 800-volt battery in the tunnel behind the seats, the inverter that turns its direct current into the
+// motors' three phases, the control unit that shares the push out between petrol and electric, the orange high-voltage harness
+// and the battery's own cooling circuit. kw: what one motor gives · kwh / kwo: what the battery holds and can give at once ·
+// eff: how much of the battery's power the inverter gets to the motors · bc: how hard the cooler pulls the heat out
+T.emot = { n: 'Electric motor', cat: 'engine', hyb: 1, any: 1, life: 450000, rep: 1, d: 'An oil-cooled electric motor on its own reduction gear. It drives the wheels straight away — no clutch, no gearbox, full shove from a standstill — and works as a generator under braking. Worn bearings and tired magnets give less push.', tiers: [{ n: 'Oil-cooled e-motor · 187 kW', p: 42000, kg: 31, kw: 187 }, { n: 'Axial-flux race motor · 230 kW', p: 98000, kg: 24, kw: 230, lv: 12, cls: 'race' }] };
+T.hvbat = { n: 'High-voltage battery', cat: 'engine', hyb: 1, life: 260000, rep: 1, d: 'The 800-volt lithium pack that feeds the motors. It drains when they push and charges back up under braking and while the petrol engine cruises; it is plugged in overnight at the garage. Old cells hold less and give less power.', tiers: [{ n: '800 V battery pack · 7.2 kWh', p: 120000, kg: 92, kwh: 7.2, kwo: 600 }, { n: 'Race cell pack · 9 kWh', p: 215000, kg: 86, kwh: 9, kwo: 700, lv: 12, cls: 'race' }] };
+T.inv = { n: 'Inverter', cat: 'engine', hyb: 1, life: 520000, rep: 1, d: 'Power electronics that turn the battery’s direct current into the three-phase current the motors run on — and back again when they charge. A worn one wastes power as heat; a dead one stops the electric drive.', tiers: [{ n: 'Silicon-carbide inverter', p: 36000, kg: 12, eff: 0.94, kwo: 620 }] };
+T.hvecu = { n: 'Hybrid control unit', cat: 'engine', hyb: 1, life: 1e6, d: 'The computer that runs the hybrid: how much each motor pushes, when the battery charges, how hot it may get. Without it the motors do nothing and the car runs on petrol alone.', tiers: [{ n: 'Hybrid control unit', p: 22000, kg: 2.5 }] };
+T.hvcab = { n: 'High-voltage harness', cat: 'engine', hyb: 1, life: 600000, rep: 1, d: 'The thick orange cables from the battery to the inverter and on to each motor. Chafed insulation trips the safety system, and the electric drive shuts down.', tiers: [{ n: 'High-voltage harness', p: 14000, kg: 9 }] };
+T.bcool = { n: 'Battery cooler', cat: 'engine', hyb: 1, life: 320000, rep: 1, d: 'Its own little radiator, pump and pipes, keeping the battery under 60 °C. Without it the battery heats up in a few hard laps and the control unit cuts the electric power to save the cells.', tiers: [{ n: 'Battery cooling circuit', p: 16000, kg: 7.5, bc: 1 }] };
 // ----- body kits and compatibility kits (all optional: a car without them is just as it left the factory) -----
 // lip / skirt / diff: aero areas (m², − presses that end down) · flare: extra tyre width the arches take (mm) and how far
 // the wheels move out on spacers (mm a side) · swap: engine sizes the bay takes beyond stock · lift: body raised (mm)
@@ -911,6 +922,14 @@ const INFO = {
   flare: 'Wider arches over a pair of wheels, so wider tyres fit.', swap: 'Mounts and adapters that let a bigger engine go in.', lift: 'Taller springs and spacers that raise the body.', crate: 'A complete engine on a stand, every part already fitted.',
   canard: 'Small fins on the corners of the front bumper.', floor: 'A flat panel under the car, from the front bumper to the rear axle.', rscoop: 'An air scoop on the roof, ducted down to the engine behind the cabin.', vgen: 'A row of small fins along the back edge of the roof.', whcov: 'A flat disc over the face of a wheel, spinning with it.'
 };
+Object.assign(INFO, { // the hybrid system of the 14.0 L W16
+  emot: 'A drum-shaped motor about the size of a paint tin, with an orange high-voltage plug on top. The two at the front sit just inboard of the wheels on the front subframe; the third bolts to the side of the gearbox.',
+  hvbat: 'A long, flat aluminium case full of lithium cells, lying in the tunnel between the seats, with a cross-piece behind them. Orange cables leave it at the back; the cooling pipes run in and out at the front.',
+  inv: 'A finned aluminium box on top of the battery behind the seats, with orange cables going in from the battery and out to each motor.',
+  hvecu: 'A small black box with a row of plugs, mounted beside the inverter.',
+  hvcab: 'Thick orange cables in ribbed sleeves: from the battery to the inverter, along the tunnel to the front motors and back to the rear one.',
+  bcool: 'A small radiator in the left-hand side intake, with an electric pump and blue pipes running forward to the battery.'
+});
 for (const [id, t] of Object.entries(T)) t.i = INFO[id] || '';
 // parts that fit any place of their kind (any cylinder, any corner) instead of one spot
 for (const id of ['plug', 'piston', 'tire', 'rim', 'spring', 'shock', 'disc', 'pads', 'drum', 'shoes', 'whcov']) T[id].any = 1;
@@ -970,11 +989,16 @@ const ENG = {
   v8_30: { n: '3.0 L quad-cam V8', cyl: 8, cfg: 'V', disp: 3, hp: 255, rl: 7700, kg: 185, sz: 3, mt: 'MF', p: 8800, pf: 2.2, lv: 6, std: { carb: 2 } },
   v8_53: { n: '5.3 L quad-cam V8', cyl: 8, cfg: 'V', disp: 5.3, hp: 380, rl: 6200, kg: 275, sz: 5, mt: 'F', p: 12500, pf: 2.6, lv: 7, std: { carb: 2, fpump: 1 } },
   v12_55: { n: '5.5 L V12 (48 valves)', cyl: 12, cfg: 'V', disp: 5.5, hp: 442, rl: 7200, kg: 270, sz: 5, mt: 'FM', p: 22000, pf: 3.4, lv: 9, std: { carb: 3, fpump: 1, clutch: 1 } },
-  w16_80: { n: '8.0 L quad-turbo W16', cyl: 16, cfg: 'W', disp: 8, hp: 1001, rl: 6600, kg: 400, sz: 5, mt: 'M', p: 90000, pf: 5, lv: 12, turbo: 1, ic: 2, std: { carb: 3, fpump: 2, piston: 2, crank: 2, clutch: 2, rad: 1 } }
+  w16_80: { n: '8.0 L quad-turbo W16', cyl: 16, cfg: 'W', disp: 8, hp: 1001, rl: 6600, kg: 400, sz: 5, mt: 'M', p: 90000, pf: 5, lv: 12, turbo: 1, ic: 2, std: { carb: 3, fpump: 2, piston: 2, crank: 2, clutch: 2, rad: 1 } },
+  // a petrol-electric hybrid: 2,050 hp from the quad-turbo W16 and 750 more from three electric motors (hyb) — 2,800 hp together.
+  // Only ever sold as a complete crate engine (crate: its price), and only to a winner of the race it is named for (win).
+  w16_140h: { n: '14.0 L quad-turbo W16 hybrid', cyl: 16, cfg: 'W', disp: 14, hp: 2050, rl: 7000, kg: 540, sz: 5, mt: 'M', p: 160000, pf: 9, lv: 12, turbo: 2, ic: 2, crate: 750000, win: 'abs', hyb: { hp: 750 },
+    std: { carb: 3, fpump: 2, piston: 2, crank: 2, clutch: 3, rad: 1, oilpan: 2, gasket: 1, head: 2, intake: 1, man: 2, dist: 2, coil: 2, wires: 2, plug: 1, fly: 2, tchain: 2, wpump: 2, fan: 1, alt: 2, opump: 1, vcover: 2, tcover: 1, ofilt: 1, afilt: 1, ffilt: 1, fbelt: 1, cam: 1 } }
 };
+const engHp = E => E.hp + (E.hyb ? E.hyb.hp : 0); // what an engine makes, its electric motors included
 // turbo-ready engines take a turbo (and an intercooler); the rest are built without one
-for (const id of ['i4_13', 'i4_15', 'i4_16', 'b4_17', 'i4_16tc', 'i4_24', 'i6_24', 'i6_28', 'i4_20t', 'b6_27', 'v6_24d', 'v6_30', 'v8_50', 'v8_40q', 'v8_29tt', 'b6_28tt', 'w16_80', 'b6_36', 'b6_36v', 'v8_50q', 'v8_30']) ENG[id].tc = 1;
-for (const id of ['i4_16tc', 'i4_20t', 'v6_24d', 'v6_30', 'v8_40q', 'v12_39', 'v12_50', 'v8_29tt', 'b6_28tt', 'v12_57', 'v12_60', 'w16_80', 'v8_50q', 'v8_30', 'v8_53', 'v12_55']) ENG[id].dohc = 1;
+for (const id of ['i4_13', 'i4_15', 'i4_16', 'b4_17', 'i4_16tc', 'i4_24', 'i6_24', 'i6_28', 'i4_20t', 'b6_27', 'v6_24d', 'v6_30', 'v8_50', 'v8_40q', 'v8_29tt', 'b6_28tt', 'w16_80', 'b6_36', 'b6_36v', 'v8_50q', 'v8_30', 'w16_140h']) ENG[id].tc = 1;
+for (const id of ['i4_16tc', 'i4_20t', 'v6_24d', 'v6_30', 'v8_40q', 'v12_39', 'v12_50', 'v8_29tt', 'b6_28tt', 'v12_57', 'v12_60', 'w16_80', 'v8_50q', 'v8_30', 'v8_53', 'v12_55', 'w16_140h']) ENG[id].dohc = 1;
 Object.assign(ENG.i4_20t, { ic: 0, std: { carb: 1, fpump: 1 } });
 for (const [id, e] of Object.entries(ENG)) e.id = id;
 const MOUNTN = { F: 'front, lengthways', T: 'front, crossways', R: 'behind the rear axle', M: 'mid-mounted' };
@@ -1012,6 +1036,8 @@ const MODELS = [
   { id: 'bizon', n: 'Lamborghini Diablo VT', yr: 1993, st: 'wedge', lay: 'MA', eng: 'v12_57', bay: 5, kg: 1625, cda: 0.55, fd: 3.83, gr: [2.31, 1.52, 1.12, 0.88, 0.7], tr: 0.34, L: 4.46, W: 2.04, H: 1.11, wb: 2.65, doors: 2, price: 130000, lvl: 10, col: '#7a1e22', sport: 1, std: { wing: 1, tire: 2 } },
   { id: 'kondor', n: 'Pagani Zonda C12', yr: 2002, st: 'hyper', lay: 'MR', eng: 'v12_60', bay: 5, kg: 1280, cda: 0.5, fd: 3.6, gr: [2.6, 1.8, 1.36, 1.08, 0.88, 0.74], tr: 0.34, L: 4.4, W: 2.04, H: 1.15, wb: 2.73, doors: 2, price: 185000, lvl: 11, col: '#b9bec4', sport: 1, std: { wing: 2, elid: 2, tire: 2, rim: 1 } },
   { id: 'titan', n: 'Bugatti Veyron 16.4', yr: 2005, st: 'hyper', lay: 'MA', eng: 'w16_80', bay: 5, kg: 1890, cda: 0.44, fd: 3.4, gr: [3.18, 2.26, 1.68, 1.29, 1.0, 0.8, 0.65], tr: 0.355, L: 4.46, W: 2.0, H: 1.2, wb: 2.71, doors: 2, price: 420000, lvl: 12, col: '#1f2f55', sport: 1, sty: { gr: 'horse', scoop: 0 }, std: { tire: 2, rim: 1, wing: 1 } },
+  // sold new from the factory without an engine (only: the one it is built round; others need an engine swap kit) · excl: never a used car, a customer's car or a rival's
+  { id: 'ie', n: 'Apollo Intensa Emozione', yr: 2019, st: 'hyper', lay: 'MA', eng: 'w16_140h', only: 'w16_140h', excl: 1, bay: 5, kg: 1760, cda: 0.56, fd: 3.05, gr: [3.0, 2.15, 1.66, 1.34, 1.1, 0.92, 0.78], tr: 0.36, L: 4.97, W: 2.03, H: 1.1, wb: 2.7, doors: 2, price: 600000, lvl: 12, col: '#b9bec4', sport: 1, sty: { scoop: 0 }, std: { tire: 2, rim: 3, wing: 4, lip: 2, diff: 2, skirt: 2, rscoop: 1, floor: 1, hl: 3, tl: 1 } },
   // high-class cars
   { id: 'c964', n: 'Porsche 911 Carrera (964)', yr: 1989, st: 'fastback', lay: 'RR', eng: 'b6_36', bay: 3, kg: 1350, cda: 0.58, fd: 3.44, gr: [3.5, 2.12, 1.43, 1.03, 0.79], tr: 0.31, L: 4.25, W: 1.65, H: 1.31, wb: 2.27, doors: 2, price: 42000, lvl: 7, col: '#c84b3a', sport: 1, std: { tire: 2 } },
   { id: 'c993', n: 'Porsche 911 Carrera (993)', yr: 1995, st: 'fastback', lay: 'RR', eng: 'b6_36v', bay: 3, kg: 1370, cda: 0.55, fd: 3.44, gr: [3.82, 2.2, 1.52, 1.22, 1.02, 0.84], tr: 0.32, L: 4.25, W: 1.735, H: 1.3, wb: 2.27, doors: 2, price: 58000, lvl: 8, col: '#1f2f55', sport: 1, std: { tire: 2, rim: 1 } },
@@ -1022,14 +1048,15 @@ const MODELS = [
 ];
 for (const M of MODELS) { const E = ENG[M.eng]; Object.assign(M, { cyl: E.cyl, cfg: E.cfg, disp: E.disp, hp: E.hp, rl: E.rl, mount: { FF: 'T', FR: 'F', AWD: 'F', RR: 'R', MR: 'M', MA: 'M' }[M.lay] }); }
 const MB = Object.fromEntries(MODELS.map(m => [m.id, m]));
+const RMODELS = MODELS.filter(m => !m.excl); // the cars that turn up for sale used, in the yards and as customers' cars
 // fuel tanks, in litres, as the real cars had them. Petrol weighs 0.745 kg a litre; the listed weights are with the tank 90% full.
-const TANKL = { duro: 26, kosmo: 39, zorya: 40, moskva: 46, lynx: 43, taiga: 45, volna: 55, rapida: 40, kometa: 63, vento: 45, sirius: 70, rex: 68, strela: 85, orkan: 45, vortex: 90, bulava: 75, gepard: 80, falco: 82, raketa: 48, sokol: 60, grom: 76, udav: 68, iskra: 80, zubr: 90, arktur: 85, furia: 120, bizon: 100, kondor: 85, titan: 100, c964: 77, c993: 74, p928: 86, f308: 74, av8: 96, f456: 110 };
+const TANKL = { duro: 26, kosmo: 39, zorya: 40, moskva: 46, lynx: 43, taiga: 45, volna: 55, rapida: 40, kometa: 63, vento: 45, sirius: 70, rex: 68, strela: 85, orkan: 45, vortex: 90, bulava: 75, gepard: 80, falco: 82, raketa: 48, sokol: 60, grom: 76, udav: 68, iskra: 80, zubr: 90, arktur: 85, furia: 120, bizon: 100, kondor: 85, titan: 100, ie: 85, c964: 77, c993: 74, p928: 86, f308: 74, av8: 96, f456: 110 };
 const RSEAT = new Set(['duro', 'kosmo', 'zorya', 'moskva', 'taiga', 'volna', 'rapida', 'vento', 'sirius', 'rex', 'strela', 'orkan', 'bulava', 'falco', 'grom', 'arktur', 'c964', 'c993', 'p928', 'av8', 'f456']); // the ones with a back seat (2+2s included)
 const INTSTD = { // the factory interiors that weren't plain: sport seats, leather, extra dials, air conditioning, the stripped-out ones
   rapida: { seat: 1, swheel: 1 }, orkan: { seat: 1, clus: 2, radio: 1 }, strela: { seat: 1, carpet: 1, radio: 3, clus: 2 }, sokol: { clus: 2 }, udav: { seat: 1, clus: 2, carpet: 1, radio: 3 },
   iskra: { seat: 2, carpet: 1, radio: 3, clus: 2, swheel: 2 }, zubr: { seat: 1, clus: 2, trim: 1 }, vortex: { clus: 2, trim: 1 }, gepard: { seat: 1, clus: 2, trim: 1 }, falco: { trim: 1, clus: 2 },
   furia: { seat: 3, carpet: 1, trim: 3, radio: 3, dash: 2, clus: 2, swheel: 1, pedals: 1 }, arktur: { seat: 1, trim: 1, clus: 2, radio: 1, ac: 0 }, bizon: { seat: 1, trim: 1, dash: 1, clus: 2, radio: 1, ac: 0 },
-  kondor: { seat: 1, trim: 1, dash: 3, clus: 2, swheel: 1, ac: 0 }, titan: { seat: 4, trim: 1, dash: 1, clus: 2, ac: 0 }, c964: { seat: 1, trim: 1, radio: 1, ac: 0 }, c993: { seat: 1, trim: 1, radio: 1, ac: 0 },
+  kondor: { seat: 1, trim: 1, dash: 3, clus: 2, swheel: 1, ac: 0 }, titan: { seat: 4, trim: 1, dash: 1, clus: 2, ac: 0 }, ie: { seat: 3, carpet: 1, trim: 3, dash: 3, clus: 2, swheel: 1, pedals: 1, ac: 0 }, c964: { seat: 1, trim: 1, radio: 1, ac: 0 }, c993: { seat: 1, trim: 1, radio: 1, ac: 0 },
   p928: { seat: 4, trim: 1, radio: 1, ac: 0 }, f308: { seat: 1, clus: 2 }, av8: { seat: 1, trim: 1, dash: 1, clus: 2, radio: 1, ac: 0 }, f456: { seat: 4, trim: 1, dash: 1, clus: 2, radio: 1, ac: 0 }, sirius: { trim: 1, clus: 0 }
 };
 const FUELD = 0.745, FUELP = 1.6; // kg a litre · € a litre
@@ -1057,6 +1084,8 @@ const SHAPES = {
 function engFits(eid, mid, car) { // can this engine go into this model (and this car, with its swap kit)?
   const E = ENG[eid], M = MB[mid], bay = Math.min(5, M.bay + swapBay(car));
   if (!E.mt.includes(M.mount)) return 'can’t be mounted ' + MOUNTN[M.mount];
+  if (E.hyb && layD(M) !== 'MA') return 'needs a mid-engined car with four-wheel drive — two of its electric motors drive the front wheels';
+  if (M.only && eid !== M.only && !swapBay(car)) return 'needs an engine swap kit first — the ' + M.n + ' is built round its own ' + ENG[M.only].n;
   if (E.sz > bay) return E.sz - M.bay <= 2 ? 'too big for the engine bay — fit ' + (E.sz - M.bay === 1 && !swapBay(car) ? 'an engine swap kit' : 'a big-block swap kit') + ' first' : 'too big for the engine bay';
   return '';
 }
@@ -1134,6 +1163,15 @@ function slotsFor(M) {
   S('man', 'man', 'Exhaust manifold', [lid], ['head']);
   const tc = M.E.tc || M.E.turbo !== undefined;
   if (tc) { S('turbo', 'turbo', M.cfg === 'I' ? 'Turbocharger' : M.cyl >= 16 ? 'Turbochargers (×4)' : 'Turbochargers (×2)', [lid], ['man'], { opt: 1 }); S('icool', 'icool', 'Intercooler', back ? [lid] : ['bumper_F'], ['turbo'], { opt: 1 }); }
+  if (M.E.hyb) { // the hybrid: a motor inboard of each front wheel, one on the side of the gearbox, the battery and its electronics behind the seats
+    S('hvecu', 'hvecu', 'Hybrid control unit');
+    S('hvcab', 'hvcab', 'High-voltage harness', [], ['hvbat', 'inv']);
+    S('inv', 'inv', 'Inverter', ['hvcab'], ['hvbat']);
+    S('hvbat', 'hvbat', 'High-voltage battery', ['inv', 'hvcab', 'bcool']);
+    S('bcool', 'bcool', 'Battery cooler', [], ['hvbat']);
+    S('emot_FL', 'emot', 'Front-left e-motor', ['hvcab'], [], { ax: 'F', sd: 'L' }); S('emot_FR', 'emot', 'Front-right e-motor', ['hvcab'], [], { ax: 'F', sd: 'R' });
+    S('emot_R', 'emot', 'Rear e-motor (on the gearbox)', ['hvcab'], ['gbox'], { ax: 'R' });
+  }
   S('swap', 'swap', 'Engine swap kit', ['block'], [], { opt: 1 });
   S('nos', 'nos', 'Nitrous kit', [], [], { opt: 1 });
   S('fly', 'fly', 'Flywheel', [], ['crank']);
@@ -1235,9 +1273,9 @@ function engKg(e) { // kg of one of each part of this engine (pistons and plugs:
   return EKG[e] = o;
 }
 // what a tier's material is: its own, or (for the factory part) what this model was built from
-const MODMAT = { duro: { '*': 'duro' }, udav: { '*': 'alu' }, av8: { '*': 'alu' }, f456: { '*': 'alu' }, furia: { '*': 'kevlar' }, kondor: { '*': 'carbon' }, titan: { '*': 'carbon' },
+const MODMAT = { duro: { '*': 'duro' }, udav: { '*': 'alu' }, av8: { '*': 'alu' }, f456: { '*': 'alu' }, furia: { '*': 'kevlar' }, kondor: { '*': 'carbon' }, titan: { '*': 'carbon' }, ie: { '*': 'carbon' },
   bizon: { '*': 'carbon', door: 'alu', roof: 'alu' }, arktur: { '*': 'kevlar', hood: 'alu', door: 'alu' }, iskra: { '*': 'fg' }, f308: { '*': 'fg' }, p928: { hood: 'alu', door: 'alu', fender: 'alu' }, zubr: { hood: 'alu', elid: 'alu' } };
-const SHELLMAT = { kondor: 'carbon', titan: 'carbon', furia: 'tube', bizon: 'tube', udav: 'tube', f456: 'tube' }; // factory frames that aren't a pressed-steel shell (tube: welded steel tubes)
+const SHELLMAT = { kondor: 'carbon', titan: 'carbon', ie: 'carbon', furia: 'tube', bizon: 'tube', udav: 'tube', f456: 'tube' }; // factory frames that aren't a pressed-steel shell (tube: welded steel tubes)
 const PANELT = new Set(['hood', 'trunk', 'tgate', 'elid', 'door', 'fender', 'bumper', 'grille', 'roof', 'quarter', 'mirror', 'lip', 'skirt', 'diff', 'flare', 'wing', 'canard', 'floor', 'rscoop', 'vgen']);
 function matOf(p, mid) {
   if (!p) return null; const tt = tierOf(p);
@@ -1286,6 +1324,9 @@ function partPos(M, s) {
     case 'expipe': return back ? -0.08 : 0.45;
     case 'steer': case 'tierod': case 'sway': return 1;
     case 'nos': return -0.05;
+    case 'emot': return s.k === 'emot_R' ? -0.12 : 1;
+    case 'hvbat': case 'inv': case 'hvecu': case 'hvcab': return back ? 0.32 : 0.4;
+    case 'bcool': return back ? 0.1 : 1.1;
     case 'lift': return 0.5;
     case 'swap': return xE;
     case 'hood': return back ? 1.1 : 0.95;
@@ -1381,12 +1422,13 @@ function carMass(car) {
 
 let UID = Math.floor(Math.random() * 1e6);
 // parts made for one engine (they fit any car with that engine) · everything else not marked gen fits one model
-const ESPEC = new Set(['block', 'head', 'gasket', 'piston', 'crank', 'cam', 'tchain', 'tcover', 'vcover', 'intake', 'man', 'oilpan', 'opump']);
+const ESPEC = new Set(['block', 'head', 'gasket', 'piston', 'crank', 'cam', 'tchain', 'tcover', 'vcover', 'intake', 'man', 'oilpan', 'opump', 'emot', 'hvbat', 'inv', 'hvecu', 'hvcab', 'bcool']);
 function newPart(t, tier = 0, c = 1, mid = null, eng = null) {
   const es = ESPEC.has(t) || t === 'crate';
   const p = { u: 'p' + (UID++) + Math.floor(Math.random() * 1e4), t, tier, c: Math.round(c * 1000) / 1000, k: false, m: T[t].gen || es ? null : mid };
   if (es) p.e = eng || (mid ? MB[mid].eng : 'i4_12');
   if (t === 'bat') p.chg = 1; // new batteries come charged
+  if (t === 'hvbat') p.soc = 1;
   return p;
 }
 const tierOf = p => T[p.t].tiers[p.tier] || T[p.t].tiers[0];
@@ -1403,11 +1445,11 @@ function fits(p, car) {
 }
 function partName(p) { return (p.t === 'crate' ? 'Crate engine' : tierOf(p).n) + (p.t === 'tire' && p.mm ? ' · ' + p.mm + ' mm' : '') + (p.t === 'tire' ? tallTxt(p.hi) : p.t === 'rim' ? rimTxt(p.in) : '') + (p.e ? ' · ' + ENG[p.e].n : p.m ? ' (' + MB[p.m].n + ')' : ''); }
 // prices: engine parts cost more for bigger engines
-const priceOf = (t, tier, e) => t === 'block' ? Math.round(ENG[e || 'i4_12'].p * (T.block.tiers[tier || 0].pm || 1)) : Math.round(T[t].tiers[tier].p * (ESPEC.has(t) && e ? ENG[e].pf : 1));
-const CRATE_T = ['block', 'head', 'gasket', 'piston', 'crank', 'cam', 'tchain', 'tcover', 'vcover', 'intake', 'man', 'oilpan', 'opump', 'carb', 'afh', 'afilt', 'plug', 'wires', 'dist', 'fpump', 'thermo', 'wpump', 'fan', 'fbelt', 'alt', 'ofilt', 'fly', 'clutch', 'coil']; // the starter stays off: it bolts on over the gearbox
-function crateSlots(mid, e) { const S2 = slotsFor(specFor(mid, e)); return S2.filter(s => CRATE_T.includes(s.t) || (s.t === 'turbo' && ENG[e].turbo !== undefined)); }
+const priceOf = (t, tier, e) => t === 'block' ? Math.round(ENG[e || 'i4_12'].p * (T.block.tiers[tier || 0].pm || 1)) : Math.round(T[t].tiers[tier].p * (ESPEC.has(t) && e && !T[t].hyb ? ENG[e].pf : 1)); // the hybrid parts have their own prices
+const CRATE_T = ['block', 'head', 'gasket', 'piston', 'crank', 'cam', 'tchain', 'tcover', 'vcover', 'intake', 'man', 'oilpan', 'opump', 'carb', 'afh', 'afilt', 'plug', 'wires', 'dist', 'fpump', 'thermo', 'wpump', 'fan', 'fbelt', 'alt', 'ofilt', 'fly', 'clutch', 'coil', 'emot', 'hvbat', 'inv', 'hvecu', 'hvcab', 'bcool']; // the starter stays off: it bolts on over the gearbox · the hybrid parts come and go with their engine
+function crateSlots(mid, e) { const S2 = slotsFor(specFor(mid, e)), E = ENG[e]; return S2.filter(s => CRATE_T.includes(s.t) || (s.t === 'turbo' && E.turbo !== undefined) || (s.t === 'icool' && E.hyb)); } // the hybrid comes with its intercoolers
 const crateTier = (e, t) => t === 'turbo' ? ENG[e].turbo : (ENG[e].std && ENG[e].std[t]) || 0;
-function crateCost(e) { const S2 = slotsFor(specFor(MODELS.find(m => !engFits(e, m.id)).id, e)), E = ENG[e]; let c = E.p; for (const s of S2) if (s.t !== 'block' && (CRATE_T.includes(s.t) || (s.t === 'turbo' && E.turbo !== undefined))) c += priceOf(s.t, crateTier(e, s.t), E.id); return Math.round(c * 0.92 / 10) * 10; }
+function crateCost(e) { if (ENG[e].crate) return ENG[e].crate; const S2 = slotsFor(specFor(MODELS.find(m => !engFits(e, m.id)).id, e)), E = ENG[e]; let c = E.p; for (const s of S2) if (s.t !== 'block' && (CRATE_T.includes(s.t) || (s.t === 'turbo' && E.turbo !== undefined))) c += priceOf(s.t, crateTier(e, s.t), E.id); return Math.round(c * 0.92 / 10) * 10; }
 // ----- kits: matched parts in one box, a bit cheaper than one by one -----
 const KITS = [
   { id: 'turbo1', g: 'turbo', n: 'Street turbo kit', d: 'Low-boost turbo, intercooler and an electric fuel pump so it doesn’t run lean. Safe on stock pistons.', items: [['turbo', 'street'], ['icool', 'street'], ['fpump', 'sport']] },
@@ -1753,6 +1795,9 @@ function analyze(car) {
     A.nos = { shot: tt.shot, hp: hpN, nm: hpN / 1.341 * 9549 / clamp(A.hpR, 3000, 7000), fill: nosFill(nz), rate: tt.shot / 3000, minR: Math.min(3000, A.rl * 0.45), risk: clamp((ratio - (A.forged ? 1.05 : 0.45)) * 2, 0, 2) };
   }
 
+  // ---------- the hybrid: three electric motors, the battery feeding them and the electronics in between ----------
+  A.el = M.E.hyb ? hybOf(car) : null; A.hpE = A.el && A.el.ok ? A.el.kw * 1.341 : 0; A.hp += A.hpE; // the motors add their power to the engine's
+
   // ---------- cooling ----------
   const beltOK = has('fbelt') && c('fbelt') > 0.02;
   const th = P.thermo;
@@ -1970,6 +2015,8 @@ function analyze(car) {
   if (leanMax > 1.03) S('lean', 2, 'Power goes flat near the redline — fuel starvation', 'load');
   if (A.oilBurn > 0.35) S('blue', 2, 'Blue smoke from the exhaust — burning oil', 'drive');
   if (gLeak > 0.25) S('white', 3, 'Sweet-smelling white smoke from the exhaust', 'drive');
+  if (A.el && !A.el.ok) S('hyb', 2, 'HYBRID FAULT light on the dash — ' + A.el.why[0] + '; it runs on petrol alone', 'drive');
+  else if (A.el && A.el.dead) S('hyb', 1, 'Pulls less hard than it should — ' + (A.el.dead > 1 ? A.el.dead + ' of the electric motors are' : 'one electric motor is') + ' dead', 'load');
   if (A.misAvg > 0.25) S('black', 1, 'Black sooty smoke under acceleration — running rich', 'load');
   if (A.oilP < 0.45) S('oilp', 3, 'Oil pressure light flickers at idle!', 'idle');
   if (has('crank') && c('crank') < 0.3) S('knock', 3, 'Deep knocking from the bottom of the engine', 'load');
@@ -2019,13 +2066,13 @@ function carValue(car, A) {
     have += st * p.c;
     if (p.tier > 0) upg += Math.max(0, pPrice(p) - st) * 0.45 * p.c;
   }
-  const mech = have / tot, panels = body / bodyTot, shell = car.parts.shell ? car.parts.shell.c : 0;
-  let v = M.price * (0.25 + 0.45 * Math.pow(mech, 1.4) + 0.15 * panels + 0.15 * shell) * (1 - Math.min(0.4, car.km / 900000));
+  const mech = have / tot, panels = body / bodyTot, shell = car.parts.shell ? car.parts.shell.c : 0, E = ENG[carEng(car)], base = M.price + (M.only && carEng(car) === M.only ? E.crate || E.p : 0); // a car sold without its engine: that engine's price on top
+  let v = base * (0.25 + 0.45 * Math.pow(mech, 1.4) + 0.15 * panels + 0.15 * shell) * (1 - Math.min(0.4, car.km / 900000));
   if (!A.runs || !A.canDrive) v *= 0.7; else if (A.startProb < 0.5) v *= 0.85;
   if (inT) v *= 0.94 + 0.06 * inH / inT;
   if (car.col !== M.col) v *= 1.02;
   if (car.fin && FIN[car.fin]) v += FIN[car.fin].p * 0.5;
-  if (carEng(car) !== M.eng) v += Math.max(0, ENG[carEng(car)].p - ENG[M.eng].p) * 0.5 * mech;
+  if (carEng(car) !== M.eng) v += Math.max(0, (E.crate || E.p) - (M.only ? 0 : ENG[M.eng].crate || ENG[M.eng].p)) * 0.5 * mech;
   return Math.max(150, Math.round((v + upg) / 10) * 10);
 }
 
@@ -2100,12 +2147,29 @@ function fuelLs(A, rpm, Pnet, thr) {
   return (Math.max(0, Pnet) + (97 + 15 * k + 5 * k * k) * 1e3 * Vn + 50e3 * clamp(1 - thr, 0, 1) * Vn + 400 + 80 * A.M.disp) / (A.etaI * 34.2e6);
 }
 const ramK = (A, v) => A.ram ? 1 + (A.ramC || 0) * Math.min(1, v / 20) + A.ram * (v / 69.4) ** 2 : 1; // a roof scoop: cooler air once moving, and ram pressure rising with the square of the speed
+// the hybrid system as it is now: how much the motors can give (the weakest of motors, battery and inverter), how much the
+// battery holds, how well it is cooled — and what stops it (ok false: it runs on petrol alone and the dash shows a fault)
+const socOf = p => p && Number.isFinite(p.soc) ? clamp(p.soc, 0, 1) : 1; // the high-voltage battery's charge (a new one comes full)
+function hybOf(car) {
+  const P = car.parts, why = [], c = k => P[k] ? P[k].c : 0;
+  const mot = ['emot_FL', 'emot_FR', 'emot_R'].map(k => P[k] && P[k].c > 0.04 ? tierOf(P[k]).kw * hl(P[k].c, 0.35, 0.45) : 0), kwM = mot[0] + mot[1] + mot[2];
+  if (!P.hvecu) why.push('no hybrid control unit'); else if (c('hvecu') < 0.06) why.push('the hybrid control unit has failed');
+  if (!P.hvcab) why.push('no high-voltage harness'); else if (c('hvcab') < 0.12) why.push('an insulation fault in the high-voltage harness');
+  if (!P.hvbat) why.push('no high-voltage battery'); else if (c('hvbat') < 0.05) why.push('dead cells in the battery');
+  if (!P.inv) why.push('no inverter'); else if (c('inv') < 0.06) why.push('the inverter has failed');
+  if (!why.length && kwM <= 0) why.push('none of the electric motors works');
+  const b = P.hvbat, iv = P.inv, kwB = b ? tierOf(b).kwo * hl(b.c, 0.35, 0.4) : 0, kwI = iv ? tierOf(iv).kwo * hl(iv.c, 0.3, 0.5) : 0;
+  const ok = !why.length, kw = ok ? Math.min(kwM, kwB, kwI) : 0;
+  return { ok, why, kw, kwh: b ? tierOf(b).kwh * (0.5 + 0.5 * hl(b.c, 0.45, 0.2)) : 0, eff: iv ? tierOf(iv).eff * hl(iv.c, 0.3, 0.8) : 0, regen: kw * 0.6, chg: 45,
+    cool: P.bcool ? tierOf(P.bcool).bc * hl(c('bcool'), 0.3, 0.25) : 0, soc: socOf(b), dead: mot.filter(x => !x).length };
+}
 function makeSim(car, A, o = {}) {
   const n = A.gears.length, Iw = 4.4;
   const s = {
     v: 0, x: 0, t: 0, rpm: 0, gear: 1, on: false, bf: 0, temp: o.temp ?? 24, chg: A.chg,
     thr: 0, brk: 0, shiftT: 0, spin: false, cslip: false, launching: false, auto: true, mf: 0, mfT: 0, a: 0, load: 0,
-    knockT: 0, oilT: 0, ev: [], grind: 0, maxV: 0, nos: false, nosK: 0, popped: 0, volts: 12, oilTemp: (o.temp ?? 24) * 0.9, oilPr: 0, surgeT: 0, bearT: 0, hotT: 0, clT: 0
+    knockT: 0, oilT: 0, ev: [], grind: 0, maxV: 0, nos: false, nosK: 0, popped: 0, volts: 12, oilTemp: (o.temp ?? 24) * 0.9, oilPr: 0, surgeT: 0, bearT: 0, hotT: 0, clT: 0,
+    soc: o.soc ?? (A.el ? A.el.soc : 0), bT: Math.min(o.temp ?? 24, 32), eKW: 0, chgKW: 0, regen: false // the hybrid's battery: charge, temperature, power out (+) or in (−)
   };
   const clL0 = Math.max(0.05, Math.min(1, car.fl.cool.l * 1.35));
   const emit = (txt, sev, id) => s.ev.push({ txt, sev, id, t: s.t });
@@ -2202,6 +2266,14 @@ function makeSim(car, A, o = {}) {
       else { Tc = need; s.rpm = wr; }
     }
     let F = Tc >= 0 ? Tc * r * A.eta / A.r : Tc * r / A.eta / A.r;
+    // the hybrid's electric motors push on the wheels through their own fixed gears — no clutch, no gearbox — so the shove is
+    // there from a standstill. The control unit holds back as the battery runs down or gets hot, and lets go past 400 km/h.
+    const el = A.el; let eDem = 0;
+    if (el && el.ok && s.on && s.gear !== 0) {
+      const socK = clamp((s.soc - 0.03) / 0.12, 0, 1), heatK = clamp((72 - s.bT) / 12, 0, 1), vK = 1 - sstep(100, 112, Math.abs(s.v));
+      eDem = (s.gear < 0 ? Math.min(45, el.kw) : el.kw) * clamp((thr - 0.06) / 0.84, 0, 1) * socK * heatK * vK;
+      if (eDem > 0) F += Math.min(eDem * 1000 * el.eff / Math.max(Math.abs(s.v), 4), el.kw * 125) * (s.gear < 0 ? -1 : 1);
+    }
     const Fmax = traction(A, Math.max(0, s.a)) * (inp.tk ?? 1); // tk: how much the driven tyres can take right now (load, temperature, surface)
     s.spin = false; s.tcOn = false; let F0 = F;
     const sgF = s.gear < 0 ? -1 : 1; // in reverse the drive pushes backwards
@@ -2210,6 +2282,7 @@ function makeSim(car, A, o = {}) {
       else { s.spinX = F * sgF / Math.max(1, Fmax); F = sgF * Fmax * 0.9; s.spin = true; if (!s.launching) s.rpm = Math.min(A.rl + 30, s.rpm + (wr * 1.3 + 400 - s.rpm) * Math.min(1, dt * 6)); } // a spinning tyre grips less than one rolling at the limit
     }
     if (s.tcOn && F0 * sgF > 0) engT *= F / F0;
+    const kUse = F0 * sgF > 0 ? clamp(F / F0, 0, 1) : 1; // what share of the push the tyres took (the motors are trimmed with the engine)
     // brakes: the pedal asks for a deceleration; the tyres can only give so much. Past that, the wheels lock and slide
     // (sliding rubber grips ~20% less on tarmac, and the front wheels no longer steer) — unless ABS pumps the brakes, holding
     // the tyres at the edge of locking, so the car stops nearly as hard and still steers. Without inp.abs (the AI, the bench
@@ -2218,6 +2291,24 @@ function makeSim(car, A, o = {}) {
     let brakeG = Math.min(dem, lim); s.lock = false; s.absOn = false;
     if (inp.abs !== undefined && dem > lim * 1.02 && s.v > 1.5) { if (inp.abs) { brakeG = lim * (inp.absK ?? 0.95) * (1 - 0.3 * Math.min(1, Math.abs(inp.st || 0))); s.absOn = true; } else { brakeG = lim * (inp.lockK ?? 0.78); s.lock = true; } } // ABS lets the front wheels roll a little more while you steer
     const Fb = brakeG * A.kg * GRAV;
+    // the battery: out to the motors; back in from them under braking (they take up to 60 % of the braking) and off the throttle;
+    // and from the petrol engine while it cruises. Working hard heats the cells; the cooler pulls the heat out.
+    s.eKW = 0; s.chgKW = 0; s.regen = false;
+    if (el) {
+      const out = el.ok ? eDem * kUse : 0; let pin = 0;
+      if (el.ok && s.v > 2 && s.gear >= 0) {
+        if (Fb > 0) pin = Math.min(el.regen, Fb * s.v / 1000 * 0.6) * el.eff;
+        else if (thr < 0.04 && s.on) { pin = Math.min(el.regen * 0.15, 40) * el.eff; F -= pin * 1000 / el.eff / Math.max(s.v, 3); } // lifting off: the motors brake gently as they charge
+        s.regen = pin > 1;
+      }
+      if (el.ok && s.on && s.soc < 0.97 && thr < 0.6 && !s.regen) { s.chgKW = el.chg * (1 - thr / 0.6); pin += s.chgKW * 0.95; }
+      s.eKW = out - pin;
+      s.soc = clamp(s.soc - (out - pin) * dt / 3600 / Math.max(el.kwh, 0.1), 0, 1);
+      s.bT += (1.5 * (out + pin) / Math.max(el.kw, 1) - el.cool * 0.08 * Math.max(0, s.bT - 30) - 0.006 * (s.bT - (inp.amb ?? 22))) * dt;
+      if (s.bT > 62 && !s.bTW) { s.bTW = 1; emit(el.cool > 0.5 ? 'Battery hot — the hybrid holds back its electric power until it cools' : 'Battery overheating — the battery cooler isn’t keeping up, so the electric power is cut back', 2, 'bhot'); }
+      if (s.bT > 75 && car.parts.hvbat) car.parts.hvbat.c = Math.max(0, car.parts.hvbat.c - 0.002 * dt); // cooked cells
+      if (el.ok && s.soc < 0.05 && eDem > 0 && !s.socW) { s.socW = 1; emit('Hybrid battery flat — lift off or brake to charge it back up', 1, 'socl'); }
+    }
     const Fres = 0.5 * 1.2 * (inp.cda ?? A.cda) * s.v * s.v + A.rr * A.kg * GRAV * (inp.rr ?? 1) + A.drag + (inp.res || 0); // res: cornering scrub, grass
     const meff = A.kg + (engaged && !s.launching && !s.cslip ? A.inertia * r * r / (A.r * A.r) : 0) + (A.Iw ?? Iw) / (A.r * A.r);
     let acc;
@@ -2239,6 +2330,7 @@ function makeSim(car, A, o = {}) {
       let Ls = leak;
       if (s.on) { const w = s.rpm * Math.PI / 30, idleLs = (0.25 + 0.3 * A.M.disp) / 3600 * Math.max(0.6, s.rpm / A.idle) * (thr < 0.05 && s.rpm > A.idle + 300 ? 0.5 : 1);
         Ls += thr > 0.03 ? Math.max(idleLs, fuelLs(A, s.rpm, (engT - fric) * w, thr) / Math.max(0.3, 1 - s.mf * 0.8) * (thr > 0.85 ? 1.13 + (A.hasTurbo ? 0.12 * s.bf : 0) : 1)) : idleLs; } // flat out it runs rich (more so on boost) // closed throttle: only the carb's idle circuit (the wheels turn the engine)
+      if (s.chgKW > 0) Ls += s.chgKW / (A.etaI * 34200); // charging the hybrid battery costs petrol
       if (Ls > 0) {
         const f0 = fuelL(car), f1 = Math.max(0, f0 - Ls * dt); car.fuel = f1; A.kg -= (f0 - f1) * FUELD; s.fuelUsed = (s.fuelUsed || 0) + f0 - f1;
         if (f1 < A.tank * 0.1 && !s.fuelW) { s.fuelW = 1; emit('Fuel warning light — ' + (f1 < 1.5 ? 'about a litre' : 'about ' + Math.round(f1) + ' litres') + ' left', 0, 'fuellow'); }
@@ -2320,7 +2412,7 @@ function makeSim(car, A, o = {}) {
 function benchmark(car, A, nos) { // nos: hold the nitrous button all the way (on a copy: the real bottle isn't used)
   if (!A.runs || !A.canDrive) return null;
   const clone = JSON.parse(JSON.stringify(car));
-  const s = makeSim(clone, analyze(clone), { temp: 90, fastShift: true });
+  const s = makeSim(clone, analyze(clone), { temp: 90, fastShift: true, soc: 1 });
   s.on = true; s.rpm = A.idle;
   const dt = 1 / 200, tr = [];
   let t100 = null, qm = null, trap = null, braking = false, b0 = null, v0 = 0, b100 = null, t60 = null;
@@ -2341,7 +2433,7 @@ function benchmark(car, A, nos) { // nos: hold the nitrous button all the way (o
 function vmaxRun(car, A, dist = 2000) {
   if (!A.runs || !A.canDrive) return null;
   const clone = JSON.parse(JSON.stringify(car));
-  const s = makeSim(clone, analyze(clone), { temp: 90, fastShift: true });
+  const s = makeSim(clone, analyze(clone), { temp: 90, fastShift: true, soc: 1 });
   s.on = true; s.rpm = A.idle;
   const dt = 1 / 120;
   while (s.x < dist && s.t < 200 && s.on) s.step(dt, { thr: 1, brk: 0 });
@@ -2383,7 +2475,7 @@ function stageSim(A, segs) {
   return { time: t, v: Array.from(v), top: top * 3.6, len: N * ds };
 }
 // dyno sweep in direct drive
-function nosPeak(A) { let pk = 0; for (let r = A.nos.minR; r <= A.rl; r += 50) pk = Math.max(pk, (A.tq(r) + A.nos.nm) * r / 9549 * 1.341); return pk; } // flywheel hp with the button held
+function nosPeak(A) { let pk = 0; for (let r = A.nos.minR; r <= A.rl; r += 50) pk = Math.max(pk, (A.tq(r) + A.nos.nm) * r / 9549 * 1.341); return pk + (A.hpE || 0); } // flywheel hp with the button held
 function dynoCurve(A) {
   const pts = [];
   for (let r = 1200; r <= A.rl; r += 50) {
@@ -2753,6 +2845,20 @@ const BODIES = {
     bf: { t: 'body', y: [0.17, 0.3], w: 0.3, out: 0.012 }, br: { t: 'body', y: [0.2, 0.33], w: 0.3, out: 0.012, plate: 0.42, po: 0.006 },
     tl: [{ t: 'rect', y: 0.53, z: 0.6, w: 0.3, h: 0.03 }],
     fx: [{ on: 'side', t: 'side', x: [0.56, 0.66], y: [0.42, 0.6] }, { on: 'shell', t: 'pipe', z: [0], y: 0.32, r: 0.06 }],
+    trim: 'black', mir: 'aero' },
+  ie: { st: { ws: 0.29, rf: 0.4, rr: 0.5, dk: 0.6 }, // Apollo Intensa Emozione: a pointed nose under tall front wings, a bubble canopy, the shark fin and the swan-neck wing
+    top: [[0, 0.25], [0.01, 0.29], [0.04, 0.34], [0.1, 0.39], [0.2, 0.45], [0.29, 0.51], [0.6, 0.68], [0.67, 0.735], [0.76, 0.735], [0.87, 0.7], [0.95, 0.63], [1, 0.54]],
+    roof: [[0.29, 0.51], [0.32, 0.71], [0.36, 0.9], [0.4, 0.985], [0.45, 1], [0.5, 0.965], [0.54, 0.875], [0.57, 0.78], [0.6, 0.68]],
+    bel: [[0, 0.25], [0.01, 0.32], [0.04, 0.4], [0.1, 0.48], [0.17, 0.52], [0.24, 0.51], [0.29, 0.51], [0.45, 0.54], [0.6, 0.61], [0.78, 0.66], [0.9, 0.63], [0.96, 0.59], [1, 0.54]],
+    wid: [[0, 0.7], [0.02, 0.8], [0.06, 0.9], [0.14, 0.96], [0.24, 0.95], [0.36, 0.9], [0.48, 0.9], [0.62, 0.98], [0.76, 1], [0.9, 0.99], [1, 0.88]],
+    bot: [0.14, 0.17], tk: 0.13, tb: 0.11, wy: 0.4, sr: [[0, 0.06], [0.2, 0.1], [0.5, 0.07], [0.75, 0.1], [1, 0.08]], fv: 0.5, cr: 0.03, cw: 0.76, rw: 0.54, rc: 0.04, hs: 0.72, ts: 0.74, pa: 0.06, pc: 0.08, pb: 0.06, pf: 0.04, pr: 0.03, q: false,
+    hl: [{ t: 'rect', y: 0.45, z: 0.73, w: 0.13, h: 0.022, m: 'lamp', ring: 'dark' }], ind: [{ t: 'rect', y: 0.41, z: 0.8, w: 0.045, h: 0.012 }],
+    gr: [{ t: 'rect', y: 0.2, h: 0.075, w: 0.5, m: 'mesh' }, { t: 'rect', y: 0.26, z: 0.6, w: 0.17, h: 0.075, pair: 1, m: 'mesh' }],
+    bf: { t: 'body', y: [0.14, 0.28], w: 0.3, out: 0.012 }, br: { t: 'body', y: [0.17, 0.32], w: 0.3, out: 0.012, plate: 0.28 },
+    tl: [{ t: 'rect', y: 0.5, z: 0.46, w: 0.42, h: 0.016 }],
+    fx: [{ on: 'side', t: 'side', x: [0.53, 0.62], y: [[0.36, 0.58], [0.42, 0.6]], m: 'mesh' }, { on: 'elid', t: 'fin', x: [0.585, 0.93], h: 0.2, th: 0.01 }, { on: 'elid', t: 'panel', x: [0.68, 0.87], z: [0.07, 0.42], dir: 'z' }, { on: 'elid', t: 'panel', x: [0.68, 0.87], z: [-0.42, -0.07], dir: 'z' },
+      { on: 'hood', t: 'panel', x: [0.05, 0.14], z: [0.14, 0.42] }, { on: 'hood', t: 'panel', x: [0.05, 0.14], z: [-0.42, -0.14] },
+      { on: 'shell', t: 'face', f: false, y: 0.36, w: 0.84, h: 0.12, m: 'mesh' }, { on: 'shell', t: 'pipe', z: [-0.055, 0.055], y: 0.44, r: 0.05 }],
     trim: 'black', mir: 'aero' },
   c964: { st: { ws: 0.335, rf: 0.455, rr: 0.6, dk: 0.73 }, // Porsche 911 Carrera (964)
     top: [[0, 0.27], [0.01, 0.35], [0.03, 0.43], [0.07, 0.485], [0.15, 0.54], [0.25, 0.59], [0.335, 0.63], [0.73, 0.79], [0.8, 0.74], [0.9, 0.685], [0.96, 0.65], [0.99, 0.61], [1, 0.575]],
@@ -4897,6 +5003,12 @@ function rbFx(g, grp, car, m, part, paint) {
     } else if (e.t === 'pipe') { // exhaust tips at the tail
       if (part !== 'shell') continue;
       for (const z of e.z) gCyl(grp, m.p(MS.chrome), e.r || 0.035, 0.12, 'x', g.xR - 0.02, rbH(g, e.y), z * W2, 12);
+    } else if (e.t === 'fin') { // a shark fin standing on the middle of the engine cover, rising from the roof towards the tail
+      const x0 = X(e.x[0]), x1 = X(e.x[1]), n = Math.max(6, Math.ceil((x0 - x1) / 0.03)), th = e.th || 0.006, hAt = t => e.h * H * Math.pow(t, 0.75) * (1 - 0.35 * Math.max(0, t - 0.85) / 0.15);
+      const rows = zo => [...Array(n + 1)].map((_, i) => { const t = i / n, x = x0 + (x1 - x0) * t, y = rbTopY(g, x, 0); return [[x, y - 0.01, zo], [x, y + hAt(t), zo]]; });
+      rbGrid(grp, paint, rows(th)); rbGrid(grp, paint, rows(-th));
+      rbGrid(grp, paint, [...Array(n + 1)].map((_, i) => { const t = i / n, x = x0 + (x1 - x0) * t, y = rbTopY(g, x, 0) + hAt(t); return [[x, y, -th], [x, y + 0.002, 0], [x, y, th]]; })); // its rounded top edge
+      const yE = rbTopY(g, x1, 0); rbGrid(grp, paint, [[[x1, yE - 0.01, -th], [x1, yE + hAt(1), -th]], [[x1, yE - 0.01, th], [x1, yE + hAt(1), th]]]); // the back edge
     } else if (e.t === 'cap') { // a fuel cap on the wing
       if (part !== 'shell' && !qP) continue;
       for (const s of (e.s ? [e.s] : [1]).filter(v => !qP || v === sides[0])) { const x = X(e.x), y = rbH(g, e.y); gCyl(grp, m.p(MS.chrome), e.r || 0.045, 0.01, 'z', x, y, s * (rbSideZ(g, x, y) + 0.004), 16); }
@@ -5038,7 +5150,7 @@ function pistonAt(g, i) { // pin and crown height in the bank, plus the crank pi
   const pin = hp + Math.sqrt(ROD * ROD - qp * qp);
   return { pin, crown: pin + 0.034, hp, qp };
 }
-const ENGCOL = { i4_12: 0x2f5fa0, i4_16: 0x2f5fa0, i4_16tc: 0xa8322a, i4_20t: 0xa8322a, i4_24: 0x3d6b4f, v6_30: 0xa8322a, v6_24d: 0xa8322a, v8_50: 0xd2691e, v8_70: 0x2f5fa0, v8_40q: 0xa8322a, v8_29tt: 0xa8322a, v12_50: 0xa8322a, v12_57: 0xa8322a, v12_39: 0x8d9094, v12_60: 0x26282b, w16_80: 0x3a3d42, i6_28: 0x2a2b2e, b6_36: 0x8d9094, b6_36v: 0x8d9094, v8_50q: 0x8d9094, v8_30: 0xa8322a, v8_53: 0x2a2b2e, v12_55: 0xa8322a };
+const ENGCOL = { i4_12: 0x2f5fa0, i4_16: 0x2f5fa0, i4_16tc: 0xa8322a, i4_20t: 0xa8322a, i4_24: 0x3d6b4f, v6_30: 0xa8322a, v6_24d: 0xa8322a, v8_50: 0xd2691e, v8_70: 0x2f5fa0, v8_40q: 0xa8322a, v8_29tt: 0xa8322a, v12_50: 0xa8322a, v12_57: 0xa8322a, v12_39: 0x8d9094, v12_60: 0x26282b, w16_80: 0x3a3d42, w16_140h: 0x1c1e22, i6_28: 0x2a2b2e, b6_36: 0x8d9094, b6_36v: 0x8d9094, v8_50q: 0x8d9094, v8_30: 0xa8322a, v8_53: 0x2a2b2e, v12_55: 0xa8322a };
 const AIRCOOLED = { i2_06: 1, v4_12: 1, b4_17: 1, b6_27: 1, b6_28tt: 1 };
 const ENGC = { block: { c: 0x6c7176, m: 0.45, r: 0.6, k: 'metal' }, alloy: { c: 0xa3a8ad, m: 0.55, r: 0.45, k: 'metal' } };
 const blockMat = g => AIRCOOLED[g.M.eng] || g.dohc ? ENGC.alloy : ENGC.block;
@@ -5510,6 +5622,82 @@ PB.nos = (g, grp, car, m, k, p) => { // nitrous: a bottle strapped down in the p
   gTube(grp, hose, pts, lineR, false, 32);
   const sp = pts[pts.length - 1]; gCyl(grp, ch, 0.024, 0.07, 'y', sp[0], sp[1] + 0.02, sp[2], 12); gCyl(grp, bk, 0.026, 0.02, 'y', sp[0], sp[1] + 0.065, sp[2], 12); // solenoid
   return { out: [0, 0.5, -0.9] };
+};
+// ----- the hybrid system (14.0 L W16): everything lives behind the seats, at the front wheels and on the gearbox -----
+const HVO = { c: 0xe2500a, m: 0.05, r: 0.5, k: 'plastic' }, HVB = { c: 0x2c6fb0, m: 0.1, r: 0.6, k: 'plastic' }, HVC = { c: 0x8e9398, m: 0.6, r: 0.45, k: 'metal' };
+function hvAt(g) { // the battery and its electronics: a cross-piece between the firewall and the seat backs, the long pack in the tunnel
+  const { sx } = cockpitAt(g), x0 = g.fw + 0.02, x1 = g.fw + 0.19, y0 = g.ys + 0.01;
+  return { x0, x1, y0, yT: y0 + 0.29, tx1: sx - 0.18, zc: 0.5 };
+}
+const emotAt = (g, k) => k === 'emot_R' ? null : [g.xfA, g.r + 0.01, (k === 'emot_FL' ? 1 : -1) * Math.max(0.3, g.tw - 0.4)];
+function hvMotor(grp, m, axis, x, y, z, r, len, race) { // a drum motor: ribbed case, end bells, the orange high-voltage plug on top
+  const cs = m.p(race ? { c: 0x2a2c30, m: 0.5, r: 0.4, k: 'metal' } : HVC), dk = m.p(MS.dark), o = m.p(HVO);
+  gCyl(grp, cs, r, len, axis, x, y, z, 24);
+  const n = 7; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n - 0.5, P2 = axis === 'x' ? [x + t * len * 0.8, y, z] : [x, y, z + t * len * 0.8]; gCyl(grp, cs, r + 0.008, 0.008, axis, P2[0], P2[1], P2[2], 24); } // cooling ribs
+  for (const e of [-1, 1]) { const P2 = axis === 'x' ? [x + e * (len / 2 + 0.012), y, z] : [x, y, z + e * (len / 2 + 0.012)]; gCyl(grp, dk, r * 0.86, 0.024, axis, P2[0], P2[1], P2[2], 20); }
+  gRBox(grp, o, x - 0.035, x + 0.035, y + r - 0.01, y + r + 0.045, z - 0.03, z + 0.03, 0.008); // the plug
+  gBox(grp, m.p(MS.yellow), x - 0.025, x + 0.025, y + r + 0.045, y + r + 0.047, z - 0.02, z + 0.02); // the high-voltage warning label
+}
+PB.emot = (g, grp, car, m, k, p) => { // two motors inboard of the front wheels (each with its own short shaft to the hub), one on the gearbox
+  const race = p && p.tier;
+  if (k === 'emot_R') { // in the engine frame, on the side of the gearbox, driving its output through a gear train
+    const b = g.bl / 2, x = -b - 0.14 - g.gbl * 0.5, y = g.vc - 0.02, z = 0.095 + 0.105;
+    hvMotor(grp, m, 'x', x, y, z, 0.092, g.gbl * 0.8, race);
+    gBox(grp, m.p(MS.alu), x - 0.06, x + 0.06, y - 0.07, y + 0.05, 0.09, z - 0.07); // the gear housing into the box
+    return { out: [0, -0.4, 0.8], eng: 1 };
+  }
+  const [x, y, z] = emotAt(g, k), sz = Math.sign(z);
+  hvMotor(grp, m, 'z', x, y, z, 0.105, 0.17, race);
+  const hub = g.tw - 0.12; gBeam(grp, m.p(MS.dark), [x, y, z + sz * 0.1], [x, y, sz * hub], 0.022, 8); // the half-shaft out to the hub
+  gCyl(grp, m.p(MS.rubber), 0.04, 0.05, 'z', x, y, z + sz * 0.14, 12); // its inner CV boot
+  gBox(grp, m.p(MS.iron), x - 0.12, x + 0.12, y - 0.13, y - 0.1, z - 0.06, z + 0.06); // the mount on the subframe
+  return { out: [0, -0.8, 0] };
+};
+PB.hvbat = (g, grp, car, m, k, p) => {
+  const h = hvAt(g), cs = m.p(HVC), dk = m.p(MS.dark), race = p && p.tier, top = m.p(race ? MS.carbon : { c: 0x3b3f45, m: 0.4, r: 0.5, k: 'metal' });
+  gRBox(grp, cs, h.x0, h.x1, h.y0, h.yT, -h.zc, h.zc, 0.02); gBox(grp, top, h.x0 + 0.01, h.x1 - 0.01, h.yT, h.yT + 0.006, -h.zc + 0.01, h.zc - 0.01); // the cross-piece
+  gRBox(grp, cs, h.x1 - 0.01, h.tx1, h.y0, h.y0 + 0.2, -0.11, 0.11, 0.02); gBox(grp, top, h.x1, h.tx1 - 0.01, h.y0 + 0.2, h.y0 + 0.206, -0.1, 0.1); // the pack in the tunnel
+  for (let x = h.x1 + 0.12; x < h.tx1 - 0.05; x += 0.16) gBox(grp, dk, x - 0.008, x + 0.008, h.y0 + 0.004, h.y0 + 0.21, -0.112, 0.112); // the case's clamping bands
+  for (const z of [-h.zc + 0.08, h.zc - 0.08]) gRBox(grp, m.p(HVO), h.x0 - 0.03, h.x0 + 0.01, h.yT - 0.09, h.yT - 0.03, z - 0.04, z + 0.04, 0.008); // the high-voltage plugs on its back
+  gBox(grp, m.p(MS.yellow), h.x1 + 0.002, h.x1 + 0.004, h.yT - 0.12, h.yT - 0.04, -0.1, 0.1); // the warning label
+  for (const z of [-0.06, 0.06]) gCyl(grp, m.p(MS.chrome), 0.012, 0.03, 'x', h.tx1 + 0.01, h.y0 + 0.1, z, 10); // the cooling pipe stubs
+  return { out: [0, 0.9, 0] };
+};
+PB.inv = (g, grp, car, m, k, p) => { // a finned box on top of the cross-piece
+  const h = hvAt(g), y0 = h.yT + 0.008, y1 = y0 + 0.085, z0 = -0.32, z1 = 0.12, al = m.p(MS.alu), dk = m.p(MS.dark);
+  gRBox(grp, al, h.x0 + 0.01, h.x1 - 0.01, y0, y1, z0, z1, 0.01);
+  for (let z = z0 + 0.02; z < z1 - 0.01; z += 0.022) gBox(grp, al, h.x0 + 0.02, h.x1 - 0.02, y1, y1 + 0.025, z - 0.003, z + 0.003); // the heat-sink fins
+  for (const [z, n] of [[z0 + 0.04, 3], [z1 - 0.06, 3]]) for (let i = 0; i < n; i++) gCyl(grp, m.p(HVO), 0.016, 0.03, 'x', h.x0 - 0.002, y0 + 0.03, z + i * 0.012 - 0.012, 10); // phase terminals
+  gBox(grp, dk, h.x0 + 0.01, h.x1 - 0.01, y0 - 0.004, y0, z0, z1);
+  return { out: [0, 0.9, 0] };
+};
+PB.hvecu = (g, grp, car, m, k, p) => {
+  const h = hvAt(g), y0 = h.yT + 0.008, bk = m.p(MS.black);
+  gRBox(grp, bk, h.x0 + 0.02, h.x1 - 0.02, y0, y0 + 0.05, 0.18, 0.36, 0.008);
+  for (let i = 0; i < 4; i++) gBox(grp, m.p(MS.dark), h.x0 + 0.01, h.x0 + 0.025, y0 + 0.012, y0 + 0.038, 0.2 + i * 0.04, 0.226 + i * 0.04); // its plugs
+  gBox(grp, m.p(MS.white), h.x1 - 0.021, h.x1 - 0.019, y0 + 0.015, y0 + 0.035, 0.24, 0.3);
+  return { out: [0, 0.9, 0] };
+};
+PB.hvcab = (g, grp, car, m, k, p) => { // thick orange cables: battery → inverter, inverter → each front motor along the tunnel, and back to the rear one
+  const h = hvAt(g), o = m.p(HVO), xm = (h.x0 + h.x1) / 2, yI = h.yT + 0.04, R = 0.014;
+  for (const z of [-h.zc + 0.08, h.zc - 0.08]) gTube(grp, o, [[h.x0 - 0.03, h.yT - 0.06, z], [h.x0 - 0.06, h.yT + 0.02, z * 0.8], [h.x0 - 0.03, yI, z > 0 ? 0.08 : -0.28], [h.x0, yI, z > 0 ? 0.08 : -0.28]], R, false, 16);
+  for (const sz of [1, -1]) {
+    const [mx, my, mz] = emotAt(g, sz > 0 ? 'emot_FL' : 'emot_FR'), zt = sz * 0.135;
+    gTube(grp, o, [[h.x0 - 0.002, yI - 0.01, sz > 0 ? 0.1 : -0.3], [h.x0 - 0.05, yI - 0.04, sz * 0.2], [h.x1 + 0.05, h.y0 + 0.08, zt], [(h.x1 + h.tx1) / 2, h.y0 + 0.06, zt], [h.tx1 + 0.08, h.y0 + 0.06, zt], [mx - 0.32, my - 0.04, sz * 0.25], [mx - 0.08, my + 0.12, mz - sz * 0.02], [mx, my + 0.15, mz]], R, false, 48);
+  }
+  const rm = g.E(-g.bl / 2 - 0.14 - g.gbl * 0.5, g.vc + 0.08, 0.2), zS = Math.min(g.W / 2 - 0.3, 0.42);
+  gTube(grp, o, [[h.x0 - 0.002, yI - 0.01, -0.3], [h.x0 - 0.08, h.yT - 0.05, -0.36], [g.ex + g.bl / 2, g.ey + 0.02, -zS], [g.ex - g.bl / 2, g.ey + 0.02, -zS], [rm[0] + 0.1, rm[1] + 0.06, -0.15], [rm[0], rm[1] + 0.03, rm[2]]], R, false, 40);
+  for (let i = 0; i < 5; i++) { const t = (i + 1) / 6, x = h.x1 + (h.tx1 - h.x1) * t; for (const sz of [1, -1]) gTorus(grp, m.p(MS.black), R + 0.004, 0.004, 'x', x, h.y0 + 0.06, sz * 0.135); } // the clips holding them along the tunnel
+  return { out: [0, 0.7, 0] };
+};
+PB.bcool = (g, grp, car, m, k, p) => { // a small radiator in the right-hand side intake, its pump, and the pipes forward to the battery
+  const h = hvAt(g), W2 = g.W / 2, z = -(W2 - 0.24), x0 = g.fw - 0.62, x1 = g.fw - 0.18, y0 = g.r - 0.1, y1 = g.r + 0.12, core = m.p(MS.core), fin = m.p(MS.dark), al = m.p(MS.alu), bl = m.p(HVB);
+  gBox(grp, core, x0, x1, y0, y1, z - 0.02, z + 0.02); for (let x = x0 + 0.012; x < x1; x += 0.018) gBox(grp, fin, x - 0.0015, x + 0.0015, y0 + 0.005, y1 - 0.005, z - 0.022, z + 0.022);
+  for (const xa of [x0 - 0.02, x1]) gBox(grp, al, xa, xa + 0.02, y0 - 0.01, y1 + 0.01, z - 0.03, z + 0.03); // end tanks
+  const pump = [x1 + 0.06, y0 + 0.02, z + 0.08]; gCyl(grp, m.p(MS.black), 0.035, 0.09, 'z', pump[0], pump[1], pump[2], 14); gCyl(grp, al, 0.025, 0.03, 'z', pump[0], pump[1], pump[2] + 0.06, 12);
+  gTube(grp, bl, [[x1 + 0.02, y1 - 0.02, z], [x1 + 0.12, y1, z + 0.1], [h.x0 - 0.05, h.y0 + 0.2, -h.zc + 0.04], [h.x0, h.y0 + 0.15, -h.zc + 0.05]], 0.012, false, 24);
+  gTube(grp, bl, [pump, [pump[0] + 0.1, pump[1], pump[2] + 0.1], [h.x0 - 0.05, h.y0 + 0.08, -h.zc + 0.06], [h.x0, h.y0 + 0.07, -h.zc + 0.07]], 0.012, false, 24);
+  return { out: [0, -0.4, -0.8] };
 };
 PB.bat = (g, grp, car, m, k, p) => {
   const W2 = g.W / 2, x = g.back ? g.xfA + 0.28 : g.xws + 0.18, z = g.back ? -0.35 : W2 - 0.38, y = g.back ? Math.min(g.r + 0.12, g.hy(x + 0.12) - 0.27) : g.r + 0.16;
@@ -6468,7 +6656,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-16.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-16.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
@@ -6785,7 +6973,7 @@ function installCrate(car, q) {
   const i = car.box.indexOf(q); if (i >= 0) car.box.splice(i, 1);
   swapEngine(car, e);
   const keys = [];
-  for (const s of crateSlots(car.m, e)) { const p = newPart(s.t, crateTier(e, s.t), 1, car.m, e); p.k = true; if (s.t === 'bat') p.chg = 1; car.parts[s.k] = p; keys.push(s.k); }
+  for (const s of crateSlots(car.m, e)) { if (car.parts[s.k]) { car.parts[s.k].from = s.k; car.box.push(car.parts[s.k]); } const p = newPart(s.t, s.t === 'icool' ? ENG[e].ic : crateTier(e, s.t), 1, car.m, e); p.k = true; if (s.t === 'bat') p.chg = 1; car.parts[s.k] = p; keys.push(s.k); }
   car.fl.oil = { q: 1, l: 1 };
   bump(car);
   if (SC.car === car) { rebuildView(); for (const k of keys) animPart(k, 'in', () => syncView()); }
@@ -6834,12 +7022,20 @@ function partOn(car, p, on) { // a bought part fitted to (or taken off) a car co
   if (on && p.on !== car.id) { if (p.on && books().cars[p.on]) books().cars[p.on].parts -= p.pp; carBook(car).parts += p.pp; p.on = car.id; }
   if (!on && p.on === car.id) { carBook(car).parts -= p.pp; delete p.on; }
 }
+// engines sold only to the winner of a race (E.win): every win of it lets you buy one (G.etok counts what is left to buy)
+const WINR = { abs: 'the Absolute Coupe' };
+const engTok = E => E.win ? (G.etok && G.etok[E.win]) || 0 : Infinity;
+const engLock = E => E.win && engTok(E) < 1 ? 'Win ' + WINR[E.win] + ' (Grand Prix circuit, Race day) to buy one — one engine for every win' : '';
+const engTokTxt = E => E.win && engTok(E) > 0 ? engTok(E) + ' to buy from your ' + WINR[E.win].replace('the ', '') + ' win' + (engTok(E) > 1 ? 's' : '') : '';
 function buyPart(t, tier, mid, eng) {
   const tt = T[t].tiers[tier]; if (tt.lv && level() < tt.lv) { toast('Needs level ' + tt.lv, 'bad'); return null; }
+  if ((t === 'crate' || t === 'block') && eng && ENG[eng].win) { const lk = t === 'block' ? 'The ' + ENG[eng].n + ' is only sold as a complete engine' : engLock(ENG[eng]); if (lk) { toast(lk, 'bad'); return null; } }
   if (t === 'block' && eng && ENG[eng].lv > level()) { toast('Needs level ' + ENG[eng].lv, 'bad'); return null; }
   const pr = t === 'crate' ? crateCost(eng) : priceOf(t, tier, eng);
   if (G.money < pr) { toast('Not enough cash', 'bad'); return null; }
-  book(-pr, 'part', null, t === 'crate' ? 'Crate engine · ' + ENG[eng].n : T[t].tiers[tier].n); const p = newPart(t, tier, 1, mid, eng); p.k = true; p.pp = pr; return p;
+  book(-pr, 'part', null, t === 'crate' ? 'Crate engine · ' + ENG[eng].n : T[t].tiers[tier].n); const p = newPart(t, tier, 1, mid, eng); p.k = true; p.pp = pr;
+  if (t === 'crate' && ENG[eng].win) G.etok[ENG[eng].win]--; // that win is used up
+  return p;
 }
 function buyKit(car, kid) {
   const K = KITS.find(k => k.id === kid), kit = K && kitFor(car, K); if (!kit || !kit.items.length) return false;
@@ -6851,6 +7047,7 @@ function buyKit(car, kid) {
 }
 function buyEngineKit(car, e) { // every part of an engine, unassembled
   if (ENG[e].lv > level()) { toast('Needs level ' + ENG[e].lv, 'bad'); return false; }
+  if (ENG[e].win) { toast('The ' + ENG[e].n + ' is only sold as a complete engine', 'bad'); return false; }
   const cost = engKitCost(e); if (G.money < cost) { toast('Not enough cash', 'bad'); return false; }
   const into = car && !engFits(e, car.m, car) ? car : null, mid = into ? into.m : MODELS.find(mm => !engFits(e, mm.id)).id;
   book(-cost, 'part', null, 'Engine kit · ' + ENG[e].n); const cs = crateSlots(mid, e);
@@ -6933,7 +7130,7 @@ function scatter(car, n) { // take a car apart from the outside in
   return box;
 }
 function makeOrder() {
-  const lv = level(), models = MODELS.filter(m => m.lvl <= lv + 1);
+  const lv = level(), models = RMODELS.filter(m => m.lvl <= lv + 1);
   const mid = pickModel(models, lv).id;
   const car = tidy(makeCar(mid, { neglect: rnd(0.05, 0.3) }), 0.62, 0.95);
   if (car.parts.thermo.c < 0.3) car.parts.thermo.c = 0.8;
@@ -7002,8 +7199,8 @@ function checkOrder(car) {
 function makeListing(collector) {
   const lv = level(), h = honF(), ks = ['used', 'used', 'tidy', 'project', 'wreck'];
   for (let i = Math.round(Math.max(0, h) * 4); i > 0; i--) ks.push('tidy'); for (let i = Math.round(Math.max(0, -h) * 4); i > 0; i--) ks.push('wreck');
-  const pool = collector ? MODELS.filter(m => m.lvl <= lv).sort((a, b) => b.price - a.price).slice(0, 3) : MODELS.filter(m => m.lvl <= lv + (chance(clamp(0.35 + 0.3 * h, 0.05, 0.65)) ? 2 : 0));
-  const mid = (pool.length ? (collector ? pick(pool) : pickModel(pool, lv)) : pick(MODELS)).id, kind = collector ? 'tidy' : pick(ks);
+  const pool = collector ? RMODELS.filter(m => m.lvl <= lv).sort((a, b) => b.price - a.price).slice(0, 3) : RMODELS.filter(m => m.lvl <= lv + (chance(clamp(0.35 + 0.3 * h, 0.05, 0.65)) ? 2 : 0));
+  const mid = (pool.length ? (collector ? pick(pool) : pickModel(pool, lv)) : pick(RMODELS)).id, kind = collector ? 'tidy' : pick(ks);
   const car = makeCar(mid, { neglect: collector ? rnd(0.02, 0.08) : kind === 'tidy' ? rnd(0.05, 0.2) : kind === 'used' ? rnd(0.2, 0.6) : rnd(0.6, 1) });
   if (collector) tidy(car, 0.85, 0.99);
   if (kind === 'project') car.box = scatter(car, ri(10, 30));
@@ -7099,7 +7296,7 @@ const WRECK = {
 };
 const WRANK = ['barn', 'project', 'rust', 'seized', 'noeng', 'crash', 'flood', 'stripped', 'burnt']; // best to worst
 function makeYardLot(Y, special) {
-  const lv = level(), h = honF(), ok = MODELS.filter(m => Y.pool(m) && (special ? m.sport && m.lvl <= lv + 1 : m.lvl <= lv + (chance(0.3) ? 2 : 0))), mid = (ok.length ? pickModel(ok, lv) : pick(MODELS.filter(m => m.lvl <= lv))).id;
+  const lv = level(), h = honF(), ok = RMODELS.filter(m => Y.pool(m) && (special ? m.sport && m.lvl <= lv + 1 : m.lvl <= lv + (chance(0.3) ? 2 : 0))), mid = (ok.length ? pickModel(ok, lv) : pick(RMODELS.filter(m => m.lvl <= lv))).id;
   const ranked = [...new Set(Y.kinds)].sort((a, b) => WRANK.indexOf(a) - WRANK.indexOf(b));
   let kind = pick(Y.kinds);
   if (special || (h > 0 && chance(h * 0.5))) kind = ranked[0]; else if (h < 0 && chance(-h * 0.5)) kind = ranked[ranked.length - 1];
@@ -7128,6 +7325,7 @@ function newGame() {
 }
 function nextDay() {
   G.day++;
+  for (const c of G.cars) if (c.parts && c.parts.hvbat) c.parts.hvbat.soc = 1; // plugged in overnight
   G.market = G.market.filter(() => chance(0.5)); while (G.market.length < 6) G.market.push(makeListing());
   if (honF() >= 0.6 && !G.market.some(l => l.collector)) G.market.unshift(makeListing(true));
   G.orders = G.orders.filter(() => chance(0.5)); while (G.orders.length < nOrders()) G.orders.push(makeOrder());
@@ -7498,6 +7696,11 @@ function effectText(car, A, k) {
     case 'tire': case 'rim': case 'shock': case 'spring': case 'arm': return `Corner grip ${B(A.lat[w].toFixed(2))} · traction ${A.mu[w].toFixed(2)}.`;
     case 'muff': case 'expipe': case 'man': return `Exhaust noise ${B(Math.round(A.db) + ' dB')}.`;
     case 'shell': { const r = bodyRust(p); return r ? `Rust showing: ${B(pct(r))} · weld it up in Paint & tuning.` : p.c < 0.94 ? 'No rust showing yet (it starts below 70 %) · restore it in Paint & tuning.' : 'Sound.'; }
+    case 'emot': return A.el && A.el.ok ? `Gives ${B(Math.round(tierOf(p).kw * hl(p.c, 0.35, 0.45)) + ' kW')} of the motors’ ${Math.round(A.el.kw)} kW (${Math.round(A.hpE)} hp together).` : `The electric drive is off: ${B(A.el ? A.el.why[0] : 'no hybrid')}.`;
+    case 'hvbat': return `Charge ${B(pct(socOf(p)))} · holds ${B((A.el ? A.el.kwh : tierOf(p).kwh).toFixed(1) + ' kWh')} · gives up to ${Math.round(tierOf(p).kwo * hl(p.c, 0.35, 0.4))} kW. It charges as you drive and overnight at the garage.`;
+    case 'inv': return A.el && A.el.ok ? `Gets ${B(pct(A.el.eff))} of the battery’s power to the motors.` : `The electric drive is off: ${B(A.el ? A.el.why[0] : 'no hybrid')}.`;
+    case 'hvecu': case 'hvcab': return A.el && A.el.ok ? `Hybrid system ready · ${B(Math.round(A.hpE) + ' hp')} electric.` : `${B('HYBRID FAULT')} — ${A.el ? A.el.why[0] : ''}. It runs on petrol alone.`;
+    case 'bcool': return `Keeps the battery ${A.el && A.el.cool > 0.6 ? 'under ' + B('50 °C') + ' even flat out' : B('too warm') + ' when you push hard — the electric power is cut back'}.`;
     case 'nos': return A.nos ? `+${B(Math.round(A.nos.hp) + ' hp')} while you hold the button · bottle ${B(pct(A.nos.fill))}` + (A.nos.risk ? ' · ' + B('stock pistons won’t take this shot for long') : '') + '.' : 'Worn out: the solenoids no longer open. Repair it on the bench or fit a new kit.';
   }
   if (p && T[t].cat === 'body' && bodyRust(p)) return `Rust showing: ${B(pct(bodyRust(p)))} · treat it in Paint & tuning.`;
@@ -7601,8 +7804,8 @@ function frameSection(car) {
 }
 function engineSection(car) {
   const e = carEng(car), E = ENG[e], M = MB[car.m];
-  let h = `<h4>Engine</h4><p class="small"><b>${esc(E.n)}</b> · ${E.hp} hp new · ${E.cyl} cylinders · ${E.kg} kg${e !== M.eng ? ' · <span class="cls c-race">swapped</span>' : ''}</p>`;
-  h += `<details class="more" id="swapd" ${UI.swapOpen ? 'open' : ''}><summary>Engine swap</summary><p class="dim small">The ${esc(M.n)} takes ${MOUNTN[M.mount]} engines up to ${SZN[M.bay]} size${swapBay(car) ? `, and with its swap kit up to ${SZN[Math.min(5, M.bay + swapBay(car))]}` : M.bay < 5 ? ' (an engine swap kit from the Kits tab takes bigger ones)' : ''}. Pull the old engine, then drop in a complete <b>crate engine</b>, or fit a <b>bare block</b> and build it up part by part.</p>`;
+  let h = `<h4>Engine</h4><p class="small"><b>${esc(E.n)}</b> · ${engHp(E)} hp new · ${E.cyl} cylinders · ${E.kg} kg${e !== M.eng ? ' · <span class="cls c-race">swapped</span>' : ''}</p>`;
+  h += `<details class="more" id="swapd" ${UI.swapOpen ? 'open' : ''}><summary>Engine swap</summary><p class="dim small">The ${esc(M.n)} takes ${MOUNTN[M.mount]} engines up to ${SZN[M.bay]} size${swapBay(car) ? `, and with its swap kit up to ${SZN[Math.min(5, M.bay + swapBay(car))]}` : M.bay < 5 ? ' (an engine swap kit from the Kits tab takes bigger ones)' : ''}. Pull the old engine, then drop in a complete <b>crate engine</b>, or fit a <b>bare block</b> and build it up part by part.${M.only ? ` It is built round its own <b>${esc(ENG[M.only].n)}</b>: any other engine needs an engine swap kit fitted first.` : ''}</p>`;
   const pl = bayEmpty(car) ? null : pullList(car);
   const waiting = car.box.find(q => (q.t === 'crate' || (q.t === 'block' && q.e !== e)) && hbTarget(car, q));
   if (pl) h += `<div class="bigacts"><button class="btn ${waiting ? 'pri ' : ''}big" data-act="pulleng">Pull the engine · ${pl.length} parts</button></div>${waiting ? `<p class="small">Your ${waiting.t === 'crate' ? 'crate engine' : 'new block'} (${esc(ENG[waiting.e].n)}) is waiting in the hotbar.</p>` : ''}`;
@@ -7610,7 +7813,7 @@ function engineSection(car) {
   h += '<div class="buys">';
   for (const E2 of Object.values(ENG).sort((a, b) => a.hp - b.hp)) {
     const why0 = engFits(E2.id, car.m, car), soft = /swap kit/.test(why0), why = soft ? '' : why0, lock = E2.lv > level(), cc = crateCost(E2.id);
-    h += `<div class="buy eng${why ? ' no' : ''}"><div>${esc(E2.n)}${E2.id === e ? ' <small class="dim">(fitted)</small>' : ''}<small>${E2.hp} hp · ${E2.kg} kg${why ? ' · ' + why : soft ? ' · needs ' + (E2.sz - M.bay > 1 ? 'a big-block' : 'an engine') + ' swap kit' : ''}</small>${lock && !why ? `<span class="lock">level ${E2.lv}</span>` : ''}</div>${why ? '' : `<span class="bb"><button class="btn" data-act="buyeng" data-e="${E2.id}" data-crate="0" ${lock || G.money < E2.p ? 'disabled' : ''} title="Bare block — build it up yourself">Block ${money(E2.p)}</button><button class="btn" data-act="buyeng" data-e="${E2.id}" data-crate="1" ${lock || G.money < cc ? 'disabled' : ''} title="Pre-built crate engine, ready to drop in">Crate ${money(cc)}</button><button class="btn" data-act="engkit" data-e="${E2.id}" ${lock || G.money < engKitCost(E2.id) ? 'disabled' : ''} title="Every part in a box — you build it">Kit ${money(engKitCost(E2.id))}</button></span>`}</div>`;
+    h += `<div class="buy eng${why ? ' no' : ''}"><div>${esc(E2.n)}${E2.id === e ? ' <small class="dim">(fitted)</small>' : ''}<small>${engHp(E2)} hp · ${E2.kg} kg${why ? ' · ' + why : soft ? ' · needs ' + (E2.sz - M.bay > 1 ? 'a big-block' : 'an engine') + ' swap kit' : ''}${E2.win && !why ? ' · ' + (engTokTxt(E2) || engLock(E2)) : ''}</small>${lock && !why ? `<span class="lock">level ${E2.lv}</span>` : ''}</div>${why ? '' : E2.win ? `<span class="bb"><button class="btn" data-act="buyeng" data-e="${E2.id}" data-crate="1" ${lock || engLock(E2) || G.money < cc ? 'disabled' : ''} title="Pre-built crate engine, ready to drop in — the only way it is sold">Crate ${money(cc)}</button></span>` : `<span class="bb"><button class="btn" data-act="buyeng" data-e="${E2.id}" data-crate="0" ${lock || G.money < E2.p ? 'disabled' : ''} title="Bare block — build it up yourself">Block ${money(E2.p)}</button><button class="btn" data-act="buyeng" data-e="${E2.id}" data-crate="1" ${lock || G.money < cc ? 'disabled' : ''} title="Pre-built crate engine, ready to drop in">Crate ${money(cc)}</button><button class="btn" data-act="engkit" data-e="${E2.id}" ${lock || G.money < engKitCost(E2.id) ? 'disabled' : ''} title="Every part in a box — you build it">Kit ${money(engKitCost(E2.id))}</button></span>`}</div>`;
   }
   return h + '</div></details>';
 }
@@ -7620,6 +7823,9 @@ function tierInfo(tid, i) {
   const tt = T[tid].tiers[i], o = [];
   const f = { flow: v => v !== 1 && 'flow ×' + v, cap: v => v !== 1 && (tid === 'clutch' ? 'holds ×' : tid === 'rad' ? 'cooling ×' : 'capacity ×') + v, pk: v => v > 1 && 'top-end +' + Math.round((v - 1) * 100) + '%', lo: v => v < 1 && 'low-end ' + Math.round((v - 1) * 100) + '%', eff: v => v > 1 && 'power +' + ((v - 1) * 100).toFixed(1) + '%', mu: v => 'grip ' + v, lat: v => 'cornering ' + v, grip: v => v > 1 && 'handling +' + Math.round((v - 1) * 100) + '%', db: v => v + ' dB', life: v => 'lasts ×' + v, inr: v => v < 1 && 'lighter', lsd: v => v && 'limited slip', g5: v => v && '5 gears', close: v => v && 'close ratios', out: v => 'output ×' + v, ah: v => v + ' Ah', rl: v => v && '+' + v + ' rpm', fr: v => v > 1 && '+1.5% power', fade: v => v < 1 && 'less fade', bar: v => v + ' bar boost', spool: v => v > 0.45 ? 'spools late' : v < 0.35 ? 'spools early' : '', forged: v => v && 'takes high boost', cda: v => 'drag ' + (v < 0 ? '−' : '+') + Math.abs(v).toFixed(3) + ' m²', clF: v => 'front downforce +' + Math.round(-v * 188.8) + ' kg at 200 km/h', clR: v => 'rear downforce +' + Math.round(-v * 188.8) + ' kg at 200 km/h', cl: v => 'downforce +' + Math.round(-v * 188.8) + ' kg at 200 km/h', fl: v => 'diffuser ×' + (1 + v).toFixed(1), ram: v => '+' + (v * 100).toFixed(1) + ' % power at 250 km/h', vg: v => 'rear wing +' + Math.round((v - 1) * 100) + ' %', bc: v => 'brake cooling −' + Math.round((1 - v) * 100) + ' %' };
   if (tid === 'nos') return '+' + tt.shot + ' hp while you hold the button';
+  if (tid === 'emot') return tt.kw + ' kW (' + Math.round(tt.kw * 1.341) + ' hp) · ' + tt.kg + ' kg';
+  if (tid === 'hvbat') return tt.kwh + ' kWh · up to ' + tt.kwo + ' kW · ' + tt.kg + ' kg';
+  if (tid === 'inv') return Math.round(tt.eff * 100) + ' % efficient · up to ' + tt.kwo + ' kW';
   if (tid === 'tank') return [tt.cap !== 1 ? 'holds ×' + tt.cap : '', tt.cell ? 'safety cell: won’t split, no surge' : '', tt.qf ? 'quick-fill' : ''].filter(Boolean).join(' · ');
   const extra = [tt.mat && MATS[tt.mat] && T[tid].cat === 'body' ? MATS[tt.mat].n : '', tt.vent ? 'vented: cooler, less lift' : '', tt.str ? 'stronger' : '', tt.hb ? 'holds high boost' : '', tt.seq ? 'sequential: instant shifts' : '', tt.sq ? 'quicker steering' : '', tt.assist ? 'power assisted' : '', tt.lum ? 'brighter ×' + tt.lum : '', tt.tset ? 'opens at ' + tt.tset + ' °C' : '', tt.baf ? (tt.baf > 1 ? 'dry sump: no oil surge' : 'baffled: less oil surge') : '', tt.crank ? 'cranks harder' : '', tt.oilp ? 'oil pressure ×' + tt.oilp : '', tt.adj ? 'adjustable' : '', tt.lsdA ? 'adjustable lock' : '', tt.aero ? 'less drag' : '', tt.mesh ? 'more air to the radiator' : '', tt.poly ? 'polycarbonate window' : ''].filter(Boolean);
   if (tid === 'wing') return 'cornering +' + Math.round((tt.lat - 1) * 100) + '% · drag +' + Math.round(tt.cda / 0.65 * 100) + '%' + (tt.dfk ? ' · ' + Math.round((tt.dfk / 7 - 1) * 100) + '% more downforce for its drag than a GT wing' : '') + (tt.mat && MATS[tt.mat] ? ' · ' + MATS[tt.mat].n : '');
@@ -7942,9 +8148,9 @@ function openWin(w, keep) {
     if (act.length) b += `<h3>In your workshop</h3><table class="tbl stack"><tbody>${act.map(c => `<tr><td>${esc(c.job.who)}</td><td>${esc(MB[c.m].n)}</td><td>${TYPEN[c.job.type]}</td><td class="n">${money(c.job.pay)}</td><td>${G.lift === c.id ? 'on the lift' : `<button class="chip" data-act="tolift" data-id="${c.id}">Put on lift</button>`}</td></tr>`).join('')}</tbody></table><br>`;
     b += `<p class="dim">${free > 0 ? free + ' free parking space' + (free > 1 ? 's' : '') : '<b>Parking is full</b> — finish or sell a car first'}. New customers arrive every day.</p><div class="grid">` + G.orders.map(o => `<div class="card2">${carPic(o.car)}<div class="row"><h3>${esc(MB[o.mid].n)}</h3><span class="price">${money(o.pay)}</span></div><span class="chip ${o.type === 'repair' ? '' : 'on'}" style="align-self:flex-start">${TYPEN[o.type]}${o.type === 'repair' && (o.hid || o.nc > 1) ? ' · big job' : ''} · +${o.xp} XP</span><p class="quote">“${esc(o.txt)}”<span>— ${esc(o.who)}</span></p><button class="btn pri" data-act="accept" data-id="${o.id}" ${free > 0 ? '' : 'disabled'}>Accept</button></div>`).join('') + '</div>';
   } else if (w === 'market') {
-    b += `${honNote('market') ? `<p class="honn">${esc(honNote('market'))}</p>` : ''}<p class="dim">Prices follow condition. Project cars come with their parts in a box; barn finds are missing some for good. ${free > 0 ? '' : '<b>Parking is full.</b>'}</p><div class="grid">` + G.market.map(l => {
+    b += `${honNote('market') ? `<p class="honn">${esc(honNote('market'))}</p>` : ''}<p class="dim">Prices follow condition. Project cars come with their parts in a box; barn finds are missing some for good. ${free > 0 ? '' : '<b>Parking is full.</b>'}</p><div class="grid">` + factCards(free) + G.market.map(l => {
       const c = l.car, M = MB[c.m], miss = carSlots(c).filter(s => !c.parts[s.k]).length, lock = M.lvl > level();
-      return `<div class="card2">${carPic(c, `<p><b>${esc(l.kn)}</b> · asking <b>${money(l.ask)}</b></p>`)}<div class="row"><h3>${esc(M.n)}</h3><span class="price">${money(l.ask)}</span></div>${l.collector ? '<span class="ystate ys-ok">Collector’s car · for you first</span>' : ''}<p class="small dim">${M.yr} · ${esc(ENG[carEng(c)].n)} · ${specOf(c).hp} hp new · ${LAYN[layD(M)]} · ${c.km.toLocaleString('en-GB')} km · ${esc(l.kn)}${miss ? ' · ' + miss + ' parts off' : ''}${c.box.length ? ' (' + c.box.length + ' in the box)' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${M.lvl}</span>` : ''}<button class="btn pri" data-act="buycar" data-id="${l.id}" ${lock || free <= 0 || G.money < l.ask ? 'disabled' : ''}>Buy</button></div>`;
+      return `<div class="card2">${carPic(c, `<p><b>${esc(l.kn)}</b> · asking <b>${money(l.ask)}</b></p>`)}<div class="row"><h3>${esc(M.n)}</h3><span class="price">${money(l.ask)}</span></div>${l.collector ? '<span class="ystate ys-ok">Collector’s car · for you first</span>' : ''}<p class="small dim">${M.yr} · ${esc(ENG[carEng(c)].n)} · ${engHp(specOf(c).E)} hp new · ${LAYN[layD(M)]} · ${c.km.toLocaleString('en-GB')} km · ${esc(l.kn)}${miss ? ' · ' + miss + ' parts off' : ''}${c.box.length ? ' (' + c.box.length + ' in the box)' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${M.lvl}</span>` : ''}<button class="btn pri" data-act="buycar" data-id="${l.id}" ${lock || free <= 0 || G.money < l.ask ? 'disabled' : ''}>Buy</button></div>`;
     }).join('') + '</div>';
   } else if (w === 'handover') {
     const c = UI.ho && carById(UI.ho.id) && carById(UI.ho.id).job ? hoCalc() : null;
@@ -8003,7 +8209,7 @@ function openWin(w, keep) {
     } else if (cat === 'swap') {
       for (const E2 of Object.values(ENG).sort((a, c2) => a.hp - c2.hp)) {
         const why = fitCar ? engFits(E2.id, fitCar.m, fitCar) : '', lk = E2.lv > level(), cc = crateCost(E2.id);
-        b += `<div class="card2">${PV.fail ? '' : pvBtn({ kind: 'eng', e: E2.id, m: pvEngModel(E2.id, fitCar) }, 'pveng', 'Look at the ' + E2.n + ' in 3D')}<h3 style="font-size:19px">${esc(E2.n)}</h3><p class="small dim">${E2.hp} hp · ${E2.cyl} cylinders · ${E2.kg} kg · ${SZN[E2.sz]} · mounts ${E2.mt.split('').map(x => MOUNTN[x]).join(', ')}</p><p class="small">${E2.turbo !== undefined ? '<span class="cls c-race">factory turbo</span>' : E2.tc ? '<span class="cls c-street">turbo-ready</span>' : '<span class="cls c-stock">no turbo</span>'}</p>${fitCar ? `<p class="small">${why ? '✕ Not for the ' + esc(MB[fitCar.m].n) + ': ' + why : '✓ Fits the ' + esc(MB[fitCar.m].n)}${E2.id === e ? ' · fitted now' : ''}</p>` : ''}${lk ? `<span class="lock">Unlocks at level ${E2.lv}</span>` : ''}<div class="buy"><div>Bare block<small>build it up part by part</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="0" ${lk || G.money < E2.p ? 'disabled' : ''}>${money(E2.p)}</button></div><div class="buy"><div>Engine kit<small>every part in a box — you build it</small></div><button class="btn" data-act="shopkit" data-e="${E2.id}" ${lk || G.money < engKitCost(E2.id) ? 'disabled' : ''}>${money(engKitCost(E2.id))}</button></div><div class="buy"><div>Pre-built crate engine<small>complete, ready to drop in</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="1" ${lk || G.money < cc ? 'disabled' : ''}>${money(cc)}</button></div></div>`;
+        b += `<div class="card2">${PV.fail ? '' : pvBtn({ kind: 'eng', e: E2.id, m: pvEngModel(E2.id, fitCar) }, 'pveng', 'Look at the ' + E2.n + ' in 3D')}<h3 style="font-size:19px">${esc(E2.n)}</h3><p class="small dim">${engHp(E2)} hp${E2.hyb ? ' (' + E2.hp + ' petrol + ' + E2.hyb.hp + ' electric)' : ''} · ${E2.cyl} cylinders · ${E2.kg} kg · ${SZN[E2.sz]} · mounts ${E2.mt.split('').map(x => MOUNTN[x]).join(', ')}</p><p class="small">${E2.turbo !== undefined ? '<span class="cls c-race">factory turbo</span>' : E2.tc ? '<span class="cls c-street">turbo-ready</span>' : '<span class="cls c-stock">no turbo</span>'}</p>${fitCar ? `<p class="small">${why ? '✕ Not for the ' + esc(MB[fitCar.m].n) + ': ' + why : '✓ Fits the ' + esc(MB[fitCar.m].n)}${E2.id === e ? ' · fitted now' : ''}</p>` : ''}${lk ? `<span class="lock">Unlocks at level ${E2.lv}</span>` : ''}${E2.win ? `<p class="small"><b>${esc(engTokTxt(E2) || engLock(E2))}</b></p><div class="buy"><div>Pre-built crate engine<small>complete with its hybrid system — the only way it is sold</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="1" ${lk || engLock(E2) || G.money < cc ? 'disabled' : ''}>${money(cc)}</button></div></div>` : `<div class="buy"><div>Bare block<small>build it up part by part</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="0" ${lk || G.money < E2.p ? 'disabled' : ''}>${money(E2.p)}</button></div><div class="buy"><div>Engine kit<small>every part in a box — you build it</small></div><button class="btn" data-act="shopkit" data-e="${E2.id}" ${lk || G.money < engKitCost(E2.id) ? 'disabled' : ''}>${money(engKitCost(E2.id))}</button></div><div class="buy"><div>Pre-built crate engine<small>complete, ready to drop in</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="1" ${lk || G.money < cc ? 'disabled' : ''}>${money(cc)}</button></div></div>`}`;
       }
     } else for (const t of Object.values(T)) {
       if (t.cat !== cat || t.fixed || t.noslot) continue;
@@ -8084,7 +8290,7 @@ function openWin(w, keep) {
       b += '</div><h3 style="margin-top:16px">Circuits</h3><p class="small">Race three rivals over a few laps, practise alone, or run a <b>time trial</b>: ${TT_LAPS} flying laps against gold, silver and bronze times worked out for this car. Grip, brakes, tyre temperatures and aero count here as much as power.</p><div class="grid">';
       for (const T0 of TRACKS.filter(t => !t.city)) {
         const tr = getTrack(T0.id), lock = level() < T0.lv, done = (G.raceDone || {})['c_' + T0.id], mine = car.meas && car.meas.lap && car.meas.lap[T0.id], rec = (G.trk || {})[T0.id];
-        b += `<div class="card2"><h3>${esc(T0.n)}</h3>${trackSVG(T0.id)}<p class="small">${(tr.len / 1000).toFixed(2)} km · ${T0.laps} laps · entry ${money(T0.fee)} · 1st ${money(T0.prize[0])}, 2nd ${money(T0.prize[1])}, 3rd ${money(T0.prize[2])}</p><p class="small dim">${esc(T0.d)}</p><p class="small">${mine ? 'This car’s best lap <b>' + fmtT(mine) + '</b>' : 'No lap with this car yet'}${rec ? ' · record ' + fmtT(rec.t) + ' (' + esc(MB[rec.m].n) + ')' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${T0.lv}</span>` : ''}<div class="acts"><button class="btn" data-act="circuit" data-t="${T0.id}" data-m="practice" ${why ? 'disabled' : ''}>Practice</button><button class="btn" data-act="circuit" data-t="${T0.id}" data-m="trial" ${why || lock ? 'disabled' : ''} title="${TT_LAPS} flying laps against medal times worked out for this car">Time trial${(G.raceDone || {})['tt_' + T0.id] ? ' ✓' : ''}</button><button class="btn pri" data-act="circuit" data-t="${T0.id}" data-m="race" ${why || lock || car.job || done || G.money < T0.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(T0.fee)}</button>${G.tix > 0 && !car.job && !done ? `<button class="btn" data-act="circuit" data-t="${T0.id}" data-m="race" data-tix="1" ${why || lock ? 'disabled' : ''} title="Enter free with a race ticket">Ticket</button>` : ''}</div></div>`;
+        b += `<div class="card2"><h3>${esc(T0.n)}</h3>${trackSVG(T0.id)}<p class="small">${(tr.len / 1000).toFixed(2)} km · ${T0.laps} laps · entry ${money(T0.fee)} · 1st ${money(T0.prize[0])}, 2nd ${money(T0.prize[1])}, 3rd ${money(T0.prize[2])}</p><p class="small dim">${esc(T0.d)}</p><p class="small">${mine ? 'This car’s best lap <b>' + fmtT(mine) + '</b>' : 'No lap with this car yet'}${rec ? ' · record ' + fmtT(rec.t) + ' (' + esc(MB[rec.m].n) + ')' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${T0.lv}</span>` : ''}${T0.tok && engTok(Object.values(ENG).find(E => E.win === T0.tok)) > 0 ? `<p class="small"><b>You have ${engTok(Object.values(ENG).find(E => E.win === T0.tok))} engine${engTok(Object.values(ENG).find(E => E.win === T0.tok)) > 1 ? 's' : ''} to buy</b> from your wins.</p>` : ''}<div class="acts">${T0.lay ? '' : `<button class="btn" data-act="circuit" data-t="${T0.id}" data-m="practice" ${why ? 'disabled' : ''}>Practice</button><button class="btn" data-act="circuit" data-t="${T0.id}" data-m="trial" ${why || lock ? 'disabled' : ''} title="${TT_LAPS} flying laps against medal times worked out for this car">Time trial${(G.raceDone || {})['tt_' + T0.id] ? ' ✓' : ''}</button>`}<button class="btn pri" data-act="circuit" data-t="${T0.id}" data-m="race" ${why || lock || car.job || done || G.money < T0.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(T0.fee)}</button>${G.tix > 0 && !car.job && !done ? `<button class="btn" data-act="circuit" data-t="${T0.id}" data-m="race" data-tix="1" ${why || lock ? 'disabled' : ''} title="Enter free with a race ticket">Ticket</button>` : ''}</div></div>`;
       }
       b += '</div>';
       if (car.meas && (car.meas.t100 || car.meas.qm)) b += `<p>Best runs: 0–100 ${car.meas.t100 ? car.meas.t100.toFixed(2) + ' s' : '—'} · ¼ mile ${car.meas.qm ? car.meas.qm.toFixed(2) + ' s' : '—'} · top ${car.meas.vmax ? Math.round(car.meas.vmax) + ' km/h' : '—'}</p>`;
@@ -8130,6 +8336,7 @@ function openWin(w, keep) {
     <h3>Turbos and kits</h3><p>Turbo-ready engines take a turbo and an intercooler; the others are built without one. Engines with a factory turbo still run with it removed — just slower. The <b>Kits</b> tab in the parts shop sells matched sets for the car on the lift (turbo kits, Stage 1–3 engine kits, suspension, brakes, wheels, body) for less than the parts one by one; they land in the hotbar, ready for <b>Fit all</b>. In <b>Engines</b> you can buy any engine pre-built (a crate engine), as a kit of every part to build yourself, or as a bare block.</p>
     <h3>Body kits and compatibility kits</h3><p><b>Body kits</b> add a front lip, side skirts, a rear diffuser and a spoiler: street kits are mostly looks, race kits press the car onto the road in fast corners for a little more drag. <b>Special aero parts</b> go further: <b>canards</b> on the front bumper corners press the nose down; a <b>flat undertray</b> cuts drag and lift, makes the diffuser work much harder and pulls down more the lower the car sits (until it scrapes — it also shields the sump and the exhaust from rocks); <b>vortex generators</b> on the back of the roof cut rear lift and make the wing work harder; a <b>swan-neck wing</b> hangs from above and makes more downforce for its drag than a GT wing; a <b>roof scoop</b> rams air into an engine behind the cabin (more power the faster you go — it never shows on the dyno); <b>aero wheel covers</b> cut drag but leave the brakes hotter. The Time-attack and Low-drag kits put a set together. <b>Compatibility kits</b> let parts in that the car was never built for. <b>Wide arches</b> take tyres wider than the factory sizes. A <b>lift kit</b> takes taller off-road tyres, and an all-terrain tyre with a lift is much better on grass and gravel. An <b>engine swap kit</b> takes an engine one size bigger than the bay, and a big-block kit two sizes; the engine still has to sit the same way round. A swap kit goes in with the engine out, and a lift kit with the springs off. Bigger wheels (+1 to +3 in) are a size option when you buy rims.</p>
     <h3>Engine swaps</h3><p>Every engine bay takes engines of a certain size and layout (front, crossways, rear or mid). On the engine block’s card, <b>Remove all … in the way</b> strips the engine; then take the block out and fit a new <b>bare block</b> (build it up part by part — <b>Buy missing</b> in the hotbar helps) or drop in a complete <b>crate engine</b>.</p>
+    <h3>The Apollo IE and the hybrid W16</h3><p>The <b>Apollo Intensa Emozione</b> is sold new in the <b>Car market</b> for ${money(MB.ie.price)}, from level ${MB.ie.lvl} — <b>without an engine</b>. It is built round the <b>14.0 L quad-turbo W16 hybrid</b>: 2,050 hp from the petrol engine and 750 more from three electric motors, 2,800 hp together. That engine costs ${money(ENG.w16_140h.crate)} and is sold only to winners of <b>The Absolute Coupe</b> (Drive → Circuits, level 12): <b>every win lets you buy one</b>. It is the most complex engine there is — on top of its 16 cylinders and four turbos it has a motor at each front wheel and one on the gearbox, a high-voltage battery behind the seats, an inverter, a hybrid control unit, the orange high-voltage harness and a battery cooler. The motors push from a standstill and charge the battery under braking; the petrol engine tops it up while you cruise, and it is plugged in overnight at the garage. Watch <b>EV %</b> on the dash: a flat or overheated battery gives less power, and a hybrid fault leaves you on petrol alone. Any other engine goes into the Apollo only with an <b>engine swap kit</b> fitted first; the hybrid W16 fits mid-engined four-wheel-drive cars (Veyron, Diablo VT, Apollo).</p>
     <h3>Taking a car apart</h3><p>Every part is a real piece of the 3D car. Parts only come off in the right order: to get to the pistons you take off the air filter, carburettor, plug leads, valve cover, timing chain, cylinder head, head gasket and the oil pan first; to reach the brake pads, the tyre, wheel and caliper. The part card shows what is in the way, and one button takes all of it off in the right order. <b>Refit all removed parts</b> in the parts list puts the originals back. A part’s condition shows once you can reach it.</p>
     <h3>Every part matters</h3><p>The engine, brakes and grip are simulated from every fitted part: a dead plug misfires its cylinder, a gummed carb starves the engine, a slipping clutch caps the torque, a sticking caliper pulls the car sideways, a broken fan belt overheats it and flattens the battery. Fluids drain when you remove the oil pan, radiator or gearbox — refill them in Service.</p>
     <h3 class="kb-only">Keys</h3><table class="tbl kb-only"><tbody><tr><th>Click / drag / scroll</th><td>Select a part · rotate · zoom (right-drag pans)</td></tr><tr><th>/</th><td>Search the parts on this car (in edit mode): type a name like brake, plug or door — matches glow on the car</td></tr><tr><th>X or Delete</th><td>Remove the selected part (or everything in its way)</td></tr><tr><th>R</th><td>Refit all removed original parts</td></tr><tr><th>↑ ↓</th><td>Step through the parts list</td></tr><tr><th>E</th><td>Edit mode on / off</td></tr><tr><th>1 2 3</th><td>Body · Chassis · Engine view</td></tr><tr><th>L · C · H</th><td>Lift · condition colours · reset view</td></tr><tr><th>I</th><td>Inspect parts</td></tr><tr><th>O M S P B K T F D G Z Q Y J N</th><td>Orders · market · scrapyards · parking · shop · stock · paint · service · diagnose · drive · street races · online · dyno · honor · next day</td></tr><tr><th>Driving</th><td>W gas · S brake · A/D steer · R/F gears · Esc exit</td></tr></tbody></table>
@@ -8204,6 +8411,23 @@ ACT.accept = d => {
   const c = o.car; delete o.car; c.job = o; c.own = false; G.cars.push(c);
   if (!G.lift) { G.lift = c.id; showCar(c); }
   toast('Accepted: ' + MB[c.m].n + ' for ' + o.who); refresh();
+};
+// cars sold only new, from the factory (excl): always in the market, at their list price
+function factCards(free) {
+  UI.fact = UI.fact || {};
+  return MODELS.filter(M => M.excl).map(M => {
+    const lock = M.lvl > level(), demo = UI.fact[M.id] || (UI.fact[M.id] = makeCar(M.id, { stock: true, km: 0 })), E = M.only && ENG[M.only];
+    return `<div class="card2">${carPic(demo, `<p><b>New from the factory</b> · ${money(M.price)}</p>`)}<div class="row"><h3>${esc(M.n)}</h3><span class="price">${money(M.price)}</span></div><span class="ystate ys-ok">New from the factory</span><p class="small dim">${M.yr} · ${LAYN[layD(M)]} · carbon tub and body · 0 km</p>${E ? `<p class="small"><b>Sold without an engine.</b> It is built round the ${esc(E.n)} (${engHp(E)} hp), which is only sold to winners of ${WINR[E.win]}${engTok(E) > 0 ? ' — <b>you can buy ' + engTok(E) + '</b>' : ''}. Any other engine needs an engine swap kit first.</p>` : ''}${lock ? `<span class="lock">Unlocks at level ${M.lvl}</span>` : ''}<button class="btn pri" data-act="buynew" data-m="${M.id}" ${lock || free <= 0 || G.money < M.price ? 'disabled' : ''}>Buy · ${money(M.price)}</button></div>`;
+  }).join('');
+}
+ACT.buynew = d => {
+  const M = MB[d.m]; if (!M || !M.excl || M.lvl > level() || G.cars.length >= G.cap || G.money < M.price) return;
+  const c = makeCar(M.id, { stock: true, km: 0 });
+  if (M.only) { for (const s of carSlots(c)) if (CRATE_T.includes(s.t) || s.t === 'turbo' || s.t === 'icool') c.parts[s.k] = null; c.fl.oil = { q: 1, l: 0 }; } // a rolling chassis: the engine bay is empty
+  book(-M.price, 'car', c, 'Bought a new ' + M.n + (M.only ? ' (no engine)' : '')); c.paid = M.price; c.v0 = carValue(c); c.own = true; G.cars.push(c);
+  if (!G.lift) { G.lift = c.id; showCar(c); }
+  const E = M.only && ENG[M.only];
+  addXP(10); toast('Your new ' + M.n + ' is in the garage' + (E ? ' — with an empty engine bay. ' + (engTok(E) > 0 ? 'Its ' + E.n + ' is in the shop under Engines.' : 'Win ' + WINR[E.win] + ' to buy its ' + E.n + ', or fit an engine swap kit and another engine.') : ''), 'good'); refresh();
 };
 ACT.buycar = d => {
   const l = G.market.find(x => x.id === d.id); if (!l || G.cars.length >= G.cap || G.money < l.ask) return;
@@ -8831,7 +9055,7 @@ function pvInfo(sp) {
     const eng = !c.parts.block ? 'missing' : c.seized ? 'seized' : !A.runs ? 'won’t run' : A.startProb < 0.2 ? 'won’t start' : 'runs';
     return `${sp.extra || ''}<table class="tbl"><tbody><tr><th>Year</th><td>${M.yr}</td></tr><tr><th>Engine</th><td>${esc(ENG[carEng(c)].n)} · <b>${eng}</b></td></tr><tr><th>Layout</th><td>${LAYN[layD(M)]}</td></tr>${(() => { const A2 = analyze(c); return `<tr><th>Weight</th><td>${kgTxt(A2.kg)} · ${Math.round(A2.fb * 100)}% on the front</td></tr>`; })()}<tr><th>Odometer</th><td>${c.km.toLocaleString('en-GB')} km</td></tr><tr><th>Body shell</th><td>${bar(sh)} ${sh < 0.6 ? 'rusty · ' : ''}${pct(sh)}</td></tr><tr><th>Parts missing</th><td>${miss || 'none'}${c.box.length ? ' · ' + c.box.length + ' loose in the boot' : ''}</td></tr><tr><th>Parts under 25%</th><td>${bad}</td></tr>${dent ? `<tr><th>Crash damage</th><td>${dent} bent part${dent > 1 ? 's' : ''}</td></tr>` : ''}</tbody></table><p class="small dim">Press <b>See through</b> to look into the engine bay and under the body. Missing parts are simply not there.</p>`;
   }
-  if (sp.kind === 'eng') { const E = ENG[sp.e]; return `<p>${E.hp} hp · ${E.cyl} cylinders · ${E.kg} kg · ${SZN[E.sz]}</p><p class="small">Mounts ${E.mt.split('').map(x => MOUNTN[x]).join(', ')}${E.turbo !== undefined ? ' · factory turbo' : E.tc ? ' · turbo-ready' : ''}</p><p class="small dim">${sp.bare ? 'Just the block: build the rest of the engine onto it part by part.' : 'Built and ready to drop in: block, head, pistons, crank, cam, carburettor, ignition, alternator and the rest.'}</p>`; }
+  if (sp.kind === 'eng') { const E = ENG[sp.e]; return `<p>${engHp(E)} hp · ${E.cyl} cylinders · ${E.kg} kg · ${SZN[E.sz]}</p><p class="small">Mounts ${E.mt.split('').map(x => MOUNTN[x]).join(', ')}${E.turbo !== undefined ? ' · factory turbo' : E.tc ? ' · turbo-ready' : ''}</p><p class="small dim">${sp.bare ? 'Just the block: build the rest of the engine onto it part by part.' : 'Built and ready to drop in: block, head, pistons, crank, cam, carburettor, ignition, alternator and the rest.'}</p>`; }
   const t = T[sp.t], tt = t.tiers[sp.tier], inf = tierInfo(sp.t, sp.tier);
   return `<p>${badge(tt.cls)} <b>${esc(tt.n)}</b>${sp.mm ? ' · ' + sp.mm + ' mm wide' : ''}</p>${inf ? `<p class="small">${esc(inf)}</p>` : ''}<p class="small">${esc(t.i || t.d || '')}</p>${sp.c < 0.999 ? `<p class="small">Condition ${bar(sp.c)} ${pct(sp.c)}</p>` : ''}<p class="small dim">${t.gen ? 'Fits any car.' : 'Shown on the ' + esc(MB[sp.m].n) + '.'}${t.any ? ' Fits any ' + esc(t.n.toLowerCase()) + ' place.' : ''}</p>`;
 }
@@ -8873,7 +9097,7 @@ const RACES = [
   { id: 'r3', n: 'Street kings', lv: 5, fee: 400, prize: 700, xp: 180, d: 'the quickest car in town', ai: ['vento', 'rex', 'sirius', 'orkan', 'strela', 'grom', 'iskra'], up: 1 },
   { id: 'r4', n: 'Supercar shoot-out', lv: 7, fee: 1200, prize: 1800, xp: 360, d: 'a supercar built for the strip', ai: ['gepard', 'vortex', 'falco', 'bulava', 'udav', 'zubr', 'c964', 'f308', 'av8', 'p928'], up: 1 },
   { id: 'r5', n: 'Hypercar night', lv: 10, fee: 5000, prize: 6900, xp: 900, d: 'a hypercar built for the strip, on nitrous', ai: ['furia', 'arktur', 'bizon', 'kondor', 'c993', 'f456'], up: 1 },
-  { id: 'r6', n: 'The Veyron challenge', lv: 12, fee: 15000, prize: 19500, xp: 2000, d: 'the Bugatti Veyron itself, on slicks and nitrous', ai: ['titan'], up: 1 }
+  { id: 'r6', n: 'The Veyron challenge', lv: 12, fee: 15000, prize: 50000, xp: 2000, d: 'the Bugatti Veyron itself, on slicks and nitrous', ai: ['titan'], up: 1 }
 ];
 const touchUI = () => matchMedia('(pointer:coarse)').matches || innerWidth <= 600;
 function driveBlock(car) {
@@ -9137,7 +9361,7 @@ function driveFrame(dt) {
   $('#dspd').firstChild.textContent = Math.round(Math.abs(s.v) * 3.6);
   $('#dgear').textContent = gearTxt(s);
   const rp = clamp(s.rpm / A.rl, 0, 1.05), ri2 = $('#drpm'); ri2.style.width = Math.min(100, rp * 100) + '%'; ri2.classList.toggle('red', rp > 0.92);
-  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C · ${(s.x / 1000).toFixed(2)} km` + (D.race && D.phase !== 'count' ? ` · ${(D.res.fin || D.t - D.t0).toFixed(2)} s` : '') + (s.on ? '' : ' · ENGINE OFF') + (D.absT > 0 ? ' · ABS' : '') + (D.tcT > 0 ? ' · TC' : '') + fuelTxt(D) + nosTxt(D);
+  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C · ${(s.x / 1000).toFixed(2)} km` + (D.race && D.phase !== 'count' ? ` · ${(D.res.fin || D.t - D.t0).toFixed(2)} s` : '') + (s.on ? '' : ' · ENGINE OFF') + (D.absT > 0 ? ' · ABS' : '') + (D.tcT > 0 ? ' · TC' : '') + fuelTxt(D) + nosTxt(D) + evTxt(D);
   if (D.msgT > 0) { D.msgT -= dt; if (D.msgT <= 0) $('#dmsg').textContent = ''; }
   AU.set({ rpm: s.rpm, cyl: A.M.cyl, eng: A.M.eng, db: A.db, thr: s.thr, on: s.on, mf: s.mf, lim: s.limiter, boost: A.hasTurbo ? s.bf * Math.min(1, A.boostAt(s.rpm) / Math.max(0.01, A.boostBar)) : 0, squeal: D.inB > 0.3 && s.v > 2 && ['pads_FL', 'pads_FR', 'shoes_RL', 'shoes_RR'].some(k => D.car.parts[k] && D.car.parts[k].c < 0.2), grind: s.grind > 0 });
   if (D.night) nightStep(D.night, s.x, D.z, SC.dcam);
@@ -9148,6 +9372,11 @@ function driveFrame(dt) {
 function intHud(D) { // the laptop and the extinguisher: keys, touch buttons, the screen starts closed
   const P = D.car.parts, kb = $('#dkeys'); D.lapOn = false; $('#dlap').hidden = true; $('#dlapb').hidden = !P.laptop; $('#dextb').hidden = !P.ext;
   if (kb && (P.laptop || P.ext)) kb.innerHTML += (P.laptop ? ' · <b>O</b> laptop' : '') + (P.ext ? ' · <b>P</b> fire extinguisher' : '');
+}
+function evTxt(D) { // the hybrid on the dash: the battery's charge, ▶ while the motors push, ⟲ while they charge
+  const el = D.A.el, s = D.s; if (!el) return '';
+  if (!el.ok) return ' · HYBRID FAULT';
+  return ' · EV ' + Math.round(s.soc * 100) + '%' + (s.eKW > 5 ? ' ▶' : s.eKW < -3 ? ' ⟲' : '') + (s.bT > 60 ? ' · BATTERY HOT' : '');
 }
 function nosHud(A) { const b = $('#dhud .dnos'); if (b) { b.hidden = !A.nos; b.classList.remove('on'); } }
 function nosTxt(D) {
@@ -9165,6 +9394,7 @@ function endDrive() {
   $('#dhud').hidden = true; $('#dmsg').textContent = ''; $('#dlap').hidden = true;
   const car = D.car, s = D.s, km = s.x / 1000;
   if (car.parts.bat && Number.isFinite(s.chg)) car.parts.bat.chg = s.chg;
+  if (car.parts.hvbat && D.A.el && Number.isFinite(s.soc)) car.parts.hvbat.soc = s.soc;
   if (D.pitFuel > 0.05) book(-Math.round(D.pitFuel * FUELP), 'service', car, 'Fuel in the pits · ' + D.pitFuel.toFixed(1) + ' L');
   car.meas = car.meas || {};
   if (D.res.t100 && (!car.meas.t100 || D.res.t100 < car.meas.t100)) car.meas.t100 = D.res.t100;
@@ -9777,6 +10007,14 @@ const TRACKS = [
 // Mesa Speedway: a 2.6 km oval — two 560 m straights and two 240 m-radius turns, all left-handers
 function ovalPts() { const Ls = 560, R = 240, P = []; for (let x = Ls / 2; x < Ls; x += 28) P.push([x, 0]); for (let a = -Math.PI / 2; a < Math.PI / 2; a += 0.11) P.push([Ls + R * Math.cos(a), R + R * Math.sin(a)]); for (let x = Ls; x > 0; x -= 28) P.push([x, 2 * R]); for (let a = Math.PI / 2; a < Math.PI * 1.5; a += 0.11) P.push([R * Math.cos(a), R + R * Math.sin(a)]); for (let x = 0; x < Ls / 2; x += 28) P.push([x, 0]); return P; }
 TRACKS.push({ id: 'oval', n: 'Mesa Speedway', oval: 1, d: 'A 2.6 km oval with 24° banking in the turns. Flat out if the car can take it — aero, tyres and nerve. Tuck in behind a car to catch the tow. Try the time trial: three flying laps against the clock.', w: 17, run: 0, laps: 5, lv: 2, fee: 140, prize: [1220, 610, 300], xp: 120, ai: ['vento', 'rapida', 'lynx', 'sokol', 'kometa', 'orkan', 'strela'], up: 0.6, col: 0x7e9150, pts: ovalPts() });
+// The Absolute Coupe: the hardest race there is, on the Grand Prix layout (lay) — three laps against the best-driven, most worked-on
+// hypercars (hard). Every win lets you buy one 14.0 L W16 hybrid (tok), the only way to get one.
+TRACKS.push({ id: 'abs', lay: 'gp', n: 'The Absolute Coupe', d: 'Three laps of the Grand Prix layout against the elite: Veyrons, Zondas, Diablos and F40s with every part maxed out, driven by the best. Win it and you may buy one 14.0 L W16 hybrid — the only way to get one.', w: 14, run: 13, laps: 3, lv: 12, fee: 20000, prize: [90000, 40000, 18000], xp: 3000, ai: ['titan', 'titan', 'kondor', 'bizon', 'furia', 'arktur'], up: 1, hard: 1, tok: 'abs', col: 0x5f7d40, pts: TRACKS.find(t => t.id === 'gp').pts });
+function hardAI(c) { // a rival for the Absolute Coupe: every part like new and the best version of it, on racing slicks
+  for (const p of Object.values(c.parts)) if (p && T[p.t] && !T[p.t].fixed && T[p.t].cat !== 'interior' && T[p.t].cat !== 'body') { p.c = Math.max(p.c, rnd(0.94, 1)); const tt = T[p.t].tiers, best = tt.reduce((b, x, i) => (x.lv || 1) <= 12 && !x.drag && (CLSR[x.cls] || 0) >= (CLSR[tt[b].cls] || 0) ? i : b, p.tier); if (p.t !== 'tire' && p.t !== 'rim' && p.t !== 'tank' && p.t !== 'shaft') p.tier = best; }
+  const sl = T.tire.tiers.findIndex(x => x.n === 'Racing slick'); if (sl >= 0) for (const w of WHEELS) if (c.parts['tire_' + w]) c.parts['tire_' + w].tier = sl;
+  c.fuel = tankL(c) * 0.9;
+}
 // city streets for night street races: straight streets on a 100 m block grid, joined by round corners of radius r
 function gridLoop(V, r, sp = 5) {
   const P = [], N = V.length, U = 100, dir = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dx / l, dz / l]; }, turn = (a, b) => Math.abs(a[0] * b[1] - a[1] * b[0]) >= 0.01;
@@ -10375,7 +10613,7 @@ function startCircuit(tid, mode, ev, tix) { // ev: a street race from tonight's 
   const why = driveBlock(car); if (why) { toast('Can’t drive: ' + why, 'bad'); return; }
   const T0 = TRACKS.find(t => t.id === tid), mp = mode === 'mp', race = mode === 'race' || mp, R0 = mp ? { ...T0, laps: ev.laps, mp: ev } : ev ? { ...T0, laps: ev.laps, street: ev } : T0;
   if (race && !ev) { if (!(tix && G.tix > 0) && G.money < T0.fee || car.job) return; if (useTix(tix)) toast('Race ticket used · ' + G.tix + ' left'); else book(-T0.fee, 'race', car, 'Entry · ' + T0.n); G.raceDone = G.raceDone || {}; G.raceDone['c_' + tid] = 1; }
-  closeWin(); if (SC.edit) exitEdit(); const C = buildCircuit(tid), tr = C.tr; AU.init(); wxScan(C); // before the cars go in: the scene's own materials only
+  closeWin(); if (SC.edit) exitEdit(); const C = buildCircuit(T0.lay || tid), tr = C.tr; AU.init(); wxScan(C); // before the cars go in: the scene's own materials only
   const A = analyze(car), view = buildCar(car), nAI = mp ? 0 : race ? (ev ? ev.cars.length : 3) : 0, me = gridSpot(tr, mp ? ev.grid.findIndex(g => g.id === MP.id) : race ? nAI : 0);
   if (mode === 'trial') { const i = (tr.n - Math.round(Math.min(420, tr.len * 0.15) / tr.step)) % tr.n, q = tr.off[i]; Object.assign(me, { i, x: tr.c[i][0] - tr.tz[i] * q, z: tr.c[i][1] + tr.tx[i] * q, h: Math.atan2(tr.tz[i], tr.tx[i]) }); } // a run-up: the laps are flying laps
   view.root.rotation.order = 'YXZ'; C.scene.add(view.root);
@@ -10400,9 +10638,9 @@ function startCircuit(tid, mode, ev, tix) { // ev: a street race from tonight's 
     placeCar2(ov, a.piv, sp.x, sp.z, sp.h, 0, 0, 0, 0); DV.ais.push(a);
   });
   for (let k = 0; k < nAI; k++) {
-    const oc = ev ? ev.cars[k] : tidy(makeCar(pool[k % pool.length], { neglect: rnd(0, 0.12) }), 0.8, 0.98); if (!ev) { oc.col = pick(PAINTS)[1]; if (chance(T0.up)) upgradeAI(oc); }
+    const oc = ev ? ev.cars[k] : tidy(makeCar(pool[k % pool.length], { neglect: rnd(0, 0.12) }), 0.8, 0.98); if (!ev) { oc.col = pick(PAINTS)[1]; if (chance(T0.up)) upgradeAI(oc); if (T0.hard) hardAI(oc); }
     const OA = analyze(oc), ov = buildCar(oc, { lite: true }); ov.root.rotation.order = 'YXZ'; C.scene.add(ov.root); if (C.night) nightLamps(ov); else beamPool(ov);
-    const sp = gridSpot(tr, k), d = tr.ll[sp.i], skill = ev ? ev.sk[k] : clamp(0.88 + T0.up * 0.05 + rnd(-0.03, 0.03), 0.82, 0.97);
+    const sp = gridSpot(tr, k), d = tr.ll[sp.i], skill = ev ? ev.sk[k] : clamp(0.88 + T0.up * 0.05 + (T0.hard ? 0.03 : 0) + rnd(-0.03, 0.03), 0.82, T0.hard ? 0.98 : 0.97);
     const a = { car: oc, A: OA, view: ov, piv: wheelPivots(ov, ov.g), s: makeSim(oc, OA, { temp: 85, fastShift: true }), who: ev ? ev.who[k] : person(), d, fi: sp.i, f: sp.i, cp: true, lane: sp.q - tr.off[sp.i], laneT: 0, avoidT: 0, cross: 0, laps: [], lapStart: null, prof: speedProfile(tr, OA, skill), react: rnd(0.15, 0.45), wang: 0, x: sp.x, z: sp.z, h: sp.h, rage: ev ? streetRage(ev) : 0 };
     a.s.on = true; a.s.rpm = OA.idle; a.s.auto = true; a.s.gear = 1; DV.ais.push(a);
   }
@@ -11366,7 +11604,7 @@ function circFrame(dt) {
   // HUD
   $('#dspd').firstChild.textContent = Math.round(Math.abs(s.v) * 3.6); $('#dgear').textContent = gearTxt(s);
   const rp = clamp(s.rpm / A.rl, 0, 1.05), ri2 = $('#drpm'); ri2.style.width = Math.min(100, rp * 100) + '%'; ri2.classList.toggle('red', rp > 0.92);
-  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C` + (s.on ? '' : ' · ENGINE OFF') + (sf === 'grass' ? (tallAt(D.C, D.hint, D.q) ? ' · in the long grass' : ' · on the grass') : sf === 'gravel' ? ' · in the gravel' : sf === 'pit' ? ' · pit lane' : '') + (G.esc === false ? '' : D.escOn > 0 ? ' · ESC' : '') + (D.absT > 0 ? ' · ABS' : '') + (D.tcT > 0 ? ' · TC' : '') + fuelTxt(D) + nosTxt(D);
+  $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C` + (s.on ? '' : ' · ENGINE OFF') + (sf === 'grass' ? (tallAt(D.C, D.hint, D.q) ? ' · in the long grass' : ' · on the grass') : sf === 'gravel' ? ' · in the gravel' : sf === 'pit' ? ' · pit lane' : '') + (G.esc === false ? '' : D.escOn > 0 ? ' · ESC' : '') + (D.absT > 0 ? ' · ABS' : '') + (D.tcT > 0 ? ' · TC' : '') + fuelTxt(D) + nosTxt(D) + evTxt(D);
   const mm = D.C.mapP(D.px, D.pz), me = $('#rmme'); me.setAttribute('cx', mm[0]); me.setAttribute('cy', mm[1]);
   D.ais.forEach((a, i) => { const p = D.C.mapP(a.x, a.z), el = $('#rm' + i); if (el) { el.setAttribute('cx', p[0]); el.setAttribute('cy', p[1]); } });
   D.hudT -= dt; if (D.hudT <= 0) { D.hudT = 0.15; circHud(D); telHud(D); }
@@ -11428,9 +11666,10 @@ function endCircuit(D) { // results after a race, a time trial or a practice ses
   }
   const prize = D.fin != null ? r.prize[pos - 1] || 0 : 0;
   const xp = D.fin != null ? Math.round(r.xp * [1, 0.6, 0.35, 0.15][pos - 1]) : 10;
-  if (prize) { book(prize, 'prize', car, tr.name + ' · P' + pos); G.st.earned += prize; } if (pos === 1) G.st.races++; addXP(xp);
+  if (prize) { book(prize, 'prize', car, (r.n || tr.name) + ' · P' + pos); G.st.earned += prize; } if (pos === 1) G.st.races++; addXP(xp);
+  const tok = pos === 1 && D.fin != null && r.tok; if (tok) { G.etok = G.etok || {}; G.etok[tok] = (G.etok[tok] || 0) + 1; } // a win of the Absolute Coupe: one hybrid W16 to buy
   const rows = S.map((x, i) => { const lb = x.laps.length ? Math.min(...x.laps) : null, isMe = x.me, dnf = isMe && D.fin == null; return `<tr class="${isMe ? 'me' : ''}"><td>${dnf ? '—' : i + 1}</td><td>${esc(x.n)}</td><td>${esc(MB[x.car.m].n)}</td><td class="n">${dnf ? 'DNF' : x.fin != null ? fmtT(x.fin) : 'running'}</td><td class="n">${fmtT(lb)}</td></tr>`; }).join('');
-  showWin(D.fin == null ? 'Retired' : pos === 1 ? 'You won!' : 'Finished P' + pos, `<table class="tbl"><thead><tr><th></th><th>Driver</th><th>Car</th><th class="n">Time</th><th class="n">Best lap</th></tr></thead><tbody>${rows}</tbody></table>${prize ? `<p>Prize <b class="price">${money(prize)}</b> + ${xp} XP</p>` : `<p>${xp} XP. ${D.fin == null ? '' : 'Only the top three win prize money. '}Tune the car — grip, brakes and power all count on a circuit — and try again tomorrow.</p>`}${rec}${rep}`);
+  showWin(D.fin == null ? 'Retired' : pos === 1 ? 'You won!' : 'Finished P' + pos, `<table class="tbl"><thead><tr><th></th><th>Driver</th><th>Car</th><th class="n">Time</th><th class="n">Best lap</th></tr></thead><tbody>${rows}</tbody></table>${tok ? `<p class="honn"><b>You won ${esc(r.n)}!</b> You may now buy one ${esc(Object.values(ENG).find(E => E.win === tok).n)} — in the shop under Engines (${money(crateCost(Object.values(ENG).find(E => E.win === tok).id))}). You can buy ${G.etok[tok]} now; every win adds one.</p>` : ''}${prize ? `<p>Prize <b class="price">${money(prize)}</b> + ${xp} XP</p>` : `<p>${xp} XP. ${D.fin == null ? '' : 'Only the top three win prize money. '}Tune the car — grip, brakes and power all count on a circuit — and try again tomorrow.</p>`}${rec}${rep}`);
 }
 ACT.circuit = d => startCircuit(d.t, d.m, undefined, d.tix === '1');
 // ===================== street races: tonight's board =====================
@@ -11633,7 +11872,7 @@ function onlineWin(car) {
   } else {
     const open = MP.rooms.filter(r => r.state === 'lobby' && r.players.length < r.max), busy = MP.rooms.filter(r => !open.includes(r));
     b += `<h3>Rooms</h3>` + (MP.rooms.length ? `<div class="mprooms">${[...open, ...busy].map(r => { const h = r.players.find(p => p.id === r.host); return `<div class="card2"><div class="row"><b>${esc(trackName(r.track))}</b><span class="small">${r.players.length}/${r.max}</span></div><p class="small">${r.laps} lap${r.laps > 1 ? 's' : ''} · ${r.wager.kind === 'cash' ? 'stake ' + money(r.wager.amt) : r.wager.kind === 'pink' ? '<b>pink slips</b>' : 'no bets'} · host ${esc(h ? h.name : '?')}</p><button class="btn ${r.wager.kind === 'pink' ? 'pink' : 'pri'}" data-act="mpjoin" data-id="${esc(r.id)}" ${open.includes(r) ? '' : 'disabled'}>${r.state === 'race' ? 'Racing' : open.includes(r) ? 'Join' : 'Full'}</button></div>`; }).join('')}</div>` : '<p class="small dim">No rooms open. Open one and others can join.</p>');
-    const F = MP.form, ok = TRACKS.filter(t => level() >= (t.lv || 1));
+    const F = MP.form, ok = TRACKS.filter(t => level() >= (t.lv || 1) && !t.lay);
     if (!ok.some(t => t.id === F.track)) F.track = ok[0].id;
     b += `<h3 style="margin-top:14px">Open a room</h3><div class="mpform"><label>Circuit <select data-inp="mptrack">${ok.map(t => `<option value="${t.id}" ${t.id === F.track ? 'selected' : ''}>${esc(t.n)}${t.city ? ' (night)' : ''}</option>`).join('')}</select></label><label>Laps <select data-inp="mplaps">${[1, 2, 3, 4, 5].map(n => `<option ${n === F.laps ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Bet <select data-inp="mpbet">${['none', 'cash', 'pink'].map(k => `<option value="${k}" ${k === F.bet ? 'selected' : ''}>${{ none: 'No bet', cash: 'Cash', pink: 'Pink slips' }[k]}</option>`).join('')}</select></label>${F.bet === 'cash' ? `<label>Stake <input type="number" data-inp="mpstake" min="10" step="10" value="${F.stake}" style="width:110px"></label>` : ''}<button class="btn pri" data-act="mpcreate">Open the room</button></div><p class="small dim">${esc(MPW[F.bet])}.</p>`;
   }
