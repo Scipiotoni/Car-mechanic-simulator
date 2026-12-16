@@ -6454,8 +6454,51 @@ const AU = {
 // ===================== game state & economy =====================
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
-// was (SAVEKEY-backup) so a bad update can be undone from How to play; a save that fails to load is kept as SAVEKEY-broken.
-const BUILD = '2026-12-15.6', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken';
+// was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
+const BUILD = '2026-12-16.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+// Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
+// (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
+// disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
+// finished at once (it is the one sure to be done as the page closes). When localStorage is full, the game's copy there
+// is taken out, which gives the room back to the other pages, and BIGKEY says the garage is in IndexedDB only.
+// ATKEY is when the localStorage copy was saved and a hash of it, so a load can tell which of the two is newer and
+// whether the localStorage one is still the one this version wrote. The spare copies (from before an update, and a save
+// that could not be loaded) are kept in IndexedDB. A browser without IndexedDB keeps everything in localStorage as before.
+const IDBN = 'blueprint-garage', IDBS = 'kv';
+let IDB = null, lsOff = false, idbErr = false, saveH = '', BC = null;
+const SP = { bak: null, bakAt: 0, bad: null }, SQ = { busy: false, next: null }; // SP: the spare copies; SQ: writes to IndexedDB waiting
+try { BC = new BroadcastChannel('blueprint-garage'); } catch (e) { } // tells the other tabs that this one saved
+function idbOpen() { // the big store, or null (no IndexedDB, or the browser won't open it)
+  return new Promise(res => {
+    let done = false; const end = d => { if (!done) { done = true; IDB = d; res(d); } };
+    setTimeout(() => end(null), 8000);
+    try {
+      const r = indexedDB.open(IDBN, 1);
+      r.onupgradeneeded = () => { try { r.result.createObjectStore(IDBS); } catch (e) { } };
+      r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); if (IDB === d) IDB = null; }; if (done) d.close(); else end(d); };
+      r.onerror = () => end(null); r.onblocked = () => end(null);
+    } catch (e) { end(null); }
+  });
+}
+const idbGet = k => new Promise(res => { if (!IDB) return res(undefined); try { const q = IDB.transaction(IDBS).objectStore(IDBS).get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); } catch (e) { res(undefined); } });
+const idbPut = (k, v) => new Promise(res => { if (!IDB) return res(false); try { const t = IDB.transaction(IDBS, 'readwrite'); if (v === undefined) t.objectStore(IDBS).delete(k); else t.objectStore(IDBS).put(v, k); t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); } catch (e) { res(false); } });
+const lsDel = (...k) => { try { for (const x of k) localStorage.removeItem(x); } catch (e) { } };
+const bcPost = h => { try { if (BC) BC.postMessage({ h }); } catch (e) { } };
+function idbWrote(ok) {
+  if (ok) { idbErr = false; if (lsOff) { lsDel(SAVEKEY, ATKEY); try { localStorage.setItem(BIGKEY, '1'); } catch (e) { } } return; } // the full localStorage copy goes once the big store has the garage
+  idbErr = true; if (lsOff) { lastSave = ''; saveFail(null, true); } // saved nowhere: try again on the next tick
+}
+function idbQ(r, now) { // one write at a time with only the newest one waiting (a save can come many times a second); as the page goes away, at once
+  if (now) { SQ.next = null; idbPut('save', r).then(idbWrote); return; }
+  SQ.next = r; if (SQ.busy) return; SQ.busy = true;
+  (async () => { while (SQ.next) { const x = SQ.next; SQ.next = null; idbWrote(await idbPut('save', x)); } SQ.busy = false; })();
+}
+async function spareKeep(s, at) { // the spare copy: in the big store, or in localStorage without one
+  SP.bak = s; SP.bakAt = at;
+  if (IDB && await idbPut('backup', { s, at })) return true;
+  try { localStorage.setItem(BAKKEY, s); localStorage.setItem(BAKKEY + '-at', String(at)); return true; } catch (e) { return false; }
+}
+async function spareBad(s) { SP.bad = s; if (IDB && await idbPut('broken', { s })) return; try { localStorage.setItem(BADKEY, s); } catch (e) { } }
 // Saving: every action that changes the garage saves, a timer saves anything else that changed (every 3 s, only when
 // something did), and the page saves once more as it is hidden, reloaded or closed. lastSave is what is in storage now.
 let saveOff = false, saveWarned = false, loadNote = '', lastSave = '', staleTab = false, staleAt = 0, saveErr = '';
@@ -6463,60 +6506,104 @@ let G = null;
 const LV = [0, 120, 300, 550, 900, 1400, 2000, 2800, 3800, 5000, 6500, 8200];
 const level = () => { let l = 1; for (let i = 1; i < LV.length; i++) if (G.xp >= LV[i]) l = i + 1; return l; };
 function addXP(n) { const l0 = level(); G.xp += Math.round(n); if (level() > l0) toast('Level ' + level() + '! New cars and parts unlocked', 'good'); }
-function save() {
+function save(now) {
   if (saveOff) { // a backup is being loaded, or another tab has saved a newer garage: don't write over it
     if (staleTab && Date.now() - staleAt > 45000) staleAsk(); // keep reminding: nothing done in this tab is being kept
     return false;
   }
   const s = JSON.stringify(G);
   if (s === lastSave) return true;
-  let err = null;
-  try { localStorage.setItem(SAVEKEY, s); lastSave = s; saveErr = ''; return true; } catch (e) { err = e; }
-  try { localStorage.removeItem(BAKKEY); localStorage.removeItem(BADKEY); localStorage.setItem(SAVEKEY, s); lastSave = s; saveErr = ''; return true; } catch (e) { err = e; } // storage full: the spare copies go first
-  const full = err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014);
+  const at = Date.now(), h = clHash(s);
+  let ok = false, err = null;
+  if (!lsOff) {
+    try { localStorage.setItem(SAVEKEY, s); ok = true; } catch (e) { err = e; }
+    if (!ok && !IDB) try { localStorage.removeItem(BAKKEY); localStorage.removeItem(BADKEY); localStorage.setItem(SAVEKEY, s); ok = true; } catch (e) { err = e; } // storage full: the spare copies go first
+    if (ok) { try { localStorage.setItem(ATKEY, at + ':' + h); } catch (e) { lsDel(ATKEY); } lsDel(BIGKEY); }
+    else if (IDB) lsOff = true; // full: from now on the big store alone keeps the garage
+  }
+  if (IDB) { idbQ({ s, at, h }, now); if (!idbErr) ok = true; }
+  if (ok) { lastSave = s; saveH = h; saveErr = ''; bcPost(h); return true; }
+  saveFail(err, false);
+  return false;
+}
+function saveFail(err, full) {
+  full = full || !!err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014);
   saveErr = full ? 'this browser’s storage for the game is full' : 'this browser won’t let the game store anything (private browsing, or site data blocked in its settings)';
   if (!saveWarned) { saveWarned = true; toast('Could not save: ' + saveErr + '. Download a backup from How to play (F1 or ?) — it has everything.', 'bad'); }
-  return false;
 }
 function staleAsk() { // another tab saved the garage after this one: reload to carry on from there, or make this tab's garage the saved one
   staleAt = Date.now();
   showWin('Your garage is open in another tab', '<p>Your garage was saved from another tab or window after this one, so this tab stopped saving — it would undo that progress.</p><p><b>Reload</b> to carry on from where the other tab got to, or <b>keep playing here</b> to save this tab’s garage instead (it replaces what the other tab saved).</p>',
     [{ t: 'Reload', p: 1, f: () => location.reload() }, { t: 'Keep playing here', f: () => { saveOff = staleTab = false; lastSave = ''; if (save()) toast('Saved — this tab’s garage is the one kept now', 'good'); } }], 'small');
 }
-function loadSave() {
-  let s = null; try { s = localStorage.getItem(SAVEKEY); } catch (e) { return null; }
+const further = (a, b) => a.day > b.day || a.day === b.day && (a.xp || 0) >= (b.xp || 0); // is garage a at least as far along as b
+async function loadSave() {
+  let ls = null, mk = null, bak = null, bakAt = 0, bad = null, ver = null, big = null;
+  try { ls = localStorage.getItem(SAVEKEY); mk = localStorage.getItem(ATKEY); bak = localStorage.getItem(BAKKEY); bakAt = +localStorage.getItem(BAKKEY + '-at') || 0; bad = localStorage.getItem(BADKEY); ver = localStorage.getItem(SAVEKEY + '-ver'); big = localStorage.getItem(BIGKEY); } catch (e) { if (!IDB) return null; }
+  if (!IDB) {
+    SP.bak = bak; SP.bakAt = bakAt; SP.bad = bad;
+    if (big && !ls) { saveOff = true; loadNote = 'Your garage is saved in this browser’s large storage, and the browser didn’t open it this time. Reload the page to load it. (Nothing is saved until then, so it isn’t overwritten.)'; return null; }
+  } else {
+    const b0 = await idbGet('backup'), x0 = await idbGet('broken'), v0 = await idbGet('ver');
+    if (b0 && typeof b0.s === 'string') { SP.bak = b0.s; SP.bakAt = b0.at || 0; }
+    if (x0 && typeof x0.s === 'string') SP.bad = x0.s;
+    if (typeof v0 === 'string') ver = v0;
+    // spare copies older versions left in localStorage move to the big store, which gives that room back
+    if (bak) { if (SP.bak && SP.bakAt >= bakAt) lsDel(BAKKEY, BAKKEY + '-at'); else if (await idbPut('backup', { s: bak, at: bakAt })) { SP.bak = bak; SP.bakAt = bakAt; lsDel(BAKKEY, BAKKEY + '-at'); } else { SP.bak = bak; SP.bakAt = bakAt; } }
+    if (bad) { if (await idbPut('broken', { s: bad })) lsDel(BADKEY); SP.bad = bad; }
+  }
+  const r0 = IDB ? await idbGet('save') : null, r = r0 && typeof r0.s === 'string' ? r0 : null;
+  let s = ls, lost = null;
+  if (r && (!ls || r.s !== ls)) {
+    const m = (mk || '').split(':'), mine = !!ls && m.length > 1 && m.slice(1).join(':') === clHash(ls);
+    if (!ls || mine && (r.at || 0) > +m[0]) s = r.s; // the newer of the two this version saved
+    else if (!mine) { // the localStorage copy was saved by an older version of the game: the garage further along is loaded, the other kept as the spare copy
+      const a = saveCheck(ls), b = saveCheck(r.s);
+      if (!a || b && !further(a, b)) { s = r.s; if (a) lost = ls; } else if (b) lost = r.s;
+    }
+  }
   if (!s) return null;
   try {
     const g = JSON.parse(s);
     if (g && g.v === 1) {
-      try { if (localStorage.getItem(SAVEKEY + '-ver') !== BUILD) { localStorage.setItem(BAKKEY, s); localStorage.setItem(BAKKEY + '-at', String(Date.now())); localStorage.setItem(SAVEKEY + '-ver', BUILD); } } catch (e) { }
-      lastSave = s; return migrate(g);
+      const at = Date.now();
+      if (IDB && (!r || r.s !== s)) await idbPut('save', { s, at, h: clHash(s) }); // the big store has the garage from here on
+      if (lost) await spareKeep(lost, at);
+      else if (ver !== BUILD) await spareKeep(s, at);
+      if (ver !== BUILD) { if (IDB) await idbPut('ver', BUILD); try { localStorage.setItem(SAVEKEY + '-ver', BUILD); } catch (e) { } }
+      lastSave = s; saveH = clHash(s); return migrate(g);
     }
   } catch (e) { console.error(e); }
-  try { localStorage.setItem(BADKEY, s); } catch (e) { }
-  loadNote = 'Your saved garage could not be loaded, so a new game has started. The old save is kept: in How to play you can download it' + (saveCheck(localStorage.getItem(BAKKEY) || '') ? ', or go back to the spare copy from before the last update.' : '.');
+  await spareBad(s);
+  loadNote = 'Your saved garage could not be loaded, so a new game has started. The old save is kept: in How to play you can download it' + (saveCheck(SP.bak || '') ? ', or go back to the spare copy from before the last update.' : '.');
   return null;
 }
 const saveCheck = txt => { // a save file or stored copy that this version can load, or null
   try { const g = JSON.parse(txt); if (!g || g.v !== 1 || !Array.isArray(g.cars) || !Number.isFinite(g.money)) return null; migrate(JSON.parse(txt)); return g; } catch (e) { return null; }
 };
-function saveUse(txt, then) { // switch to another save: the current one becomes the spare copy, then the page starts again
-  saveOff = true; const cur = JSON.stringify(G);
-  try { localStorage.setItem(SAVEKEY, txt); } catch (e) { saveOff = false; toast('Could not load it: storage is full', 'bad'); return; }
-  try { localStorage.setItem(BAKKEY, cur); localStorage.setItem(BAKKEY + '-at', String(Date.now())); } catch (e) { }
+async function saveUse(txt, then) { // switch to another save: the current one becomes the spare copy, then the page starts again
+  saveOff = true; const cur = JSON.stringify(G), at = Date.now(), h = clHash(txt);
+  let ok = false;
+  try { localStorage.setItem(SAVEKEY, txt); ok = true; try { localStorage.setItem(ATKEY, at + ':' + h); } catch (e) { lsDel(ATKEY); } lsDel(BIGKEY); } catch (e) { }
+  if (IDB && await idbPut('save', { s: txt, at, h })) { if (!ok) { lsDel(SAVEKEY, ATKEY); try { localStorage.setItem(BIGKEY, '1'); } catch (e) { } } ok = true; }
+  if (!ok) { saveOff = false; toast('Could not load it: this browser’s storage for the game is full', 'bad'); return; }
+  await spareKeep(cur, at);
+  bcPost(h);
   if (then) then();
   location.reload();
 }
 function saveWatch() { // keep saving: a timer for changes no action saved, the moment the page goes away, and other tabs
   setInterval(() => { if (G && !saveOff) { save(); clTick(); } }, 3000);
-  const bye = () => { if (G && !saveOff) { save(); clPush(true, true); } };
+  const bye = () => { if (G && !saveOff) { save(true); clPush(true, true); } };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') bye(); });
   addEventListener('pagehide', bye);
-  addEventListener('beforeunload', () => { if (G && !saveOff) save(); });
+  addEventListener('beforeunload', () => { if (G && !saveOff) save(true); });
+  const stale = () => { saveOff = staleTab = true; staleAsk(); };
   addEventListener('storage', e => { // another tab saved the garage: this tab is out of date, so it stops saving rather than undo that
     if (e.key !== SAVEKEY || saveOff || !G || e.newValue === lastSave) return;
-    saveOff = staleTab = true; staleAsk();
+    stale();
   });
+  if (BC) BC.onmessage = e => { const h = e.data && e.data.h; if (!h || saveOff || !G || h === saveH) return; stale(); }; // the same, when the garage is saved in the big store only
   try { if (G.day >= 2 && navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); } catch (e) { } // ask the browser not to clear it when space runs low
 }
 function saveFile(txt, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
@@ -6590,7 +6677,7 @@ function honNote(where) {
   return 'Nobody trusts you: wrecks only, and padded prices.';
 }
 const carById = id => G.cars.find(c => c.id === id);
-const liftCar = () => carById(G.lift);
+const liftCar = () => G ? carById(G.lift) : null;
 const bump = car => { car.rev = (car.rev || 0) + 1; };
 // ----- access rules -----
 const CRANK = { body: 0, interior: 0.5, chassis: 1, engine: 2 };
@@ -8315,11 +8402,21 @@ ACT.declog = () => { const car = liftCar(); if (!car || G.money < 25) return; bo
 ACT.align = () => { const car = liftCar(); if (G.money < 40) return; book(-40, 'service', car, 'Wheel alignment'); const bent = q => q && q.bend && Math.abs(q.bend[0]) + Math.abs(q.bend[1]) > 0.012, bad = WHEELS.filter(w => !car.parts['arm_' + w] || car.parts['arm_' + w].c < 0.25 || bent(car.parts['arm_' + w])).length + ['tierod_L', 'tierod_R'].filter(k => !car.parts[k] || car.parts[k].c < 0.25 || bent(car.parts[k])).length; car.al = bad ? 0.8 : 1; toast(bad ? 'Alignment won’t hold — bent or worn arms or tie rods: repair or replace them first' : 'Wheels aligned'); refresh(); };
 ACT.help = () => openWin('help');
 function saveBox() {
-  let bak = null, at = 0, bad = null; try { bak = localStorage.getItem(BAKKEY); at = +localStorage.getItem(BAKKEY + '-at') || 0; bad = localStorage.getItem(BADKEY); } catch (e) { }
+  const bak = SP.bak, at = SP.bakAt, bad = SP.bad;
   const g = bak && saveCheck(bak), when = at ? new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   return `<p><button class="btn pri" data-act="savedl">Download a backup</button> <button class="btn" data-act="saveul">Load a backup…</button></p>`
     + (g ? `<div class="saverow"><span class="small"><b>Spare copy</b>${when ? ' from ' + when : ''}, kept before the last update or the last backup you loaded: day ${g.day}, ${money(g.money)}, ${g.cars.length} car${g.cars.length === 1 ? '' : 's'}</span><button class="btn" data-act="saveback">Go back to it…</button></div>` : '')
-    + (bad ? `<div class="saverow"><span class="small">A save that could not be loaded is kept too</span><button class="btn" data-act="savebad">Download it</button></div>` : '');
+    + (bad ? `<div class="saverow"><span class="small">A save that could not be loaded is kept too</span><button class="btn" data-act="savebad">Download it</button></div>` : '')
+    + storeBox();
+}
+function storeBox() { // where the garage is saved, and how full the small store is (it is shared with every page on the same web address)
+  let mine = 0, other = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), n = k.length + (localStorage.getItem(k) || '').length; if (k.startsWith(SAVEKEY) || k === 'bg-mp') mine += n; else other += n; } } catch (e) { }
+  const mb = n => n < 104858 ? 'under 0.1 MB' : (n / 1048576).toFixed(1) + ' MB', host = esc(location.host || 'this website');
+  const st = saveErr ? `<span class="warnc">Not saving in this browser: ${saveErr}.</span>`
+    : saveOff && !staleTab ? '<span class="warnc">Not saving until you reload the page.</span>'
+    : IDB ? (lsOff ? `Saved in this browser’s large storage (it uses the free space on your disk). The small storage the browser gives ${host} (about 5 MB for all the pages there) is full, so the game stays out of it.` : 'Saved in this browser, in its large and small storage.')
+    : 'Saved in this browser’s small storage (this browser doesn’t give the game its large one).';
+  return `<p class="small"><b>Where it’s saved:</b> ${st} Small storage used: this game ${mb(mine)}${other > 0 ? `, other pages on ${host} ${mb(other)}` : ''}.</p>`;
 }
 ACT.savedl = () => { // always the garage as this tab has it, saved in the browser or not
   const ok = save(); saveFile(JSON.stringify(G), saveName(G));
@@ -8327,9 +8424,9 @@ ACT.savedl = () => { // always the garage as this tab has it, saved in the brows
   if (staleTab) toast('Downloaded the garage as this tab shows it. This tab isn’t saving because another tab saved after it — choose Keep playing here to save it in this browser too.', 'bad');
   else if (saveErr) toast('Downloaded — it has everything. The game can’t save in this browser: ' + saveErr + '. Keep the file and load it with Load a backup…', 'bad');
 };
-ACT.savebad = () => { try { const t = localStorage.getItem(BADKEY); if (t) saveFile(t, saveName({}, '-unloaded')); } catch (e) { } };
+ACT.savebad = () => { if (SP.bad) saveFile(SP.bad, saveName({}, '-unloaded')); };
 const saveAsk = (txt, g, what, go) => showWin('Load this garage?', `<p>${what}: day ${g.day}, ${money(g.money)}, ${g.cars.length} car${g.cars.length === 1 ? '' : 's'}, ${g.xp || 0} XP.</p><p>It replaces the garage you are playing now. Your current garage is kept as the spare copy, so you can switch back from How to play.</p>${go ? '<p class="small">From now on this browser backs up to this code.</p>' : clLink() ? '<p class="small">Online backup is on, so this garage is what gets backed up from now on.</p>' : ''}`, [{ t: 'Cancel', f: () => openWin('help') }, { t: 'Load it', p: 1, f: go || (() => saveUse(txt)) }], 'small');
-ACT.saveback = () => { let t = null; try { t = localStorage.getItem(BAKKEY); } catch (e) { } const g = t && saveCheck(t); if (g) saveAsk(t, g, 'The spare copy'); else toast('The spare copy can’t be loaded', 'bad'); };
+ACT.saveback = () => { const t = SP.bak, g = t && saveCheck(t); if (g) saveAsk(t, g, 'The spare copy'); else toast('The spare copy can’t be loaded', 'bad'); };
 ACT.saveul = () => {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain';
   inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 8e6) { toast('That file is too big to be a save', 'bad'); return; }
@@ -8347,8 +8444,9 @@ ACT.newgame = () => { const L = clLink(); showWin('Start over?', '<p>This wipes 
 const CLOUD = { url: 'https://dbgixdteqapqkamfzolv.supabase.co/rest/v1/rpc/', key: 'sb_publishable_miG4Vrgct8qy6OgesEuJVQ_gLuIrx75' };
 const CLOUDKEY = SAVEKEY + '-cloud', CODEABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', CODERE = /^[0-9A-HJKMNP-TV-Z]{12}$/;
 const CL = { busy: false, at: 0, err: '', hold: true, check: false, chkAt: 0, fresh: false, ask: false, pend: null, loading: false }; // pend: a question for the player that holds uploads back
-function clLink() { try { const l = JSON.parse(localStorage.getItem(CLOUDKEY) || 'null'); return l && CODERE.test(l.code) ? l : null; } catch (e) { return null; } }
-function clSet(l) { try { if (l) localStorage.setItem(CLOUDKEY, JSON.stringify(l)); else localStorage.removeItem(CLOUDKEY); } catch (e) { } }
+let CLM = null; // the link as this tab last set it, while localStorage won't take it (full)
+function clLink() { try { const l = CLM ? JSON.parse(CLM.j) : JSON.parse(localStorage.getItem(CLOUDKEY) || 'null'); return l && CODERE.test(l.code) ? l : null; } catch (e) { return null; } }
+function clSet(l) { const j = l ? JSON.stringify(l) : 'null'; try { if (l) localStorage.setItem(CLOUDKEY, j); else localStorage.removeItem(CLOUDKEY); CLM = null; } catch (e) { CLM = { j }; } }
 const clFmt = c => 'GARAGE-' + c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8);
 function clNew() { const b = new Uint8Array(12); crypto.getRandomValues(b); return Array.from(b, x => CODEABC[x & 31]).join(''); }
 function clNorm(v) { // what a player types: any case, with or without GARAGE and dashes; O, I and L read as 0, 1 and 1
@@ -11706,12 +11804,14 @@ document.addEventListener('keyup', e => { if (DV) { const h = DKEY[e.code]; if (
 window.addEventListener('resize', () => { if (!G || SC.mode !== 'garage') return; if (!isPhone()) $('#side').classList.remove('open'); renderCard(); renderNav(); layoutShift(); });
 window.addEventListener('blur', () => { if (DV) { DV.keys = {}; DV.hold = {}; } });
 // boot
-function boot() {
+document.addEventListener('keydown', e => { if (!G) e.stopImmediatePropagation(); }, true); // nothing to act on while the save loads
+async function boot() {
   if (typeof THREE === 'undefined') { $('#loadmsg').textContent = 'The 3D engine could not load. Check your connection and reload the page.'; return; }
   try { initScene(); } catch (err) { $('#loadmsg').textContent = 'This browser can’t show 3D graphics (WebGL is off or unsupported).'; return; }
   SC.onPick = k => { if (SC.edit) { edPick(k); return; } if (k) enterEdit(slotOf(liftCar(), k).cat); };
   if (innerWidth / innerHeight < 0.8) { SC.orb.gd = SC.orb.dist = 11; }
-  G = loadSave(); const fresh = !G;
+  if (typeof indexedDB !== 'undefined') await idbOpen();
+  G = await loadSave(); const fresh = !G;
   if (!G) newGame();
   setDet(); AU.muted = !!G.muted; SC.condView = !!G.dview;
   const car = liftCar(); showCar(car || null);
