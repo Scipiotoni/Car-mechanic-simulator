@@ -2111,10 +2111,14 @@ function makeSim(car, A, o = {}) {
   const emit = (txt, sev, id) => s.ev.push({ txt, sev, id, t: s.t });
   // nearly empty: in long corners and hard braking the last litres slosh away from the pickup and the engine stutters
   const starve = inp => { const fl = fuelL(car), cell = A.cell ? 3 : 1; if (fl > 4 / cell) return 0; const g = Math.abs(inp.lat || 0) + Math.abs(s.a) / GRAV * 0.6, x = g - 0.25 - fl * 0.12 * cell; /* a foam-filled fuel cell keeps the pickup wet to the last litre */ if (x <= 0) return 0; if (!s.starveW) { s.starveW = 1; emit('The engine cuts out in the corners — the last of the fuel is sloshing away from the pickup', 2, 'starve'); } return clamp(x * 1.6, 0, 1); };
-  s.ratio = () => s.gear > 0 ? A.gears[s.gear - 1] * A.fd : 0;
+  // reverse (gear −1) sits below neutral, a little shorter than first, and turns the wheels the other way. Only the cars you
+  // drive on a track or a road with corners have it (revOK): on the drag strip there is nowhere to back up to.
+  s.ratio = () => s.gear > 0 ? A.gears[s.gear - 1] * A.fd : s.gear < 0 ? -A.gears[0] * 1.06 * A.fd : 0;
   s.shift = d => {
-    const ng = s.gear + d;
-    if (ng < 0 || ng > n || s.shiftT > 0) return false;
+    s.why = ''; let ng = s.gear + d;
+    if (s.auto && s.revOK && Math.abs(s.v) < 1.5 && (s.gear === 1 && d < 0 || s.gear === -1 && d > 0)) ng = d < 0 ? -1 : 1; // the automatic's lever goes straight from D to R and back
+    if (ng < (s.revOK ? -1 : 0) || ng > n || s.shiftT > 0) return false;
+    if ((ng === -1 || s.gear === -1 && ng > 0) && Math.abs(s.v) > 1.5) { s.why = ng === -1 ? 'Stop the car before you put it in reverse' : 'Stop the car before you put it in a forward gear'; s.grind = 0.3; return false; } // the teeth crunch: the gears are turning the other way
     // a careless downshift: the wheels drive the engine past its limit (valves float and can touch the pistons)
     if (d < 0 && ng > 0 && s.v > 2 && A.canDrive) {
       const wr2 = s.v / A.r * A.gears[ng - 1] * A.fd * 30 / Math.PI, over = wr2 / A.rl;
@@ -2177,7 +2181,7 @@ function makeSim(car, A, o = {}) {
     const pkT = A.nm;
     const fric = s.rpm > 1 ? (0.06 + (s.on ? A.acL || 0 : 0) + 0.1 * s.rpm / A.rl) * pkT * (s.on ? 1 : 1.6) : 0;
     const r = s.ratio(), wr = s.v / A.r * r * 30 / Math.PI;
-    s.clu = inp.clu || 0; const engaged = s.gear > 0 && s.shiftT <= 0 && A.canDrive && !(inp.clu > 0.5); // clu: the clutch pedal held down
+    s.clu = inp.clu || 0; const engaged = s.gear !== 0 && s.shiftT <= 0 && A.canDrive && !(inp.clu > 0.5); // clu: the clutch pedal held down
     const launchR = Math.max(A.idle + 150, 1100 + 2600 * thr);
     let Tc = 0; s.cslip = false; s.launching = false;
     if (!engaged) {
@@ -2200,11 +2204,12 @@ function makeSim(car, A, o = {}) {
     let F = Tc >= 0 ? Tc * r * A.eta / A.r : Tc * r / A.eta / A.r;
     const Fmax = traction(A, Math.max(0, s.a)) * (inp.tk ?? 1); // tk: how much the driven tyres can take right now (load, temperature, surface)
     s.spin = false; s.tcOn = false; let F0 = F;
-    s.spinX = 1; if (F > Fmax) {
-      if (inp.tc) { F = Fmax * 0.97; s.tcOn = true; } // traction control: it trims the engine's torque to keep the tyres just under the slip that grips best
-      else { s.spinX = F / Math.max(1, Fmax); F = Fmax * 0.9; s.spin = true; if (!s.launching) s.rpm = Math.min(A.rl + 30, s.rpm + (wr * 1.3 + 400 - s.rpm) * Math.min(1, dt * 6)); } // a spinning tyre grips less than one rolling at the limit
+    const sgF = s.gear < 0 ? -1 : 1; // in reverse the drive pushes backwards
+    s.spinX = 1; if (F * sgF > Fmax) {
+      if (inp.tc) { F = sgF * Fmax * 0.97; s.tcOn = true; } // traction control: it trims the engine's torque to keep the tyres just under the slip that grips best
+      else { s.spinX = F * sgF / Math.max(1, Fmax); F = sgF * Fmax * 0.9; s.spin = true; if (!s.launching) s.rpm = Math.min(A.rl + 30, s.rpm + (wr * 1.3 + 400 - s.rpm) * Math.min(1, dt * 6)); } // a spinning tyre grips less than one rolling at the limit
     }
-    if (s.tcOn && F0 > 0) engT *= F / F0;
+    if (s.tcOn && F0 * sgF > 0) engT *= F / F0;
     // brakes: the pedal asks for a deceleration; the tyres can only give so much. Past that, the wheels lock and slide
     // (sliding rubber grips ~20% less on tarmac, and the front wheels no longer steer) — unless ABS pumps the brakes, holding
     // the tyres at the edge of locking, so the car stops nearly as hard and still steers. Without inp.abs (the AI, the bench
@@ -2215,9 +2220,17 @@ function makeSim(car, A, o = {}) {
     const Fb = brakeG * A.kg * GRAV;
     const Fres = 0.5 * 1.2 * (inp.cda ?? A.cda) * s.v * s.v + A.rr * A.kg * GRAV * (inp.rr ?? 1) + A.drag + (inp.res || 0); // res: cornering scrub, grass
     const meff = A.kg + (engaged && !s.launching && !s.cslip ? A.inertia * r * r / (A.r * A.r) : 0) + (A.Iw ?? Iw) / (A.r * A.r);
-    let acc = (F - (s.v > 0.02 ? Fb + Fres : 0)) / meff;
-    if (s.v <= 0.05 && F <= A.rr * A.kg * GRAV + Fb) { acc = 0; s.v = 0; }
-    s.v = Math.max(0, s.v + acc * dt); s.a = acc; s.x += s.v * dt; s.t += dt;
+    let acc;
+    if (s.gear < 0 || s.v < -0.02) { // backing up (or rolling back): the brakes and the road hold against whichever way the car goes
+      const dir = s.v > 0.02 ? 1 : s.v < -0.02 ? -1 : 0, hold = A.rr * A.kg * GRAV + Fb;
+      if (!dir && Math.abs(F) <= hold) { acc = 0; s.v = 0; }
+      else { acc = (F - (dir || Math.sign(F)) * (Fb + Fres)) / meff; const nv = s.v + acc * dt; s.v = dir && nv * dir < 0 && Math.abs(F) <= hold ? 0 : nv; }
+    } else {
+      acc = (F - (s.v > 0.02 ? Fb + Fres : 0)) / meff;
+      if (s.v <= 0.05 && F <= A.rr * A.kg * GRAV + Fb) { acc = 0; s.v = 0; }
+      s.v = Math.max(0, s.v + acc * dt);
+    }
+    s.a = acc; s.x += s.v * dt; s.t += dt;
     s.maxV = Math.max(s.maxV, s.v);
     // fuel (fuelLs): what the cylinders must do — the power sent to the clutch, the engine's own friction, the pumping work of a
     // part-open throttle and the accessories — at the engine's efficiency. A leaking tank loses fuel all the time.
@@ -8061,7 +8074,7 @@ function openWin(w, keep) {
     if (!car) b += '<p>Put a car on the lift first.</p>';
     else {
       const why = driveBlock(car);
-      b += `<p>${why ? `<b>Can’t drive yet:</b> ${esc(why)}` : 'Ready to roll. <span class="kb-only">Controls: <b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R</b> gear up · <b>F</b> gear down · <b>I</b> start the engine · <b>Esc</b> back to the garage.</span><span class="touch-only">Hold <b>Gas</b> and <b>Brake</b>, steer with ◀ ▶, change gear with <b>Gear −/+</b>. <b>Exit</b> takes you back to the garage.</span>'}</p>`;
+      b += `<p>${why ? `<b>Can’t drive yet:</b> ${esc(why)}` : 'Ready to roll. <span class="kb-only">Controls: <b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R</b> gear up · <b>F</b> gear down · <b>I</b> start the engine · <b>Esc</b> back to the garage.</span><span class="touch-only">Hold <b>Gas</b> and <b>Brake</b>, steer with ◀ ▶, change gear with <b>Gear −/+</b> (<b>Gear −</b> when stopped on a track: reverse). <b>Exit</b> takes you back to the garage.</span>'}</p>`;
       b += `<p><label><input type="checkbox" data-act="autogb" ${G.auto ? 'checked' : ''}> Automatic gear changes</label> &nbsp; <label><input type="checkbox" data-act="escgb" ${G.esc !== false ? 'checked' : ''}> Stability control (ESC) on circuits</label> &nbsp; <label><input type="checkbox" data-act="absgb" ${G.abs !== false ? 'checked' : ''}> ABS</label> &nbsp; <label><input type="checkbox" data-act="tcgb" ${G.tc !== false ? 'checked' : ''}> Traction control</label></p><p class="small dim">Fuel: ${fuelL(car).toFixed(1)} of ${tankL(car)} litres${fuelL(car) < 3 ? ' — <b>fill up in Service first</b>' : ''}.</p>`;
       b += `<div class="wxsel"><span class="small">Circuit weather</span> <div class="seg">${Object.entries(WXK).map(([k, n]) => `<button class="btn ${(G.wx || 'auto') === k ? 'on' : ''}" data-act="wxsel" data-v="${k}">${n}</button>`).join('')}</div> <span class="small">Start time</span> <div class="seg">${Object.entries(TODK).map(([k, n]) => `<button class="btn ${(G.tod || 'auto') === k ? 'on' : ''}" data-act="todsel" data-v="${k}">${n}</button>`).join('')}</div><p class="small dim">Changeable: the weather picks itself and can turn during the session. On the track the clock runs 20× fast, so a long race can run into the dusk. Online races are always dry, at midday.</p></div>`;
       b += `<p class="streetlink"><b>Street races tonight</b> — night races through the city for cash, prize cars and pink slips. <button class="btn" data-act="open" data-w="street">Street races<kbd>Z</kbd></button></p>`;
@@ -8098,7 +8111,7 @@ function openWin(w, keep) {
     <h3>How the cars are built</h3><p>Every car is put together piece by piece: the shell, each panel, the lamps in their housings, the grille with its bars, the seats, the dashboard, the engine's castings, the wishbones and dampers. Panels meet at fine shut lines with dark seals and channels under them, so a join reads as a thin dark line and you never see through the car. The <b>Model detail</b> button at the bottom of this page draws fewer curve segments on phones and older computers; <b>Auto</b> picks for you.</p>
     <h3>Weight and materials</h3><p>Every part weighs what it really weighs, in the place it sits: a steel bonnet on a Golf is about 15 kg, the aluminium one 8 kg, carbon fibre under 5. The car's weight is its factory weight plus every change since — lighter panels, a smaller tank, a big engine up front — and the <b>weight balance</b> moves with them. A heavier car accelerates and brakes slower; more weight in the nose makes it push wide; lighter wheels and tyres let the suspension and the engine work less. See it all in edit mode (each part's weight and what a replacement would change) and in the <b>Dyno</b> (front and rear weight, the big groups, and the biggest changes from factory).</p><p>Panels come in <b>steel</b>, <b>aluminium</b> (half the weight, no rust), <b>fibreglass</b> (light, no rust) and <b>carbon fibre</b> (lightest). Carbon isn't a paint: it's a real carbon part. It cracks and splinters in a crash, takes more damage from the same hit and breaks off sooner — and it <b>can't be repaired or un-dented</b>: a damaged carbon part can only be replaced. Vented bonnets and wings let the heat out and cut lift; polycarbonate windows weigh half as much as glass and don't shatter; a lithium battery saves 10 kg.</p>
     <h3>Car setup</h3><p><b>Setup</b> (A) holds everything a mechanic adjusts without changing a part, with the car's figures worked out live as you move each slider (and the factory value marked on it). On any car: <b>tyre pressures</b> (set cold; each tyre has a best pressure, shown) and the <b>wheel alignment</b> — camber for cornering grip against braking grip and wear, toe for turn-in against stability. Parts made to be adjusted open up more: <b>race coilovers</b> (ride height front and rear, with rake, and spring rate), <b>adjustable dampers</b>, the <b>adjustable race anti-roll bar</b> (front and rear), a <b>race pedal box</b> (brake bias), the <b>plated race diff</b> (lock), a <b>GT wing</b> (angle — it stalls past 12°), a <b>close-ratio or sequential gearbox</b> (final drive; every gear on the sequential), a <b>turbo</b> (boost) and <b>race ignition</b> (rev limiter). The timing and the mixture can be set on any engine. Too far and it costs you: knock eats pistons, a raised limiter floats the valves, a car set too low for its springs bottoms out, rear brake bias spins it. Start from a preset (road, track, drift, drag strip, top speed, wet), fine-tune it and keep up to three setups per car. It costs nothing — you do it yourself.</p>
-    <h3>Driving controls</h3><p><b>W</b>/<b>S</b> or the arrows: gas and brake · <b>A</b>/<b>D</b>: steer · <b>R</b>/<b>F</b>: gear up and down · <b>C</b> (held): the clutch — a change with the clutch down is quicker and kinder to a worn gearbox · <b>G</b>: automatic or manual gear changes · <b>I</b>: start the engine · <b>V</b>: camera (chase, far, bonnet, driver's seat) · <b>L</b>: headlights (auto, off, dipped, main beam) · <b>Z</b>/<b>X</b>: left and right indicators, which cancel themselves once you've turned · <b>H</b>: hazard lights · <b>K</b>: wipers (auto, off, intermittent, normal, fast) · <b>M</b>: mirrors (auto shows them in the bonnet and driver's-seat views) · <b>T</b>: back on the track · <b>O</b>: the telemetry laptop (if fitted) · <b>P</b>: the fire extinguisher (if fitted). The brake lamps light when you brake; a smashed lamp stays dark, and with a headlamp gone the beam is weaker. In the driver's seat the dials, the wheel and the pedals move, rain and snow land on the windscreen, the wipers sweep it, a cracked screen shows its cracks and a broken door mirror its own. The dash under the speedometer has the warning lamps of a real car (indicators, beam, ABS, traction control, oil, charging, temperature, fuel, engine, brakes), the fuel gauge, the boost gauge for a turbo, and how far each pedal is pressed. <b>A game controller</b> works too: left stick to steer, the triggers are the throttle and brake (as far as you press them), the bumpers change gear, A is nitrous, X the clutch, Y the camera, B the mirrors, the d-pad the indicators, lights and wipers, Start the engine, Back puts you on the track. It rumbles over kerbs, grass and gravel, with wheelspin, when the ABS works or a wheel locks, at the rev limiter and in a crash.</p>
+    <h3>Driving controls</h3><p><b>W</b>/<b>S</b> or the arrows: gas and brake · <b>A</b>/<b>D</b>: steer · <b>R</b>/<b>F</b>: gear up and down — on a track or road, <b>F</b> at a standstill goes down past neutral into <b>reverse</b> (with automatic gears, straight from first), and <b>R</b> takes it out again; the car must be stopped to go in or out of reverse, and the white reversing lamps come on · <b>C</b> (held): the clutch — a change with the clutch down is quicker and kinder to a worn gearbox · <b>G</b>: automatic or manual gear changes · <b>I</b>: start the engine · <b>V</b>: camera (chase, far, bonnet, driver's seat) · <b>L</b>: headlights (auto, off, dipped, main beam) · <b>Z</b>/<b>X</b>: left and right indicators, which cancel themselves once you've turned · <b>H</b>: hazard lights · <b>K</b>: wipers (auto, off, intermittent, normal, fast) · <b>M</b>: mirrors (auto shows them in the bonnet and driver's-seat views) · <b>T</b>: back on the track · <b>O</b>: the telemetry laptop (if fitted) · <b>P</b>: the fire extinguisher (if fitted). The brake lamps light when you brake; a smashed lamp stays dark, and with a headlamp gone the beam is weaker. In the driver's seat the dials, the wheel and the pedals move, rain and snow land on the windscreen, the wipers sweep it, a cracked screen shows its cracks and a broken door mirror its own. The dash under the speedometer has the warning lamps of a real car (indicators, beam, ABS, traction control, oil, charging, temperature, fuel, engine, brakes), the fuel gauge, the boost gauge for a turbo, and how far each pedal is pressed. <b>A game controller</b> works too: left stick to steer, the triggers are the throttle and brake (as far as you press them), the bumpers change gear, A is nitrous, X the clutch, Y the camera, B the mirrors, the d-pad the indicators, lights and wipers, Start the engine, Back puts you on the track. It rumbles over kerbs, grass and gravel, with wheelspin, when the ABS works or a wheel locks, at the rev limiter and in a crash.</p>
     <h3>The engine's sound</h3><p>Every engine sounds like its layout: you hear the cylinders firing, at a pitch that follows the revs. A V8 with a cross-plane crank burbles (each bank fires unevenly), a flat-plane V8 or a four is hard and even, a flat-four thrums, a flat-six howls, a V12 shrieks, and the Trabant's two-stroke buzzes. Under load the note is louder and rougher; lift off and it goes hollow. At the rev limiter it stutters, a misfire makes it stumble, a turbo whistles as the boost builds, and from the driver's seat it is muffled by the bulkhead. Rain hisses outside and drums on the roof inside, and the tyres hiss through standing water.</p>
     <h3>Front, rear and four-wheel drive</h3><p>Front-wheel drive pulls the car out of a corner, but under power the front tyres have less grip left for steering and it runs wide; at a hard start the weight moves off them and they spin. Rear-wheel drive puts the power through the tyres that the weight moves onto, but too much throttle in a corner steps the tail out. Four-wheel drive shares the power between all four tyres, so it spins them least and gets off the line best. The car's layout is in its details (the Porsche 959 has its engine at the back and drives all four wheels).</p>
     <h3>Weather and the time of day</h3><p>Each circuit session has its own weather and starts at its own hour; pick them in the <b>Drive</b> window or leave them to chance (Changeable: showers come and go, rain can stop and the track dry out). The clock runs 20× fast, so the sun moves across the sky, sets, and the lamps come on; at night there are only the headlights, the moon and the stars. The air temperature follows the hour and the weather, and sets how warm the tyres, brakes and engine run — on a cold day the tyres take longer to work. <b>Rain</b> wets the track: about a fifth less grip (more with worn tread, far more on slicks), the painted kerbs and the grass much worse. Water collects in the same <b>puddles</b> every lap; hit one too fast and the tyres ride up on the water (<b>aquaplaning</b>) — new tread clears deep water up to about 90 km/h, a worn tyre lets go 20 km/h sooner, a wide one sooner too — and water under one side tugs the car towards it. <b>Snow</b> settles on the track: about a third of the grip. On a <b>frost</b> the puddles are ice — a seventh of the grip — until the sun melts them. The rivals slow down for the conditions too.</p>
@@ -9097,8 +9110,8 @@ function driveFrame(dt) {
   cam.lookAt(s.x + 4, 0.9, D.z * 0.9); cam.fov = 58 + Math.min(14, s.v * 0.28); cam.updateProjectionMatrix();
   D.sun.position.set(s.x - 12, 22, 14); D.sun.target.position.set(s.x + 4, 0, 0);
   // HUD
-  $('#dspd').firstChild.textContent = Math.round(s.v * 3.6);
-  $('#dgear').textContent = s.gear === 0 ? 'N' : s.gear;
+  $('#dspd').firstChild.textContent = Math.round(Math.abs(s.v) * 3.6);
+  $('#dgear').textContent = gearTxt(s);
   const rp = clamp(s.rpm / A.rl, 0, 1.05), ri2 = $('#drpm'); ri2.style.width = Math.min(100, rp * 100) + '%'; ri2.classList.toggle('red', rp > 0.92);
   $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C · ${(s.x / 1000).toFixed(2)} km` + (D.race && D.phase !== 'count' ? ` · ${(D.res.fin || D.t - D.t0).toFixed(2)} s` : '') + (s.on ? '' : ' · ENGINE OFF') + (D.absT > 0 ? ' · ABS' : '') + (D.tcT > 0 ? ' · TC' : '') + fuelTxt(D) + nosTxt(D);
   if (D.msgT > 0) { D.msgT -= dt; if (D.msgT <= 0) $('#dmsg').textContent = ''; }
@@ -9194,6 +9207,12 @@ function initDyn(D, warm = 30) {
 }
 function vehStep(D, dt, dIn, surf) {
   const s = D.s, A = D.A, m = A.kg, L = A.wb, fb = A.fb, a = L * (1 - fb), b = L * fb, mg = m * GRAV, vx = Math.max(0, s.v), W4 = D.w, AE = D.aero;
+  if (s.v < -0.05) { // backing up: the tyres roll where they point, so the nose swings the other way, as in any car — and it turns no tighter than the grip allows
+    const d = dIn + (D.pullS || 0), cap = 0.9 * A.latF * D.gk * CORNERK * surf * GRAV / Math.max(-s.v, 0.5), rk = clamp(s.v * Math.tan(d) / L, -cap, cap), k = Math.min(1, dt * 14);
+    D.r += (rk - D.r) * k; D.vy += (rk * b - D.vy) * k; D.h = wrapA(D.h + D.r * dt);
+    D.axf += (s.a - D.axf) * Math.min(1, dt * 9); D.dEff = d; D.af = D.ar = 0; D.ay = s.v * D.r; D.res0 = 0; D.latB = 0; D.cdaNow = AE.cda; D.df = 0;
+    D.tk = clamp(surf, 0.15, 3); D.bmu = clamp(surf, 0.2, 3); return;
+  }
   D.axf += (s.a - D.axf) * Math.min(1, dt * 9);
   // aero: ½ρv² × area on each axle; in another car's wake the drag drops (the tow) but so does the front downforce (dirty air)
   const qd = 0.6 * vx * vx, beta = Math.atan2(D.vy, Math.max(vx, 1)), sb = Math.sin(beta);
@@ -9377,7 +9396,7 @@ function wallPen(C, tr, px, pz, h, g, hint, qC) {
 }
 // a car's velocity in the world (with the backward roll after a bounce) and back
 function velOf(D) { const ch = Math.cos(D.h), sh = Math.sin(D.h), f = D.s.v - (D.vb || 0); return [ch * f - sh * D.vy, sh * f + ch * D.vy]; }
-function setVel(D, Vx, Vz, w) { const ch = Math.cos(D.h), sh = Math.sin(D.h), f = ch * Vx + sh * Vz; D.vy = -sh * Vx + ch * Vz; D.r = clamp(w, -8, 8); if (f >= 0) { D.s.v = f; D.vb = 0; } else { D.s.v = 0; D.vb = -f; } }
+function setVel(D, Vx, Vz, w) { const ch = Math.cos(D.h), sh = Math.sin(D.h), f = ch * Vx + sh * Vz; D.vy = -sh * Vx + ch * Vz; D.r = clamp(w, -8, 8); if (f >= 0 || D.s.gear < 0 || D.s.v < -0.05) { D.s.v = f; D.vb = 0; } else { D.s.v = 0; D.vb = -f; } } // in reverse the car's own speed goes backwards
 // impulse between body 1 (and, if given, body 2) at point (x,z) along the unit normal (nx,nz) that pushes body 1 away
 function collide(b1, b2, x, z, nx, nz, e, mu) {
   const r1x = x - b1.x, r1z = z - b1.z, r2x = b2 ? x - b2.x : 0, r2z = b2 ? z - b2.z : 0;
@@ -10344,7 +10363,7 @@ function startCircuit(tid, mode, ev, tix) { // ev: a street race from tonight's 
   DV.needles = needlesOf(view); const ck = cockpitAt(view.g); DV.eye = ck.eye.slice(); DV.eye[1] -= A.seatLo || 0;
   wxStart(DV, mp); if (DV.tAmb < 22) for (const w of DV.w) w.T = w.Tc = DV.tAmb + (race ? 12 : 8); // cold air, cold tyres
   if (DV.trial) { const pot = lapPotential(tr, A) / Math.sqrt(DV.wxG); DV.par = TT_PAR.map(f => pot * f); } // in the wet the medal times are slower too
-  DV.s.auto = G.auto; DV.s.gear = 1;
+  DV.s.auto = G.auto; DV.s.gear = 1; DV.s.revOK = true;
   const r0 = DV.s.start(); AU.fx(r0.snd); dmsg(r0.ok ? (race ? 'Get ready…' : DV.trial ? 'Time trial — ' + TT_LAPS + ' flying laps. Push!' : 'Practice — ' + (touchUI() ? 'hold Gas' : 'W to drive') + '. Laps are timed') : r0.msg, 3);
   if (!r0.ok) note({ id: 'start', sev: 2, txt: 'Starting: ' + r0.msg });
   const pool = [...(T0.ai || [])].sort(() => Math.random() - 0.5);
@@ -10365,7 +10384,7 @@ function startCircuit(tid, mode, ev, tix) { // ev: a street race from tonight's 
   }
   $('#dlights').hidden = !race;
   for (const sy of A.sym) if (sy.when === 'static') note(sy);
-  $('#dkeys').innerHTML = '<b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R/F</b> gears · <b>I</b> start engine · <b>T</b> back on track · <b>V</b> camera · <b>Esc</b> ' + (race ? (ev ? 'give up' : 'retire') : 'garage') + '<br><b>L</b> lights · <b>Z/X</b> indicators · <b>H</b> hazards · <b>K</b> wipers · <b>M</b> mirrors · <b>C</b> clutch · <b>G</b> auto/manual' + (G.auto ? ' · auto gears' : '') + (G.esc === false ? ' · ESC off' : '') + (G.abs === false ? ' · ABS off' : '') + (G.tc === false ? ' · TC off' : '') + (A.nos ? ' · <b>Shift</b> nitrous' : ''); nosHud(A); intHud(DV);
+  $('#dkeys').innerHTML = '<b>W</b> gas · <b>S</b> brake · <b>A/D</b> steer · <b>R/F</b> gears (<b>F</b> when stopped: reverse) · <b>I</b> start engine · <b>T</b> back on track · <b>V</b> camera · <b>Esc</b> ' + (race ? (ev ? 'give up' : 'retire') : 'garage') + '<br><b>L</b> lights · <b>Z/X</b> indicators · <b>H</b> hazards · <b>K</b> wipers · <b>M</b> mirrors · <b>C</b> clutch · <b>G</b> auto/manual' + (G.auto ? ' · auto gears' : '') + (G.esc === false ? ' · ESC off' : '') + (G.abs === false ? ' · ABS off' : '') + (G.tc === false ? ' · TC off' : '') + (A.nos ? ' · <b>Shift</b> nitrous' : ''); nosHud(A); intHud(DV);
   const map = $('#rmap'); map.setAttribute('viewBox', `0 0 ${C.mw} ${C.mh}`); map.innerHTML = `<path d="${C.mapD}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="6" stroke-linejoin="round"/><path d="${C.mapD}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>` + DV.ais.map((a, i) => `<circle id="rm${i}" r="3.6" fill="#f1c40f" stroke="#123" stroke-width="1"/>`).join('') + `<circle id="rmme" r="4.6" fill="#ff5a4e" stroke="#fff" stroke-width="1.5"/>`; map.removeAttribute('hidden');
   $('#rpanel').hidden = false;
   SC.mode = 'drive';
@@ -10816,6 +10835,8 @@ function needlesOf(view) { const o = { list: [], wheel: null, ped: null, wl: [],
 const HLK = ['auto', 'off', 'dipped', 'main beam'], WPK = ['auto', 'off', 'intermittent', 'normal', 'fast'], MIRK = ['auto', 'on', 'off'];
 const CTLV = new THREE.Vector3(), CTLB = new THREE.Box3(), CTLB2 = new THREE.Box3(), CTLM = new THREE.Matrix4(), CTLM2 = new THREE.Matrix4();
 let FLARE = null;
+let FLAREW = null; // a white glow: the reversing lamps
+const flareTexW = () => FLAREW || (FLAREW = canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(235,242,255,.85)'); g.addColorStop(0.65, 'rgba(210,225,255,.25)'); g.addColorStop(1, 'rgba(200,220,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
 const flareTex = () => FLARE || (FLARE = canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,250,225,1)'); g.addColorStop(0.3, 'rgba(255,186,60,.95)'); g.addColorStop(0.62, 'rgba(255,140,10,.35)'); g.addColorStop(1, 'rgba(255,120,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
 const attached = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
 // a part's size and place in its parent's space (the body, for lamps and mirrors)
@@ -10835,7 +10856,8 @@ function ctlInit(D) {
     const front = k[0] === 'h', left = k.endsWith('L'), zo = Math.abs(B.max.z) > Math.abs(B.min.z) ? B.max.z : B.min.z;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex(), transparent: true, depthWrite: false })); sp.scale.set(0.34, 0.34, 1); sp.visible = false;
     sp.position.set(front ? B.max.x + 0.03 : B.min.x - 0.03, (B.min.y + B.max.y) / 2, zo); pb.par.add(sp);
-    D.lamps.push({ k, p, front, left, sp, mats: mats.map(mt => { const b = mt.userData.base || mt.color; return { mt, ei: mt.userData.ei ?? mt.emissiveIntensity, red: b.r > 0.45 && b.g < 0.3 && b.b < 0.3, amb: b.r > 0.6 && b.g > 0.35 && b.b < 0.3 }; }) });
+    let rv = null; if (!front) { const zi = Math.abs(B.max.z) > Math.abs(B.min.z) ? B.min.z : B.max.z; rv = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTexW(), transparent: true, depthWrite: false })); rv.scale.set(0.3, 0.3, 1); rv.visible = false; rv.position.set(B.min.x - 0.03, (B.min.y + B.max.y) / 2, zi + (zo - zi) * 0.3); pb.par.add(rv); } // the reversing lamp, at the inner end of the tail lamp
+    D.lamps.push({ k, p, front, left, sp, rv, mats: mats.map(mt => { const b = mt.userData.base || mt.color; return { mt, ei: mt.userData.ei ?? mt.emissiveIntensity, red: b.r > 0.45 && b.g < 0.3 && b.b < 0.3, amb: b.r > 0.6 && b.g > 0.35 && b.b < 0.3 }; }) });
   }
   // the door mirrors: where the glass is, for the cameras that fill them
   D.mirP = {};
@@ -10856,15 +10878,15 @@ function ctlLamps(D, dt, autoOn) {
   if (D.ind === 1 || D.ind === -1) { const s = D.steer * D.ind; if (s > 0.3) D.indArm = 1; else if (D.indArm && s < 0.06) { D.ind = 0; D.indArm = 0; } }
   D.indT += dt; const blink = !!D.ind && D.indT % 0.7 < 0.36;
   if (D.ind && blink !== D.blinkOn) AU.fx(blink ? 'tick' : 'tock'); D.blinkOn = blink;
-  const lit = city || (D.hlMode != null ? D.hlMode > 0 : !!autoOn), brk = D.inB > 0.08, main = D.hlMode === 2;
+  const lit = city || (D.hlMode != null ? D.hlMode > 0 : !!autoOn), brk = D.inB > 0.08, main = D.hlMode === 2, rev = D.s.gear < 0;
   D.lampsOn = lit;
-  D.lampT = (D.lampT || 0) - dt; const key = [lit, brk, blink ? D.ind : 0, main].join();
+  D.lampT = (D.lampT || 0) - dt; const key = [lit, brk, blink ? D.ind : 0, main, rev].join();
   if (key === D.lampK && D.lampT > 0) return; D.lampK = key; D.lampT = 0.5; // and twice a second anyway: a lamp may have been smashed
   let hw = 0, hn = 0;
   for (const L of D.lamps) {
     const p = car.parts[L.k], on = attached(L.p.g, root) && !!p && p.c > 0.12;
     if (L.front) { hn++; if (on) hw += partTier(car, L.k).lum || 1; }
-    const ind = on && blink && (D.ind === 2 || (D.ind === 1) === L.left); L.sp.visible = ind;
+    const ind = on && blink && (D.ind === 2 || (D.ind === 1) === L.left); L.sp.visible = ind; if (L.rv) L.rv.visible = on && rev;
     for (const m of L.mats) m.mt.emissiveIntensity = m.ei * (!on ? 0.3 : m.amb ? (ind ? 14 : 1) : m.red ? (lit ? 4 : 1) * (brk ? 3.5 : 1) : lit ? (main ? 9 : 7) : 1);
   }
   D.hlWork = hn ? hw / hn : 1;
@@ -10994,7 +11016,7 @@ function drawScr(sc, D) {
   try { ({ lcd: scrLcd, race: scrRace, nav: scrNav, lap: (x2, w2, h2, D2, car) => lapDraw(x2, w2, h2, D2, car, car && car.parts.laptop ? tierOf(car.parts.laptop).lvl : 1) })[sc.kind](x, w, h, D, sc.car); }
   finally { x.restore(); sc.t.needsUpdate = true; }
 }
-const gearTxt = s => !s ? 'N' : s.gear === 0 ? 'N' : s.v < -0.3 ? 'R' : String(s.gear);
+const gearTxt = s => !s || s.gear === 0 ? 'N' : s.gear < 0 ? 'R' : String(s.gear);
 function scrLcd(x, w, h, D, car) {
   x.fillStyle = '#04070a'; x.fillRect(0, 0, w, h);
   const s = D && D.s, A = D && D.A, M = specOf(car), max = Math.ceil((M.rl || 6000) * 1.15 / 1000) * 1000, rl = A ? A.rl : M.rl || 6000;
@@ -11002,7 +11024,7 @@ function scrLcd(x, w, h, D, car) {
   // the rev bar across the top, red past the limiter
   const n = 40, f = clamp(s.rpm / max, 0, 1);
   for (let i = 0; i < n; i++) { const on = i / n < f, red = i / n >= rl / max; x.fillStyle = on ? (red ? '#ff3b2f' : i / n > rl / max - 0.12 ? '#ffc23a' : '#39d4ff') : '#0f1d24'; x.fillRect(8 + i * (w - 16) / n, 8 + (1 - Math.sin(i / n * Math.PI) * 0.35) * 14, (w - 16) / n - 2, 10); }
-  x.fillStyle = '#e8f6ff'; x.textAlign = 'center'; x.font = MONO(54); x.fillText(String(Math.round(Math.max(0, s.v) * 3.6)), w / 2, h * 0.66); x.font = MONO(12); x.fillStyle = '#7fb6c8'; x.fillText('km/h', w / 2, h * 0.8);
+  x.fillStyle = '#e8f6ff'; x.textAlign = 'center'; x.font = MONO(54); x.fillText(String(Math.round(Math.abs(s.v) * 3.6)), w / 2, h * 0.66); x.font = MONO(12); x.fillStyle = '#7fb6c8'; x.fillText('km/h', w / 2, h * 0.8);
   x.font = MONO(40); x.fillStyle = '#39d4ff'; x.fillText(gearTxt(s), w * 0.85, h * 0.66);
   x.textAlign = 'left'; x.font = MONO(12); x.fillStyle = '#7fb6c8'; x.fillText(Math.round(s.rpm) + ' rpm', 10, h * 0.5);
   const bar = (y, lab, v, warn) => { x.fillStyle = '#7fb6c8'; x.fillText(lab, 10, y); x.fillStyle = '#0f1d24'; x.fillRect(50, y - 9, 60, 9); x.fillStyle = warn ? '#ff3b2f' : '#39d4ff'; x.fillRect(50, y - 9, 60 * clamp(v, 0, 1), 9); };
@@ -11020,7 +11042,7 @@ function scrRace(x, w, h, D, car) {
   for (let i = 0; i < 10; i++) { const on = flash ? (D.t * 8) % 1 < 0.5 : f > i / 10; x.fillStyle = on ? (flash ? '#3a7bff' : i < 4 ? '#2fe060' : i < 7 ? '#ffc020' : '#ff3020') : '#151515'; x.beginPath(); x.arc(w * 0.1 + i * w * 0.089, 12, 8, 0, 7); x.fill(); }
   if (!s || !s.on) { x.fillStyle = '#ffb020'; x.font = MONO(22); x.textAlign = 'center'; x.fillText('READY', w / 2, h * 0.6); return; }
   x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = MONO(72); x.fillText(gearTxt(s), w / 2, h * 0.72);
-  x.font = MONO(22); x.textAlign = 'left'; x.fillText(String(Math.round(Math.max(0, s.v) * 3.6)), 8, h * 0.42); x.font = MONO(11); x.fillStyle = '#9a9a9a'; x.fillText('KM/H', 8, h * 0.52);
+  x.font = MONO(22); x.textAlign = 'left'; x.fillText(String(Math.round(Math.abs(s.v) * 3.6)), 8, h * 0.42); x.font = MONO(11); x.fillStyle = '#9a9a9a'; x.fillText('KM/H', 8, h * 0.52);
   x.font = MONO(18); x.fillStyle = '#fff'; x.fillText(String(Math.round(s.rpm)), 8, h * 0.72); x.font = MONO(11); x.fillStyle = '#9a9a9a'; x.fillText('RPM', 8, h * 0.81);
   // lap time and the gap to your best lap
   x.textAlign = 'right'; const lt = D.lapStart != null ? D.t - D.lapStart : null, bt = D.bestTr && D.lapStart != null ? D.bestTr[D.hint] : NaN, dl = isNaN(bt) || lt == null ? null : lt - bt;
@@ -11036,7 +11058,7 @@ function scrNav(x, w, h, D, car) {
   x.fillStyle = '#0d1418'; x.fillRect(0, 0, w, h);
   x.fillStyle = '#1b262c'; x.fillRect(0, 0, w, 22); x.font = MONO(12); x.fillStyle = '#cfe3ec'; x.textAlign = 'left';
   const tod = D && Number.isFinite(D.tod) ? D.tod : 10.5, hh = Math.floor(tod) % 24, mm = Math.floor((tod % 1) * 60); x.fillText(String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'), 8, 15);
-  x.textAlign = 'right'; x.fillText(D && D.s ? Math.round(Math.max(0, D.s.v) * 3.6) + ' km/h' : 'FM 101.4', w - 8, 15);
+  x.textAlign = 'right'; x.fillText(D && D.s ? Math.round(Math.abs(D.s.v) * 3.6) + ' km/h' : 'FM 101.4', w - 8, 15);
   if (!D) { x.strokeStyle = '#25414d'; x.lineWidth = 1; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(0, 22 + i * 22); x.lineTo(w, 30 + i * 18); x.stroke(); } x.fillStyle = '#5fb3d0'; x.font = MONO(14); x.textAlign = 'center'; x.fillText('NAVIGATION', w / 2, h / 2 + 10); return; }
   // the map: the circuit (or the roads driven so far), north up, the car in the middle
   const tr = D.circ, pts = tr && tr.c ? tr.c : (D.trail || []), cx = D.px || 0, cz = D.pz || 0;
@@ -11080,7 +11102,7 @@ function lapDraw(x, w, h, D, car, lvl) {
   // live values (every level)
   const op = s.oilPr * 5.2, ld = Math.round((s.load || 0) * 100), afr = !s.on ? 0 : s.thr > 0.85 ? 12.6 * Math.max(1, A.lean(s.rpm)) : s.thr < 0.03 && s.rpm > 1500 ? 18.5 : 14.7 - Math.max(0, s.thr - 0.5) * 6;
   const boost = A.hasTurbo ? (s.bf || 0) * A.boostBar * clamp(s.thr * 1.6, 0, 1) - 0.6 * (1 - clamp(s.thr * 1.6, 0, 1)) : s.on ? -0.6 * (1 - s.thr) : 0;
-  let y = 32 * u; const L = [['RPM', Math.round(s.rpm)], ['SPEED', Math.round(Math.max(0, s.v) * 3.6) + ' km/h'], ['GEAR', gearTxt(s)], ['COOLANT', Math.round(s.temp) + ' °C', s.temp > 108 && '#ff5a4e'], ['OIL TEMP', Math.round(s.oilTemp) + ' °C', s.oilTemp > 130 && '#ff5a4e'], ['OIL PRESS', op.toFixed(1) + ' bar', op < 1 && s.on && '#ff5a4e'], ['BATTERY', s.volts.toFixed(1) + ' V', s.volts < 12.3 && '#f1c40f'], ['LOAD', ld + ' %'], ['THROTTLE', Math.round((D.inT || 0) * 100) + ' %'], ['FUEL', fuelL(car).toFixed(1) + ' L', fuelL(car) < 5 && '#f1c40f']];
+  let y = 32 * u; const L = [['RPM', Math.round(s.rpm)], ['SPEED', Math.round(Math.abs(s.v) * 3.6) + ' km/h'], ['GEAR', gearTxt(s)], ['COOLANT', Math.round(s.temp) + ' °C', s.temp > 108 && '#ff5a4e'], ['OIL TEMP', Math.round(s.oilTemp) + ' °C', s.oilTemp > 130 && '#ff5a4e'], ['OIL PRESS', op.toFixed(1) + ' bar', op < 1 && s.on && '#ff5a4e'], ['BATTERY', s.volts.toFixed(1) + ' V', s.volts < 12.3 && '#f1c40f'], ['LOAD', ld + ' %'], ['THROTTLE', Math.round((D.inT || 0) * 100) + ' %'], ['FUEL', fuelL(car).toFixed(1) + ' L', fuelL(car) < 5 && '#f1c40f']];
   if (lvl >= 3) L.push(['AFR', afr ? afr.toFixed(1) : '—', afr > 13.6 && s.thr > 0.85 && '#ff5a4e'], ['BOOST', (boost > 0 ? '+' : '') + boost.toFixed(2) + ' bar'], ['KNOCK', s.knockT > 0 ? 'YES' : 'none', s.knockT > 0 && '#ff5a4e'], ['MISFIRE', s.mf > 0.05 ? Math.round(s.mf * 100) + ' %' : 'none', s.mf > 0.05 && '#ff5a4e']);
   const rowH = (lvl >= 3 ? 11.6 : 13.5) * u; for (const r of L) { val(r[0], String(r[1]), y, r[2]); y += rowH; }
   const codes = D.codes || new Map(), cx0 = 136 * u;
@@ -11116,7 +11138,7 @@ function gauges(D) { // the dials, the pedals and the steering wheel in the cock
   const boost = A.hasTurbo ? (s.bf || 0) * A.boostBar * thr - 0.6 * (1 - thr) : s.on ? -0.6 * (1 - s.thr) : 0, afr = !s.on ? 0 : s.thr > 0.85 ? 12.6 * Math.max(1, A.lean(s.rpm)) : s.thr < 0.03 && s.rpm > 1500 ? 18.5 : 14.7 - Math.max(0, s.thr - 0.5) * 6;
   for (const nd of N.list) {
     const k = nd.userData.needle, K = DIALK[k] || DIALK.speed, mx = nd.userData.max; let f = 0;
-    if (k === 'speed') f = cl && cl.c < 0.2 ? 0 : Math.max(0, s.v) * 3.6 / (mx || 280); // a worn-out cluster: the speedo cable has snapped
+    if (k === 'speed') f = cl && cl.c < 0.2 ? 0 : Math.abs(s.v) * 3.6 / (mx || 280); // a worn-out cluster: the speedo cable has snapped
     else if (k === 'tach') f = s.rpm / ((mx || A.rl * 1.15 / 1000) * 1000);
     else if (!live) f = 0; // the electric gauges drop back with the ignition off
     else if (k === 'fuel') f = fuelL(D.car) / Math.max(1, tankL(D.car));
@@ -11141,6 +11163,7 @@ const raceProg = (tr, o) => o.cross + o.f / tr.n; // laps started + how far roun
 function crossLine(D, o, f0, f1, isMe) { // detect the start/finish line and count laps
   const tr = D.circ, n = tr.n;
   if (f1 > n * 0.45 && f1 < n * 0.55) o.cp = true;
+  if (f0 < n * 0.2 && f1 > n * 0.8) o.cp = false; // backed over the line: the half lap before it doesn't count again
   if (f0 > n * 0.8 && f1 < n * 0.2) {
     if (!o.cp) return; o.cp = false;
     if (o.lapStart != null) { const lt = D.t - o.lapStart; o.laps.push(lt); if (isMe) { const best = Math.min(...o.laps); dmsg('Lap ' + o.laps.length + ': ' + fmtT(lt) + (lt <= best && o.laps.length > 1 ? ' · best' : ''), 2.5); } }
@@ -11225,7 +11248,7 @@ function circFrame(dt) {
   D.bank = bankR; D.gLat = -GRAV * Math.sin(bankR); D.bankN = Math.max(0.3, Math.cos(bankR) + Math.max(0, -Math.max(0, s.v) * D.r / GRAV * Math.sign(bankR || 1)) * Math.abs(Math.sin(bankR)));
   D.py = elevAt(tr, loc.i, loc.q);
   D.tow += (towOf(D, D.px, D.pz, D.h, true) - D.tow) * Math.min(1, dt * 3);
-  const v = Math.max(0, s.v), muE = Math.min(A.latF, A.latR) * D.gk * CORNERK * GRAV, delta = -D.steer * Math.min(0.7, Math.max(0.7 / (1 + v * v / 140), (A.wb * muE / Math.max(1, v * v) + 0.14) * 1.5) * (1 + ((A.steerQ || 1) - 1) * 0.5)); // ~40° of lock when parking; at speed, all the tyres can use
+  const v = Math.max(0, s.v), va = Math.abs(s.v), muE = Math.min(A.latF, A.latR) * D.gk * CORNERK * GRAV, delta = -D.steer * Math.min(0.7, Math.max(0.7 / (1 + va * va / 140), (A.wb * muE / Math.max(1, va * va) + 0.14) * 1.5) * (1 + ((A.steerQ || 1) - 1) * 0.5)); // ~40° of lock when parking; at speed, all the tyres can use
   const pv = s.v, res = (D.res0 || 0) + (tallG ? A.kg * GRAV * (0.08 + 0.004 * v) : sf === 'grass' ? A.kg * GRAV * (0.05 + 0.002 * v) : sf === 'gravel' ? A.kg * GRAV * (0.2 + 0.006 * v) : 0) * (1 - 0.45 * (A.ofr || 0));
   const flats = D.w.filter(w => w.punct).length;
   wxWheels(D, loc); const WX = D.wx, wxs = wxSurf(D, sf); // the weather: wet tread, standing water, ice, snow on the track
@@ -11317,7 +11340,7 @@ function circFrame(dt) {
   if (D.C.night) nightStep(D.C.night, D.px, D.pz, cam);
   fxStep(D.C, dt);
   // HUD
-  $('#dspd').firstChild.textContent = Math.round(s.v * 3.6); $('#dgear').textContent = s.gear === 0 ? 'N' : s.gear;
+  $('#dspd').firstChild.textContent = Math.round(Math.abs(s.v) * 3.6); $('#dgear').textContent = gearTxt(s);
   const rp = clamp(s.rpm / A.rl, 0, 1.05), ri2 = $('#drpm'); ri2.style.width = Math.min(100, rp * 100) + '%'; ri2.classList.toggle('red', rp > 0.92);
   $('#dinfo').textContent = `${Math.round(s.rpm)} rpm · ${Math.round(s.temp)} °C` + (s.on ? '' : ' · ENGINE OFF') + (sf === 'grass' ? (tallAt(D.C, D.hint, D.q) ? ' · in the long grass' : ' · on the grass') : sf === 'gravel' ? ' · in the gravel' : sf === 'pit' ? ' · pit lane' : '') + (G.esc === false ? '' : D.escOn > 0 ? ' · ESC' : '') + (D.absT > 0 ? ' · ABS' : '') + (D.tcT > 0 ? ' · TC' : '') + fuelTxt(D) + nosTxt(D);
   const mm = D.C.mapP(D.px, D.pz), me = $('#rmme'); me.setAttribute('cx', mm[0]); me.setAttribute('cy', mm[1]);
@@ -11749,8 +11772,9 @@ function driveKey(k) {
     if (D.race && D.phase !== 'done') D.quit = 1;
     endDrive(); return;
   }
-  if (k === 'r' && D.s.on) { D.s.shift(1); }
-  if (k === 'f') D.s.shift(-1);
+  if (k === 'r') { D.s.why = ''; if (D.s.on || D.s.gear < 0) D.s.shift(1); }
+  if (k === 'f' && !D.s.shift(-1) && D.s.why) dmsg(D.s.why, 1.5);
+  if (k === 'r' && D.s.why) dmsg(D.s.why, 1.5);
   if (k === 't') backOnTrack();
   if (k === 'v' && D.circ) D.cam = (D.cam + 1) % 4;
   if (k === 'p') extUse(D, 0);
