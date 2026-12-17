@@ -836,6 +836,15 @@ const lk = p => { const tt = tierOf(p); return tt.lk ?? p.tier; }; // which look
 // classes for the existing tiers
 const CLSX = { head: ['stock', 'sport'], piston: ['stock', 'sport'], crank: ['stock', 'sport'], cam: ['stock', 'sport', 'race'], vcover: ['stock', 'street'], carb: ['stock', 'street', 'sport'], intake: ['stock', 'sport'], afh: ['stock', 'street'], man: ['stock', 'sport'], dist: ['stock', 'street'], coil: ['stock', 'street'], wires: ['stock', 'street'], plug: ['stock', 'street'], fpump: ['stock', 'sport'], rad: ['stock', 'race'], fan: ['stock', 'street'], alt: ['stock', 'street'], bat: ['stock', 'street'], fly: ['stock', 'sport'], clutch: ['stock', 'sport', 'race'], gbox: ['stock', 'street', 'race'], axle: ['stock', 'sport'], muff: ['stock', 'sport', 'race'], sway: ['stock', 'sport'], arm: ['stock', 'sport'], spring: ['stock', 'sport'], shock: ['stock', 'sport'], disc: ['stock', 'sport'], cal: ['stock', 'sport'], pads: ['stock', 'sport'], tire: ['stock', 'stock', 'sport', 'race', 'race'], rim: ['stock', 'street', 'sport'] };
 for (const [t, cl] of Object.entries(CLSX)) cl.forEach((c, i) => { if (T[t].tiers[i] && !T[t].tiers[i].cls) T[t].tiers[i].cls = c; });
+// Every engine has a factory, a sleeved and an aluminium race block; the 14.0 L W16 hybrid has two more of its own
+// (only: the one engine a block is made for). A forged billet block
+// is stronger (it wears half as fast), lives longer and revs higher; the race block has closed decks, bigger bores and a
+// dry sump: more power, higher revs, less weight. Priced from the engine's own block (pm), and every one of them —
+// the factory block too — is sold only for a win of The Absolute Coupe, like the engine itself.
+T.block.tiers.push(
+  { n: 'Forged billet block', p: 900, pm: 1.5, str: 1, life: 1.6, rl: 300, eff: 1.015, cls: 'sport', lv: 12, only: 'w16_140h' },
+  { n: 'Closed-deck billet block · dry sump', p: 900, pm: 2.4, str: 1, life: 2.2, rl: 600, eff: 1.04, km: 0.82, cls: 'race', lv: 12, only: 'w16_140h' });
+const tierFor = (t, i, e) => { const x = T[t].tiers[i]; return !!x && (!x.only || x.only === e); }; // a version made for one engine only
 for (const t of Object.values(T)) t.tiers.forEach((x, i) => { if (!x.cls) x.cls = i === 0 ? 'stock' : 'sport'; });
 // paint finishes (Paint & tuning): looks only, no weight change
 // (carbon fibre is no longer a paint finish: it's a set of real carbon parts, in the shop and the body kits)
@@ -1487,7 +1496,7 @@ const KITS = [
 const KITG = { turbo: 'Turbo kits', engine: 'Engine tuning kits', chassis: 'Chassis kits', body: 'Body kits', interior: 'Interior kits', fit: 'Compatibility kits' };
 function pickTier(t, cls, mat) { // the best part of a class (or, asked for a material, the plainest part of that class in it)
   let best = -1; const L = T[t].tiers;
-  L.forEach((x, i) => { if (x.cls !== cls) return; if (mat ? (x.mat || (i ? null : 'steel')) !== mat : x.nk) return; if (best < 0 || (mat ? x.p < L[best].p : x.p > L[best].p)) best = i; });
+  L.forEach((x, i) => { if (x.cls !== cls || x.only) return; if (mat ? (x.mat || (i ? null : 'steel')) !== mat : x.nk) return; if (best < 0 || (mat ? x.p < L[best].p : x.p > L[best].p)) best = i; });
   return best < 0 ? null : best;
 }
 function kitFor(car, K) { // the parts this kit would put on this car (skips what's already there)
@@ -1722,7 +1731,7 @@ function analyze(car) {
     ringW += pi ? Math.max(0, 0.45 - pi.c) : 0.5;
   }
   A.misAvg = misSum / n; A.misMax = Math.max(...A.cyl.map(x => x.mis));
-  const engEff = (outSum / n) * (effT / n) * tv('dist', 'eff', 1) * tv('coil', 'eff', 1) * tv('wires', 'eff', 1) * (1 - chainOff);
+  const engEff = (outSum / n) * (effT / n) * tv('dist', 'eff', 1) * tv('coil', 'eff', 1) * tv('block', 'eff', 1) * tv('wires', 'eff', 1) * (1 - chainOff);
 
   // ---------- breathing ----------
   const cam = P.cam ? tierOf(P.cam) : { pk: 1, sh: 1, lo: 1, idle: 0 };
@@ -6656,7 +6665,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-17.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-17.3', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
@@ -7014,6 +7023,8 @@ function swapPlan(car, src) { // src: an engine id (a new crate engine) or a cra
   if (!o.why && !bayEmpty(car) && !pullList(car)) o.why = 'the old engine can’t come out: something fixed is in the way';
   return o;
 }
+const flKeep = car => JSON.parse(JSON.stringify(car.fl)); // the fluid levels before a job that drains some of them
+function flBack(car, f0) { for (const k in f0) if (car.fl[k] && f0[k] && car.fl[k].l < f0[k].l) car.fl[k].l = f0[k].l; }
 function doSwap(car, src) {
   if (UI.busy || !car) return false;
   const P = swapPlan(car, src); if (P.why) { toast(P.why[0].toUpperCase() + P.why.slice(1), 'bad'); return false; }
@@ -7023,7 +7034,7 @@ function doSwap(car, src) {
   let kitP = null;
   if (P.kit >= 0) { book(-P.kitCost, 'part', null, T.swap.tiers[P.kit].n); kitP = newPart('swap', P.kit, 1, car.m, P.e); kitP.k = true; kitP.pp = P.kitCost; kitP.for = 'swap'; car.box.push(kitP); }
   q.k = true; car.box.push(q); save(); // the new engine (and kit) wait in the hotbar: if the page closes halfway, nothing is lost
-  const oldE = carEng(car), list = bayEmpty(car) ? [] : pullList(car), objs = list.map(k => car.parts[k]), seized = car.seized;
+  const oldE = carEng(car), list = bayEmpty(car) ? [] : pullList(car), objs = list.map(k => car.parts[k]), seized = car.seized, f0 = flKeep(car);
   const pack = new Set(crateSlots(car.m, oldE).map(s => s.k)); for (const s of carSlots(car)) if (s.t === 'turbo') pack.add(s.k); // a turbo goes with the engine it was bolted on
   const full = pack.size;
   if (UI.win) closeWin(); if (SC.car === car) setLayer('engine');
@@ -7043,7 +7054,7 @@ function doSwap(car, src) {
     }
     const had = new Set(car.box.filter(x => x !== q));
     if (!installCrate(car, q)) { toast('The new engine is in the hotbar — fit it from there', 'bad'); refresh(); return; }
-    if (car.fl.cool) car.fl.cool = { q: 1, l: 1 };
+    if (car.fl.cool) car.fl.cool = { q: 1, l: 1 }; flBack(car, f0);
     const back = [...access, ...car.box.filter(x => !had.has(x))].filter(x => car.box.includes(x)), sl = carSlots(car);
     for (const p of back) if (old && !sl.some(s => s.t === p.t)) { car.box.splice(car.box.indexOf(p), 1); let k = p.from || p.t; if (old.parts[k]) k += '_' + p.u; delete p.for; old.parts[k] = p; }
     const rl = refitList(car).filter(x => back.includes(x));
@@ -7055,6 +7066,33 @@ function doSwap(car, src) {
   };
   runSeq(list.map(k => () => removePart(car, k)), clamp(2400 / Math.max(1, list.length), 35, 120), finish);
   return true;
+}
+function reblock(car, q) {
+  if (UI.busy || !car || !car.parts.block || q.e !== carEng(car)) return false;
+  const path = pathTo(car, 'block'); if (!path) { toast('The block can’t come out: something fixed is in the way', 'bad'); return false; }
+  const i = G.inv.indexOf(q); if (i >= 0) { G.inv.splice(i, 1); car.box.push(q); } q.for = 'block'; save();
+  const objs = path.map(k => car.parts[k]), f0 = flKeep(car);
+  if (SC.car === car) setLayer('engine');
+  runSeq([...path.map(k => () => removePart(car, k)), () => removePart(car, 'block')], clamp(2400 / (path.length + 1), 35, 120), () => {
+    if (car.parts.block || !fitPart(car, 'block', q, car.box)) { toast('The new block is in the hotbar — fit it from there', 'bad'); refresh(); return; }
+    car.fl.oil = { q: Math.max(car.fl.oil.q, 0.95), l: 1 }; if (car.fl.cool) car.fl.cool = { q: 1, l: 1 }; flBack(car, f0);
+    const rl = refitList(car).filter(x => objs.includes(x));
+    runSeq(rl.map(x => () => fitPart(car, x._k, x, car.box)), clamp(1800 / Math.max(1, rl.length), 40, 140), () => {
+      const left = objs.filter(x => car.box.includes(x)).length;
+      toast('The ' + tierOf(q).n.toLowerCase() + ' is in' + (left ? ' — ' + left + ' part' + (left > 1 ? 's' : '') + ' still in the hotbar (Fit all)' : ' and everything is back on it') + ' · oil and coolant filled · the old block is in the hotbar', left ? '' : 'good'); save();
+    });
+  });
+  return true;
+}
+function blockRows(car) { // in the block's card: the other blocks this engine can be built on
+  const e = carEng(car), E = ENG[e], cur = car.parts.block, ix = T.block.tiers.map((x, i) => i).filter(i => tierFor('block', i, e));
+  if (ix.length < 2 || !cur) return '';
+  let h = `<h4>Engine block</h4><p class="small dim">The ${esc(E.n)} can be built on ${ix.length} blocks. Press a button and everything comes off the old block, the new one goes in and everything goes back on.${E.win ? ' Each new block uses one of your ' + WINR[E.win].replace('the ', '') + ' wins.' : ''}</p><div class="buys">`;
+  for (const i of ix) {
+    const tt = T.block.tiers[i], mine = [...car.box, ...G.inv].find(q => q.t === 'block' && q.e === e && q.tier === i && q !== cur), pr = priceOf('block', i, e), lk = (tt.lv && level() > 0 && level() < tt.lv) ? 'level ' + tt.lv : E.win && !mine ? engLock(E) : '';
+    h += `<div class="buy"><div><span class="cls c-${tt.cls}">${CLS[tt.cls]}</span> <b>${esc(tt.n)}</b>${cur.tier === i ? ' <small class="dim">(fitted)</small>' : ''}<small>${tierInfo('block', i)}${mine ? ' · yours: ' + pct(mine.c) + ' in the ' + (car.box.includes(mine) ? 'hotbar' : 'Stock') : ''}${lk && cur.tier !== i ? ' · <span class="w">' + esc(lk) + '</span>' : ''}</small></div>${cur.tier === i ? '' : mine ? `<button class="btn pri" data-act="blockfit" data-u="${mine.u}">Fit it</button>` : `<button class="btn" data-act="blockbuy" data-tier="${i}" ${lk || G.money < pr ? 'disabled' : ''}>Buy and fit · ${money(pr)}</button>`}</div>`;
+  }
+  return h + '</div>';
 }
 function eswapWin(car) {
   const e = carEng(car), E = ENG[e], M = MB[car.m], empty = bayEmpty(car);
@@ -7119,16 +7157,17 @@ function partOn(car, p, on) { // a bought part fitted to (or taken off) a car co
 // engines sold only to the winner of a race (E.win): every win of it lets you buy one (G.etok counts what is left to buy)
 const WINR = { abs: 'the Absolute Coupe' };
 const engTok = E => E.win ? (G.etok && G.etok[E.win]) || 0 : Infinity;
-const engLock = E => E.win && engTok(E) < 1 ? 'Win ' + WINR[E.win] + ' (Grand Prix circuit, Race day) to buy one — one engine for every win' : '';
+const engLock = E => E.win && engTok(E) < 1 ? 'Win ' + WINR[E.win] + ' (Grand Prix circuit, Race day) to buy one — every win buys one engine or one of its blocks' : '';
 const engTokTxt = E => E.win && engTok(E) > 0 ? engTok(E) + ' to buy from your ' + WINR[E.win].replace('the ', '') + ' win' + (engTok(E) > 1 ? 's' : '') : '';
 function buyPart(t, tier, mid, eng) {
   const tt = T[t].tiers[tier]; if (tt.lv && level() < tt.lv) { toast('Needs level ' + tt.lv, 'bad'); return null; }
-  if ((t === 'crate' || t === 'block') && eng && ENG[eng].win) { const lk = t === 'block' ? 'The ' + ENG[eng].n + ' is only sold as a complete engine' : engLock(ENG[eng]); if (lk) { toast(lk, 'bad'); return null; } }
+  if ((t === 'crate' || t === 'block') && eng && ENG[eng].win) { const lk = engLock(ENG[eng]); if (lk) { toast(lk, 'bad'); return null; } }
+  if (t === 'block' && !tierFor('block', tier, eng)) { toast('That block is made for the ' + ENG[tt.only].n, 'bad'); return null; }
   if (t === 'block' && eng && ENG[eng].lv > level()) { toast('Needs level ' + ENG[eng].lv, 'bad'); return null; }
   const pr = t === 'crate' ? crateCost(eng) : priceOf(t, tier, eng);
   if (G.money < pr) { toast('Not enough cash', 'bad'); return null; }
   book(-pr, 'part', null, t === 'crate' ? 'Crate engine · ' + ENG[eng].n : T[t].tiers[tier].n); const p = newPart(t, tier, 1, mid, eng); p.k = true; p.pp = pr;
-  if (t === 'crate' && ENG[eng].win) G.etok[ENG[eng].win]--; // that win is used up
+  if ((t === 'crate' || t === 'block') && ENG[eng].win) G.etok[ENG[eng].win]--; // that win is used up (an engine, or one of its blocks)
   return p;
 }
 function buyKit(car, kid) {
@@ -7619,6 +7658,7 @@ const waiting = (car, q) => !!(q.kit && q.kit !== carEng(car));
 function hbState(car, q, k = hbTarget(car, q)) {
   if (!k) return waiting(car, q) ? 'wait' : 'nofit';
   if (q.t === 'crate') return bayEmpty(car) ? 'ready' : 'blocked';
+  if (q.t === 'block' && k === 'block' && car.parts.block && q.e === carEng(car) && pathTo(car, 'block')) return 'swap';
   const s = slotOf(car, k);
   if (car.parts[k]) return T[s.t].fixed || blockers(car, k).length ? 'blocked' : 'swap';
   return canFit(car, k) ? 'blocked' : 'ready';
@@ -7656,6 +7696,7 @@ function whyBlocked(car, k) {
 function installQ(car, q, k = hbTarget(car, q)) { // fit a hotbar part, swapping out whatever is there
   if (!k) { toast(q.e && (q.t === 'crate' || q.t === 'block') && engFits(q.e, car.m, car) ? 'That engine ' + engFits(q.e, car.m, car) : q.t === 'tire' && tireWhy(car, q) ? 'Those tyres ' + tireWhy(car, q) : 'That part doesn’t fit the ' + MB[car.m].n + (q.e ? ' (it’s for the ' + ENG[q.e].n + ')' : ''), 'bad'); return false; }
   if (q.t === 'crate') { if (SC.edit && SC.layer !== 'engine') setLayer('engine'); if (!installCrate(car, q)) return false; toast('The ' + ENG[q.e].n + ' is in, oil included — fit the rest (Fit all) and top up the coolant in Service', 'good'); renderSide(); renderCard(); return true; }
+  if (q.t === 'block' && k === 'block' && car.parts.block && q.e === carEng(car)) return reblock(car, q);
   const s = slotOf(car, k); if (SC.edit && s.cat !== SC.layer) setLayer(s.cat);
   if (car.parts[k]) {
     if (T[s.t].fixed) return false;
@@ -7853,7 +7894,7 @@ function renderCard() {
   if (s.t === 'shell') h += frameSection(car);
   if (!t.fixed) {
     if (UI.buyOpen === undefined) UI.buyOpen = !isPhone();
-    const e = carEng(car), idx = t.tiers.map((x, i) => i).sort((a, b2) => CLSR[t.tiers[a].cls] - CLSR[t.tiers[b2].cls] || t.tiers[a].p - t.tiers[b2].p);
+    const e = carEng(car), idx = t.tiers.map((x, i) => i).filter(i => tierFor(t.id, i, e)).sort((a, b2) => CLSR[t.tiers[a].cls] - CLSR[t.tiers[b2].cls] || t.tiers[a].p - t.tiers[b2].p);
     const tg = buyTargets(car, k), n = tg.length, mm = s.t === 'tire' ? buySize(car, k) : 0, hi = s.t === 'tire' ? buyHi(car, k) : 0, inch = s.t === 'rim' ? buyIn(car, k) : 0;
     h += `<details class="more" id="buyd" ${UI.buyOpen ? 'open' : ''}><summary>${p ? 'Buy a replacement' : 'Buy new'}${t.tiers.length > 1 ? ' · tune it' : ''}</summary>`;
     if (s.w && t.any) { const opts = buyOpts(car, k); if (opts.length > 1) h += `<div class="seg" role="group" aria-label="Buy for">${opts.map(([v, lab]) => `<button class="chip${(UI.buyFor || 'one') === v ? ' on' : ''}" data-act="buyfor" data-v="${v}" aria-pressed="${(UI.buyFor || 'one') === v}">${lab}</button>`).join('')}</div>`; }
@@ -7899,7 +7940,7 @@ function frameSection(car) {
 }
 function engineSection(car) {
   const e = carEng(car), E = ENG[e], M = MB[car.m];
-  let h = `<h4>Engine</h4><p class="small"><b>${esc(E.n)}</b> · ${engHp(E)} hp new · ${E.cyl} cylinders · ${E.kg} kg${e !== M.eng ? ' · <span class="cls c-race">swapped</span>' : ''}</p>`;
+  let h = blockRows(car) + `<h4>Engine</h4><p class="small"><b>${esc(E.n)}</b> · ${engHp(E)} hp new · ${E.cyl} cylinders · ${E.kg} kg${e !== M.eng ? ' · <span class="cls c-race">swapped</span>' : ''}</p>`;
   if (!car.job) h += `<div class="bigacts"><button class="btn pri big" data-act="open" data-w="eswap">${bayEmpty(car) ? 'Fit an engine' : 'Swap the engine'} · one click</button></div>`;
   h += `<details class="more" id="swapd" ${UI.swapOpen ? 'open' : ''}><summary>Engine swap by hand</summary><p class="dim small">The ${esc(M.n)} takes ${MOUNTN[M.mount]} engines up to ${SZN[M.bay]} size${swapBay(car) ? `, and with its swap kit up to ${SZN[Math.min(5, M.bay + swapBay(car))]}` : M.bay < 5 ? ' (an engine swap kit from the Kits tab takes bigger ones)' : ''}. Pull the old engine, then drop in a complete <b>crate engine</b>, or fit a <b>bare block</b> and build it up part by part.${M.only ? ` It is built round its own <b>${esc(ENG[M.only].n)}</b>: any other engine needs an engine swap kit fitted first.` : ''}</p>`;
   const pl = bayEmpty(car) ? null : pullList(car);
@@ -7919,6 +7960,7 @@ function tierInfo(tid, i) {
   const tt = T[tid].tiers[i], o = [];
   const f = { flow: v => v !== 1 && 'flow ×' + v, cap: v => v !== 1 && (tid === 'clutch' ? 'holds ×' : tid === 'rad' ? 'cooling ×' : 'capacity ×') + v, pk: v => v > 1 && 'top-end +' + Math.round((v - 1) * 100) + '%', lo: v => v < 1 && 'low-end ' + Math.round((v - 1) * 100) + '%', eff: v => v > 1 && 'power +' + ((v - 1) * 100).toFixed(1) + '%', mu: v => 'grip ' + v, lat: v => 'cornering ' + v, grip: v => v > 1 && 'handling +' + Math.round((v - 1) * 100) + '%', db: v => v + ' dB', life: v => 'lasts ×' + v, inr: v => v < 1 && 'lighter', lsd: v => v && 'limited slip', g5: v => v && '5 gears', close: v => v && 'close ratios', out: v => 'output ×' + v, ah: v => v + ' Ah', rl: v => v && '+' + v + ' rpm', fr: v => v > 1 && '+1.5% power', fade: v => v < 1 && 'less fade', bar: v => v + ' bar boost', spool: v => v > 0.45 ? 'spools late' : v < 0.35 ? 'spools early' : '', forged: v => v && 'takes high boost', cda: v => 'drag ' + (v < 0 ? '−' : '+') + Math.abs(v).toFixed(3) + ' m²', clF: v => 'front downforce +' + Math.round(-v * 188.8) + ' kg at 200 km/h', clR: v => 'rear downforce +' + Math.round(-v * 188.8) + ' kg at 200 km/h', cl: v => 'downforce +' + Math.round(-v * 188.8) + ' kg at 200 km/h', fl: v => 'diffuser ×' + (1 + v).toFixed(1), ram: v => '+' + (v * 100).toFixed(1) + ' % power at 250 km/h', vg: v => 'rear wing +' + Math.round((v - 1) * 100) + ' %', bc: v => 'brake cooling −' + Math.round((1 - v) * 100) + ' %' };
   if (tid === 'nos') return '+' + tt.shot + ' hp while you hold the button';
+  if (tid === 'block') return [tt.str ? 'stronger: wears half as fast' : 'the factory block', tt.rl ? 'revs ' + tt.rl + ' rpm higher' : '', tt.eff > 1 ? 'power +' + ((tt.eff - 1) * 100).toFixed(1) + '%' : '', tt.km && tt.km !== 1 ? Math.round(Math.abs(1 - tt.km) * 100) + (tt.km < 1 ? '% lighter' : '% heavier') : '', tt.life > 1 ? 'lasts ' + tt.life + '× as long' : ''].filter(Boolean).join(' · ');
   if (tid === 'emot') return tt.kw + ' kW (' + Math.round(tt.kw * 1.341) + ' hp) · ' + tt.kg + ' kg';
   if (tid === 'hvbat') return tt.kwh + ' kWh · up to ' + tt.kwo + ' kW · ' + tt.kg + ' kg';
   if (tid === 'inv') return Math.round(tt.eff * 100) + ' % efficient · up to ' + tt.kwo + ' kW';
@@ -8309,14 +8351,14 @@ function openWin(w, keep) {
     } else if (cat === 'swap') {
       for (const E2 of Object.values(ENG).sort((a, c2) => a.hp - c2.hp)) {
         const why = fitCar ? engFits(E2.id, fitCar.m, fitCar) : '', lk = E2.lv > level(), cc = crateCost(E2.id);
-        b += `<div class="card2">${PV.fail ? '' : pvBtn({ kind: 'eng', e: E2.id, m: pvEngModel(E2.id, fitCar) }, 'pveng', 'Look at the ' + E2.n + ' in 3D')}<h3 style="font-size:19px">${esc(E2.n)}</h3><p class="small dim">${engHp(E2)} hp${E2.hyb ? ' (' + E2.hp + ' petrol + ' + E2.hyb.hp + ' electric)' : ''} · ${E2.cyl} cylinders · ${E2.kg} kg · ${SZN[E2.sz]} · mounts ${E2.mt.split('').map(x => MOUNTN[x]).join(', ')}</p><p class="small">${E2.turbo !== undefined ? '<span class="cls c-race">factory turbo</span>' : E2.tc ? '<span class="cls c-street">turbo-ready</span>' : '<span class="cls c-stock">no turbo</span>'}</p>${fitCar ? `<p class="small">${why ? '✕ Not for the ' + esc(MB[fitCar.m].n) + ': ' + why : '✓ Fits the ' + esc(MB[fitCar.m].n)}${E2.id === e ? ' · fitted now' : ''}</p>` : ''}${lk ? `<span class="lock">Unlocks at level ${E2.lv}</span>` : ''}${E2.win ? `<p class="small"><b>${esc(engTokTxt(E2) || engLock(E2))}</b></p><div class="buy"><div>Pre-built crate engine<small>complete with its hybrid system — the only way it is sold</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="1" ${lk || engLock(E2) || G.money < cc ? 'disabled' : ''}>${money(cc)}</button></div></div>` : `<div class="buy"><div>Bare block<small>build it up part by part</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="0" ${lk || G.money < E2.p ? 'disabled' : ''}>${money(E2.p)}</button></div><div class="buy"><div>Engine kit<small>every part in a box — you build it</small></div><button class="btn" data-act="shopkit" data-e="${E2.id}" ${lk || G.money < engKitCost(E2.id) ? 'disabled' : ''}>${money(engKitCost(E2.id))}</button></div><div class="buy"><div>Pre-built crate engine<small>complete, ready to drop in</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="1" ${lk || G.money < cc ? 'disabled' : ''}>${money(cc)}</button></div></div>`}`;
+        b += `<div class="card2">${PV.fail ? '' : pvBtn({ kind: 'eng', e: E2.id, m: pvEngModel(E2.id, fitCar) }, 'pveng', 'Look at the ' + E2.n + ' in 3D')}<h3 style="font-size:19px">${esc(E2.n)}</h3><p class="small dim">${engHp(E2)} hp${E2.hyb ? ' (' + E2.hp + ' petrol + ' + E2.hyb.hp + ' electric)' : ''} · ${E2.cyl} cylinders · ${E2.kg} kg · ${SZN[E2.sz]} · mounts ${E2.mt.split('').map(x => MOUNTN[x]).join(', ')}</p><p class="small">${E2.turbo !== undefined ? '<span class="cls c-race">factory turbo</span>' : E2.tc ? '<span class="cls c-street">turbo-ready</span>' : '<span class="cls c-stock">no turbo</span>'}</p>${fitCar ? `<p class="small">${why ? '✕ Not for the ' + esc(MB[fitCar.m].n) + ': ' + why : '✓ Fits the ' + esc(MB[fitCar.m].n)}${E2.id === e ? ' · fitted now' : ''}</p>` : ''}${lk ? `<span class="lock">Unlocks at level ${E2.lv}</span>` : ''}${E2.win ? `<p class="small"><b>${esc(engTokTxt(E2) || engLock(E2))}</b></p><div class="buy"><div>Pre-built crate engine<small>complete with its hybrid system</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="1" ${lk || engLock(E2) || G.money < cc ? 'disabled' : ''}>${money(cc)}</button></div>${T.block.tiers.map((tt, i) => tierFor('block', i, E2.id) ? `<div class="buy"><div><span class="cls c-${tt.cls}">${CLS[tt.cls]}</span> ${esc(tt.n)}<small>${tierInfo('block', i)} · a bare block: build it up part by part, or fit it under your W16 from its block card</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="0" data-tier="${i}" ${lk || engLock(E2) || (tt.lv && level() < tt.lv) || G.money < priceOf('block', i, E2.id) ? 'disabled' : ''}>${money(priceOf('block', i, E2.id))}</button></div>` : '').join('')}</div>` : `<div class="buy"><div>Bare block<small>build it up part by part</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="0" ${lk || G.money < E2.p ? 'disabled' : ''}>${money(E2.p)}</button></div><div class="buy"><div>Engine kit<small>every part in a box — you build it</small></div><button class="btn" data-act="shopkit" data-e="${E2.id}" ${lk || G.money < engKitCost(E2.id) ? 'disabled' : ''}>${money(engKitCost(E2.id))}</button></div><div class="buy"><div>Pre-built crate engine<small>complete, ready to drop in</small></div><button class="btn" data-act="shopeng" data-e="${E2.id}" data-crate="1" ${lk || G.money < cc ? 'disabled' : ''}>${money(cc)}</button></div></div>`}`;
         if (fitCar && !fitCar.job) { const P = swapPlan(fitCar, E2.id); if (!P.no) b = b.replace(/<\/div>$/, `<div class="buy"><div>Swap it into the ${esc(MB[fitCar.m].n)} now<small>${P.why ? esc(P.why) : 'old engine to Stock' + (P.kit >= 0 ? ' · swap kit included' : '') + ' · one click'}</small></div><button class="btn pri" data-act="eswapgo" data-e="${E2.id}" ${P.why ? 'disabled' : ''}>Swap · ${money(P.cost)}</button></div></div>`); }
       }
     } else for (const t of Object.values(T)) {
       if (t.cat !== cat || t.fixed || t.noslot) continue;
       if (fitCar && !carSlots(fitCar).some(s => s.t === t.id)) continue;
       if (!fitCar && !t.gen) continue;
-      const idx = t.tiers.map((x, i) => i).sort((a, c2) => CLSR[t.tiers[a].cls] - CLSR[t.tiers[c2].cls] || t.tiers[a].p - t.tiers[c2].p);
+      const idx = t.tiers.map((x, i) => i).filter(i => tierFor(t.id, i, e)).sort((a, c2) => CLSR[t.tiers[a].cls] - CLSR[t.tiers[c2].cls] || t.tiers[a].p - t.tiers[c2].p);
       b += `<div class="card2"><h3 style="font-size:19px">${esc(t.n)}${t.opt ? ' <small class="dim">optional</small>' : ''}</h3>${idx.map(i => { const tt = t.tiers[i], lk = tt.lv && level() < tt.lv, pr = priceOf(t.id, i, e); return `<div class="buy">${PV.fail ? '' : pvBtn(tierSpec(t.id, i, fitCar), '', 'Look at the ' + tt.n + ' in 3D')}<div><span class="cls c-${tt.cls}">${CLS[tt.cls]}</span> ${esc(tt.n)}<small>${esc(tierInfo(t.id, i)) || '&nbsp;'}</small>${lk ? `<span class="lock">level ${tt.lv}</span>` : ''}</div><button class="btn" data-act="shopbuy" data-t="${t.id}" data-tier="${i}" ${lk || G.money < pr ? 'disabled' : ''}>${money(pr)}</button></div>`; }).join('')}</div>`;
     }
     b += '</div>';
@@ -8437,7 +8479,7 @@ function openWin(w, keep) {
     <h3>Turbos and kits</h3><p>Turbo-ready engines take a turbo and an intercooler; the others are built without one. Engines with a factory turbo still run with it removed — just slower. The <b>Kits</b> tab in the parts shop sells matched sets for the car on the lift (turbo kits, Stage 1–3 engine kits, suspension, brakes, wheels, body) for less than the parts one by one; they land in the hotbar, ready for <b>Fit all</b>. In <b>Engines</b> you can buy any engine pre-built (a crate engine), as a kit of every part to build yourself, or as a bare block.</p>
     <h3>Body kits and compatibility kits</h3><p><b>Body kits</b> add a front lip, side skirts, a rear diffuser and a spoiler: street kits are mostly looks, race kits press the car onto the road in fast corners for a little more drag. <b>Special aero parts</b> go further: <b>canards</b> on the front bumper corners press the nose down; a <b>flat undertray</b> cuts drag and lift, makes the diffuser work much harder and pulls down more the lower the car sits (until it scrapes — it also shields the sump and the exhaust from rocks); <b>vortex generators</b> on the back of the roof cut rear lift and make the wing work harder; a <b>swan-neck wing</b> hangs from above and makes more downforce for its drag than a GT wing; a <b>roof scoop</b> rams air into an engine behind the cabin (more power the faster you go — it never shows on the dyno); <b>aero wheel covers</b> cut drag but leave the brakes hotter. The Time-attack and Low-drag kits put a set together. <b>Compatibility kits</b> let parts in that the car was never built for. <b>Wide arches</b> take tyres wider than the factory sizes. A <b>lift kit</b> takes taller off-road tyres, and an all-terrain tyre with a lift is much better on grass and gravel. An <b>engine swap kit</b> takes an engine one size bigger than the bay, and a big-block kit two sizes; the engine still has to sit the same way round. A swap kit goes in with the engine out, and a lift kit with the springs off. Bigger wheels (+1 to +3 in) are a size option when you buy rims.</p>
     <h3>Engine swaps</h3><p><b>The quick way:</b> with your car on the lift, press <b>Swap engine</b> on the car card (or <kbd>W</kbd>), pick an engine and press <b>Swap</b>. You pay once. The old engine comes out whole and goes into your <b>Stock</b> as one used engine, with its wear and upgrades — swap it into another car later, or sell it. If the new engine is bigger than the bay, the right engine swap kit is fitted for you and its price is included. The new engine goes in with oil and coolant. Customer cars keep their own engine.</p><p><b>By hand:</b> every engine bay takes engines of a certain size and layout (front, crossways, rear or mid). On the engine block’s card, <b>Remove all … in the way</b> strips the engine; then take the block out and fit a new <b>bare block</b> (build it up part by part — <b>Buy missing</b> in the hotbar helps) or drop in a complete <b>crate engine</b>.</p>
-    <h3>The Apollo IE and the hybrid W16</h3><p>The <b>Apollo Intensa Emozione</b> is sold new in the <b>Car market</b> for ${money(MB.ie.price)}, from level ${MB.ie.lvl} — <b>without an engine</b>. It is built round the <b>14.0 L quad-turbo W16 hybrid</b>: 2,050 hp from the petrol engine and 750 more from three electric motors, 2,800 hp together. That engine costs ${money(ENG.w16_140h.crate)} and is sold only to winners of <b>The Absolute Coupe</b> (Drive → Circuits, level 12): <b>every win lets you buy one</b>. It is the most complex engine there is — on top of its 16 cylinders and four turbos it has a motor at each front wheel and one on the gearbox, a high-voltage battery behind the seats, an inverter, a hybrid control unit, the orange high-voltage harness and a battery cooler. The motors push from a standstill and charge the battery under braking; the petrol engine tops it up while you cruise, and it is plugged in overnight at the garage. Watch <b>EV %</b> on the dash: a flat or overheated battery gives less power, and a hybrid fault leaves you on petrol alone. Any other engine goes into the Apollo only with an <b>engine swap kit</b> fitted first; the hybrid W16 fits mid-engined four-wheel-drive cars (Veyron, Diablo VT, Apollo).</p>
+    <h3>The Apollo IE and the hybrid W16</h3><p>The <b>Apollo Intensa Emozione</b> is sold new in the <b>Car market</b> for ${money(MB.ie.price)}, from level ${MB.ie.lvl} — <b>without an engine</b>. It is built round the <b>14.0 L quad-turbo W16 hybrid</b>: 2,050 hp from the petrol engine and 750 more from three electric motors, 2,800 hp together. That engine costs ${money(ENG.w16_140h.crate)} and is sold only to winners of <b>The Absolute Coupe</b> (Drive → Circuits, level 12): <b>every win lets you buy one</b>. It is the most complex engine there is — on top of its 16 cylinders and four turbos it has a motor at each front wheel and one on the gearbox, a high-voltage battery behind the seats, an inverter, a hybrid control unit, the orange high-voltage harness and a battery cooler. The motors push from a standstill and charge the battery under braking; the petrol engine tops it up while you cruise, and it is plugged in overnight at the garage. Watch <b>EV %</b> on the dash: a flat or overheated battery gives less power, and a hybrid fault leaves you on petrol alone. Any other engine goes into the Apollo only with an <b>engine swap kit</b> fitted first; the hybrid W16 fits mid-engined four-wheel-drive cars (Veyron, Diablo VT, Apollo).</p><p>The hybrid W16 can be built on five <b>engine blocks</b>: the factory block (${money(priceOf('block', 0, 'w16_140h'))}), the <b>sleeved race block</b> and the <b>aluminium race block</b> every engine can have (${money(priceOf('block', 1, 'w16_140h'))} and ${money(priceOf('block', 2, 'w16_140h'))}), and two made only for it: a <b>forged billet block</b> (${money(priceOf('block', 3, 'w16_140h'))}: wears half as fast, lasts longer, revs 300 rpm higher, a little more power) and a <b>closed-deck billet block</b> with a dry sump (${money(priceOf('block', 4, 'w16_140h'))}: bigger bores — 4% more power, 600 rpm more, 18% lighter). Each one uses a win of The Absolute Coupe, like the engine. Select the engine block in edit mode and press <b>Buy and fit</b>: everything comes off the old block, the new one goes in, and everything goes back on. The old block waits in the hotbar — fit it back for free whenever you like. (<b>Buy and fit</b> works the same for every engine's blocks.)</p>
     <h3>Taking a car apart</h3><p>Every part is a real piece of the 3D car. Parts only come off in the right order: to get to the pistons you take off the air filter, carburettor, plug leads, valve cover, timing chain, cylinder head, head gasket and the oil pan first; to reach the brake pads, the tyre, wheel and caliper. The part card shows what is in the way, and one button takes all of it off in the right order. <b>Refit all removed parts</b> in the parts list puts the originals back. A part’s condition shows once you can reach it.</p>
     <h3>Every part matters</h3><p>The engine, brakes and grip are simulated from every fitted part: a dead plug misfires its cylinder, a gummed carb starves the engine, a slipping clutch caps the torque, a sticking caliper pulls the car sideways, a broken fan belt overheats it and flattens the battery. Fluids drain when you remove the oil pan, radiator or gearbox — refill them in Service.</p>
     <h3 class="kb-only">Keys</h3><table class="tbl kb-only"><tbody><tr><th>Click / drag / scroll</th><td>Select a part · rotate · zoom (right-drag pans)</td></tr><tr><th>/</th><td>Search the parts on this car (in edit mode): type a name like brake, plug or door — matches glow on the car</td></tr><tr><th>X or Delete</th><td>Remove the selected part (or everything in its way)</td></tr><tr><th>R</th><td>Refit all removed original parts</td></tr><tr><th>↑ ↓</th><td>Step through the parts list</td></tr><tr><th>E</th><td>Edit mode on / off</td></tr><tr><th>1 2 3</th><td>Body · Chassis · Engine view</td></tr><tr><th>L · C · H</th><td>Lift · condition colours · reset view</td></tr><tr><th>I</th><td>Inspect parts</td></tr><tr><th>O M S P B K T F D G Z Q Y J N</th><td>Orders · market · scrapyards · parking · shop · stock · paint · service · diagnose · drive · street races · online · dyno · honor · next day</td></tr><tr><th>Driving</th><td>W gas · S brake · A/D steer · R/F gears · Esc exit</td></tr></tbody></table>
@@ -8551,11 +8593,13 @@ ACT.sellid = d => { const c = carById(d.id); if (!c) return; G.lift !== c.id && 
 ACT.expand = () => { const cost = 2500 * (G.cap - 3); if (G.money < cost) return; book(-cost, 'garage', null, 'Parking space ' + (G.cap + 1)); G.cap++; toast('Parking now holds ' + G.cap + ' cars'); refresh(); };
 ACT.shopcat = d => { UI.shopCat = d.c; openWin('shop', true); };
 ACT.shopeng = d => {
-  const car = liftCar(), crate = d.crate === '1', p = buyPart(crate ? 'crate' : 'block', 0, car ? car.m : null, d.e); if (!p) return;
+  const car = liftCar(), crate = d.crate === '1', p = buyPart(crate ? 'crate' : 'block', crate ? 0 : +d.tier || 0, car ? car.m : null, d.e); if (!p) return;
   if (car && !engFits(d.e, car.m, car)) { car.box.push(p); UI.hbNew = p.u; toast('Bought — it’s in the ' + MB[car.m].n + '’s hotbar', 'good'); }
   else { G.inv.push(p); toast('Bought — it’s in the stock room'); }
   refresh();
 };
+ACT.blockbuy = d => { const car = liftCar(); if (!car || UI.busy) return; const p = buyPart('block', +d.tier, car.m, carEng(car)); if (!p) return; car.box.push(p); if (!reblock(car, p)) refresh(); };
+ACT.blockfit = d => { const car = liftCar(); if (!car) return; const q = [...car.box, ...G.inv].find(x => x.u === d.u); if (q) reblock(car, q); };
 ACT.eswapgo = d => { const car = liftCar(); if (!car) return; const src = d.u ? [...G.inv, ...car.box].find(q => q.u === d.u) : d.e; if (src) doSwap(car, src); };
 ACT.shopkit = d => { if (buyEngineKit(liftCar(), d.e)) refresh(); };
 ACT.shopbuy = d => {
@@ -10113,7 +10157,7 @@ TRACKS.push({ id: 'oval', n: 'Mesa Speedway', oval: 1, d: 'A 2.6 km oval with 24
 // hypercars (hard). Every win lets you buy one 14.0 L W16 hybrid (tok), the only way to get one.
 TRACKS.push({ id: 'abs', lay: 'gp', n: 'The Absolute Coupe', d: 'Three laps of the Grand Prix layout against the elite: Veyrons, Zondas, Diablos and F40s with every part maxed out, driven by the best. Win it and you may buy one 14.0 L W16 hybrid — the only way to get one.', w: 14, run: 13, laps: 3, lv: 12, fee: 20000, prize: [90000, 40000, 18000], xp: 3000, ai: ['titan', 'titan', 'kondor', 'bizon', 'furia', 'arktur'], up: 1, hard: 1, tok: 'abs', col: 0x5f7d40, pts: TRACKS.find(t => t.id === 'gp').pts });
 function hardAI(c) { // a rival for the Absolute Coupe: every part like new and the best version of it, on racing slicks
-  for (const p of Object.values(c.parts)) if (p && T[p.t] && !T[p.t].fixed && T[p.t].cat !== 'interior' && T[p.t].cat !== 'body') { p.c = Math.max(p.c, rnd(0.94, 1)); const tt = T[p.t].tiers, best = tt.reduce((b, x, i) => (x.lv || 1) <= 12 && !x.drag && (CLSR[x.cls] || 0) >= (CLSR[tt[b].cls] || 0) ? i : b, p.tier); if (p.t !== 'tire' && p.t !== 'rim' && p.t !== 'tank' && p.t !== 'shaft') p.tier = best; }
+  for (const p of Object.values(c.parts)) if (p && T[p.t] && !T[p.t].fixed && T[p.t].cat !== 'interior' && T[p.t].cat !== 'body') { p.c = Math.max(p.c, rnd(0.94, 1)); const tt = T[p.t].tiers, best = tt.reduce((b, x, i) => (x.lv || 1) <= 12 && !x.drag && (!x.only || x.only === p.e) && (CLSR[x.cls] || 0) >= (CLSR[tt[b].cls] || 0) ? i : b, p.tier); if (p.t !== 'tire' && p.t !== 'rim' && p.t !== 'tank' && p.t !== 'shaft') p.tier = best; }
   const sl = T.tire.tiers.findIndex(x => x.n === 'Racing slick'); if (sl >= 0) for (const w of WHEELS) if (c.parts['tire_' + w]) c.parts['tire_' + w].tier = sl;
   c.fuel = tankL(c) * 0.9;
 }
