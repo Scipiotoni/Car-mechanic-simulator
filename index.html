@@ -3520,18 +3520,62 @@ PB.canard = (g, grp, car, m, k, p) => { // dive planes on the bumper corners, th
   }
   return { out: [0.5, 0, 0.9] };
 };
-PB.floor = (g, grp, car, m, k, p) => { // flat from behind the front bumper to the rear axle, narrow past the wheels, wide between them; a carbon one rides on a skid plank
+function floorCuts(g, yF) { // the openings in a flat floor where the sump, gearbox, exhaust and diff hang through it, as [x0, x1, z0, z1] boxes
+  const C = [], b = g.bl / 2, hw = isB(g) ? 0.38 : g.cf === 'I' ? 0.25 : 0.29, box = (P, mg) => { const xs = P.map(q => q[0]), zs = P.map(q => q[2]); C.push([Math.min(...xs) - mg, Math.max(...xs) + mg, Math.min(...zs) - mg, Math.max(...zs) + mg]); };
+  const eb = []; for (const u of [-b - 0.27 - g.gbl, b + 0.2]) for (const w of [-hw, hw]) eb.push(g.E(u, 0, w)); // the engine with its pulleys and fan, and the gearbox behind it
+  if (g.mid) C.push([-99, Math.max(...eb.map(q => q[0])) + 0.03, -99, 99]); // a mid engine: the floor stops in front of the engine bay, which stays open underneath
+  else box(eb, 0.03);
+  if (!g.back) { // a front engine: the exhaust runs back under the floor, and the diff's nose pokes down at the rear axle
+    for (const two of twinEx(g) ? [false, true] : [false]) { const P = exhaustRoute(g, two).pts, r = two ? 0.024 : 0.026;
+      for (let i = 0; i + 1 < P.length; i++) { const A = P[i], B = P[i + 1], n = Math.abs(B[2] - A[2]) < 0.01 ? 1 : Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[2] - A[2]) / 0.08));
+        for (let s = 0; s < n; s++) { const pa = A.map((v, d) => v + (B[d] - v) * s / n), pb = A.map((v, d) => v + (B[d] - v) * (s + 1) / n); if (Math.min(pa[1], pb[1]) - r < yF + 0.01) box([pa, pb], 0.05); } } }
+    const mf = exhaustRoute(g).muf; box([[mf[0] - 0.3, 0, g.zEx - 0.12], [mf[0] + 0.3, 0, g.zEx + 0.12]], 0.02);
+    if (!g.ff) C.push([g.xrA - 0.06, g.xrA + 0.12, -0.1, 0.1]);
+  }
+  return C;
+}
+function floorGeo(pieces, cuts, yF, th) { // the floor plate: its outline (convex pieces side by side along x) with the cut-outs taken away, as one mesh
+  const xs = new Set(), zs = new Set(), X0 = pieces[0].x0, X1 = pieces[pieces.length - 1].x1, Zm = Math.max(...pieces.map(q => Math.max(...q.pts.map(p => Math.abs(p[1])))));
+  for (const q of pieces) { xs.add(q.x0); xs.add(q.x1); for (const p of q.pts) { xs.add(p[0]); zs.add(p[1]); } }
+  for (const c of cuts) { for (const x of [c[0], c[1]]) if (x > X0 && x < X1) xs.add(x); for (const z of [c[2], c[3]]) if (z > -Zm && z < Zm) zs.add(z); }
+  const XS = [...xs].sort((a, b) => a - b), ZS = [...zs].sort((a, b) => a - b), polys = [];
+  const clip = (poly, P) => { // Sutherland–Hodgman: the cell cut down to a convex piece (whose points run anticlockwise in x, z)
+    let out = poly; for (let i = 0; i < P.length && out.length; i++) { const A = P[i], B = P[(i + 1) % P.length], side = q => (B[0] - A[0]) * (q[1] - A[1]) - (B[1] - A[1]) * (q[0] - A[0]), inp = out; out = [];
+      for (let k = 0; k < inp.length; k++) { const S = inp[k], E = inp[(k + 1) % inp.length], sS = side(S), sE = side(E); if (sE >= -1e-9) { if (sS < -1e-9) out.push([S[0] + (E[0] - S[0]) * sS / (sS - sE), S[1] + (E[1] - S[1]) * sS / (sS - sE)]); out.push(E); } else if (sS >= -1e-9) out.push([S[0] + (E[0] - S[0]) * sS / (sS - sE), S[1] + (E[1] - S[1]) * sS / (sS - sE)]); } }
+    return out; };
+  for (let i = 0; i + 1 < XS.length; i++) for (let j = 0; j + 1 < ZS.length; j++) {
+    const xa = XS[i], xb = XS[i + 1], za = ZS[j], zb = ZS[j + 1], cx = (xa + xb) / 2, cz = (za + zb) / 2;
+    if (xb - xa < 1e-5 || zb - za < 1e-5 || cuts.some(c => cx > c[0] && cx < c[1] && cz > c[2] && cz < c[3])) continue;
+    const pc = pieces.find(q => cx >= q.x0 && cx <= q.x1); if (!pc) continue;
+    const poly = clip([[xa, za], [xb, za], [xb, zb], [xa, zb]], pc.pts); let ar = 0; for (let k = 0; k < poly.length; k++) { const A = poly[k], B = poly[(k + 1) % poly.length]; ar += A[0] * B[1] - B[0] * A[1]; }
+    if (Math.abs(ar) > 1e-7) polys.push(poly);
+  }
+  const pos = [], uv = [], ek = new Map(), key = (A, B) => { const a = A[0].toFixed(4) + ',' + A[1].toFixed(4), b = B[0].toFixed(4) + ',' + B[1].toFixed(4); return a < b ? a + '|' + b : b + '|' + a; };
+  const tri = (a, b, c, want) => { const n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+    for (const v of n[0] * want[0] + n[1] * want[1] + n[2] * want[2] < 0 ? [a, c, b] : [a, b, c]) { pos.push(...v); uv.push(v[0] * 2, v[2] * 2); } };
+  const yT = yF, yB = yF - th;
+  for (const P of polys) { for (let k = 1; k + 1 < P.length; k++) { tri([P[0][0], yT, P[0][1]], [P[k][0], yT, P[k][1]], [P[k + 1][0], yT, P[k + 1][1]], [0, 1, 0]); tri([P[0][0], yB, P[0][1]], [P[k][0], yB, P[k][1]], [P[k + 1][0], yB, P[k + 1][1]], [0, -1, 0]); }
+    for (let k = 0; k < P.length; k++) { const A = P[k], B = P[(k + 1) % P.length], kk = key(A, B), e = ek.get(kk); if (e) e.n++; else ek.set(kk, { n: 1, A, B, c: P.reduce((s, q) => [s[0] + q[0] / P.length, s[1] + q[1] / P.length], [0, 0]) }); } }
+  for (const { n, A, B, c } of ek.values()) { if (n > 1) continue; const o = [(A[0] + B[0]) / 2 - c[0], 0, (A[1] + B[1]) / 2 - c[1]]; // only the outer edges get a wall
+    tri([A[0], yT, A[1]], [B[0], yT, B[1]], [B[0], yB, B[1]], o); tri([A[0], yT, A[1]], [B[0], yB, B[1]], [A[0], yB, A[1]], o); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals(); return geo;
+}
+PB.floor = (g, grp, car, m, k, p) => { // flat from behind the front bumper to the rear axle, level with the sills, narrow past the wheels, wide between them, open where the sump, gearbox and exhaust hang below it; a carbon one rides on a skid plank
   const cf = p && tierOf(p).mat === 'carbon', mt = cf ? m.p(MS.carbon) : m.p(MS.alu), W2 = g.W / 2, zN = Math.max(0.22, g.tw - 0.16), zW = W2 - 0.07, th = cf ? 0.006 : 0.004;
-  const yF = Math.min(g.ys - 0.03, (g.ey ?? 0.2) - 0.145), a = g.xfA - g.ar - 0.03, b = g.xrA + g.ar + 0.03, x0 = Math.max(a + 0.06, g.xF - 0.26), x1 = g.xrA + 0.04;
-  const pts = [[x0, zN], [a, zN], [a - 0.06, zW], [b + 0.06, zW], [b, zN], [x1, zN], [x1, -zN], [b, -zN], [b + 0.06, -zW], [a - 0.06, -zW], [a, -zN], [x0, -zN]];
-  const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) sh.lineTo(q[0], q[1]);
-  const geo = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false }); geo.rotateX(Math.PI / 2); geo.translate(0, yF, 0); grp.add(new THREE.Mesh(geo, mt));
-  gSlab(grp, mt, [x0 - 0.002, yF - th / 2], [x0 + 0.09, yF + 0.04], -zN, zN, th); // the leading edge turns up into the bumper
-  const fx = m.p(MS.dark); for (let i = 0; i <= 6; i++) { const x = b + 0.1 + (a - b - 0.2) * i / 6; for (const sz of [1, -1]) gCyl(grp, fx, 0.009, 0.004, 'y', x, yF - th - 0.001, sz * (zW - 0.035), 8); } // quick-release fasteners down the edges
+  const yF = g.ys - 0.03, a = g.xfA - g.ar - 0.03, b = g.xrA + g.ar + 0.03, x0 = Math.max(a + 0.06, g.xF - 0.26), x1 = g.xrA + 0.04, cuts = floorCuts(g, yF);
+  const pieces = [{ x0: x1, x1: b, pts: [[x1, -zN], [b, -zN], [b, zN], [x1, zN]] }, { x0: b, x1: a, pts: [[b, -zN], [b + 0.06, -zW], [a - 0.06, -zW], [a, -zN], [a, zN], [a - 0.06, zW], [b + 0.06, zW], [b, zN]] }, { x0: a, x1: x0, pts: [[a, -zN], [x0, -zN], [x0, zN], [a, zN]] }];
+  grp.add(new THREE.Mesh(floorGeo(pieces, cuts, yF, th), mt));
+  const free = (xa, xb, za, zb) => { // the stretches of [xa, xb] along a strip z in [za, zb] that the cut-outs leave
+    let sp = [[xa, xb]]; for (const c of cuts) if (c[3] > za && c[2] < zb) sp = sp.flatMap(([u, v]) => c[1] <= u || c[0] >= v ? [[u, v]] : [...(c[0] > u ? [[u, c[0]]] : []), ...(c[1] < v ? [[c[1], v]] : [])]);
+    return sp.filter(([u, v]) => v - u > 0.06); };
+  const freeZ = (xa, xb) => { let sp = [[-zN, zN]]; for (const c of cuts) if (c[1] > xa && c[0] < xb) sp = sp.flatMap(([u, v]) => c[3] <= u || c[2] >= v ? [[u, v]] : [...(c[2] > u ? [[u, c[2]]] : []), ...(c[3] < v ? [[c[3], v]] : [])]); return sp.filter(([u, v]) => v - u > 0.06); };
+  const open = (x, z, r = 0.02) => cuts.some(c => x > c[0] - r && x < c[1] + r && z > c[2] - r && z < c[3] + r);
+  for (const [z0, z1] of freeZ(x0 - 0.002, x0 + 0.09)) gSlab(grp, mt, [x0 - 0.002, yF - th / 2], [x0 + 0.09, yF + 0.04], z0, z1, th); // the leading edge turns up into the bumper
+  const fx = m.p(MS.dark); for (let i = 0; i <= 6; i++) { const x = b + 0.1 + (a - b - 0.2) * i / 6; for (const sz of [1, -1]) if (!open(x, sz * (zW - 0.035))) gCyl(grp, fx, 0.009, 0.004, 'y', x, yF - th - 0.001, sz * (zW - 0.035), 8); } // quick-release fasteners down the edges
   if (cf) { // the skid plank down the middle, with titanium skid blocks let into it
-    gBox(grp, m.p(MS.plank), b + 0.05, x0 - 0.12, yF - th - 0.01, yF - th, -0.15, 0.15);
-    for (const x of [x0 - 0.3, (x0 + b) / 2, b + 0.15]) gCyl(grp, m.p(MS.chrome), 0.025, 0.004, 'y', x, yF - th - 0.011, 0, 12);
-  } else for (const z of [-0.3, 0, 0.3]) gBox(grp, mt, b + 0.08, a - 0.08, yF - th - 0.006, yF - th, z - 0.012, z + 0.012); // pressed stiffening ribs
+    for (const [u, v] of free(b + 0.05, x0 - 0.12, -0.15, 0.15)) gBox(grp, m.p(MS.plank), u, v, yF - th - 0.01, yF - th, -0.15, 0.15);
+    for (const x of [x0 - 0.3, (x0 + b) / 2, b + 0.15]) if (!open(x, 0, 0.03) && free(b + 0.05, x0 - 0.12, -0.15, 0.15).some(([u, v]) => x > u + 0.03 && x < v - 0.03)) gCyl(grp, m.p(MS.chrome), 0.025, 0.004, 'y', x, yF - th - 0.011, 0, 12);
+  } else for (const z of [-0.3, 0, 0.3]) for (const [u, v] of free(b + 0.08, a - 0.08, z - 0.012, z + 0.012)) gBox(grp, mt, u, v, yF - th - 0.006, yF - th, z - 0.012, z + 0.012); // pressed stiffening ribs
   return { out: [0, -0.9, 0] };
 };
 PB.rscoop = (g, grp, car, m, k, p) => { // a hump on the back half of the roof with its mouth facing forward
@@ -6665,7 +6709,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-17.3', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-17.4', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
