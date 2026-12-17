@@ -6656,7 +6656,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-16.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-17.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
@@ -9132,11 +9132,11 @@ function dragRival(r) {
   }
   return best;
 }
-// Drag nights keep a quiet tally (it is never shown): each win warms it, each loss cools it, and an hour of real time
+// Drag nights keep a quiet tally (it is never shown): each win warms it, each loss cools it, and half an hour of real time
 // away from drag racing clears it. While it is warm, the rival who turns up has had more done to the car — more torque, a
 // clutch to hold it, stickier tyres — until its quarter mile is as quick as yours, then a little quicker. So a car far
 // faster than the field (a maxed-out Veyron) can't make a living on the strip or down Main Street.
-const DH_RESET = 60 * 60 * 1000;
+const DH_RESET = 30 * 60 * 1000;
 const dHeat = () => { const h = G.dh; return h && Date.now() - (h.t || 0) < DH_RESET ? h.n || 0 : 0; };
 function dHeatNote(win) { const n = dHeat(); G.dh = { n: win ? Math.min(12, n + 1) : Math.max(0, n - 1), t: Date.now() }; }
 function dHeatTune(A, k) { const tq = A.tq; A.tq = (r, b) => tq(r, b) * (1 + k); A.clutchCap *= 1 + k; A.dhG = 1 + 0.9 * k; }
