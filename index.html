@@ -7045,7 +7045,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-29.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-29.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
@@ -10566,7 +10566,9 @@ TRACKS.push(
 );
 // ----- tracks and events made in the track editor (editor.html, opened by its own link; the game never links to it). Each entry is the
 // "track" from the editor's file. replaces: the id of a game track it takes the place of (rev: its records start again). lay: an event
-// run on another track's layout. City tracks (city: 1) are drawn on the 100 m street grid and join the night street races. -----
+// run on another track's layout. City tracks (city: 1) are drawn on the 100 m street grid and join the night street races.
+// An upload is kept online under its code (table editor_tracks: code, name, author, data). Save its data as a file and run
+// `node tools/add-track.js that-file.json` to put it here; the same tool adds a track file saved with the editor's File button. -----
 const EDTRACKS = [
 ];
 const TR_KEYS = ['id', 'n', 'd', 'w', 'run', 'laps', 'lv', 'fee', 'prize', 'xp', 'ai', 'up', 'col', 'theme', 'pts', 'city', 'rc', 'grid', 'oval', 'lay', 'hard', 'tok', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'tall', 'ads', 'marsh', 'stand1', 'stand2', 'noRace', 'noTT', 'noMP', 'noStreet', 'rev'];
@@ -10615,7 +10617,7 @@ function chE(v, u) { const N = v.length, i = Math.floor(u), t = u - i, e = t * t
 const chN = (v, u) => v[Math.round(u) % v.length];
 const kerbOn = (tr, i) => tr.kerbF && tr.kerbF[i] ? tr.kerbF[i] > 0 : Math.abs(tr.k[i]) >= 1 / 140;
 // a track's scenery theme: the old circuits keep theirs by name
-const thOf = tr => tr.theme || { harbour: 'harbour', pine: 'forest', costa: 'coast' }[tr.id] || 'country';
+function thOf(tr) { return tr.theme || { harbour: 'harbour', pine: 'forest', costa: 'coast' }[tr.id] || 'country'; }
 function smoothArr(a, r) { const n = a.length, o = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = -r; k <= r; k++) s += a[(i + k + n) % n]; o[i] = s / (2 * r + 1); } return o; }
 function curv(pts, r = 6) { // signed curvature (1/m), + = turning left
   const n = pts.length, k = new Float32Array(n);
