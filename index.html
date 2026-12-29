@@ -3002,7 +3002,7 @@ function carbonize(m) {
   const tex = cfTex();
   m.onBeforeCompile = sh => {
     sh.uniforms.cfMap = { value: tex };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCfP; varying vec3 vCfN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCfP = transformed; vCfN = objectNormal;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCfP; varying vec3 vCfN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCfP = transformed; vCfN = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCfP; varying vec3 vCfN; uniform sampler2D cfMap;')
       .replace('#include <color_fragment>', `#include <color_fragment>
   vec3 cfB = pow(abs(normalize(vCfN)), vec3(4.0)); cfB /= (cfB.x + cfB.y + cfB.z);
@@ -6612,8 +6612,8 @@ function txFx(m, kind, world) {
     txRm: { value: S.r }, txAOm: { value: S.ao }, txAm: { value: new THREE.Vector3(...S.alb) } };
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r); Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTxP, vTxN, vTxM0, vTxM1, vTxM2;').replace('#include <begin_vertex>', world ? '#include <begin_vertex>' : '#include <begin_vertex>\nvTxP = position; vTxN = objectNormal; vTxM0 = normalMatrix[0]; vTxM1 = normalMatrix[1]; vTxM2 = normalMatrix[2];');
-    if (world) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 wp = vec4(transformed, 1.0); vec3 wn = objectNormal;\n#ifdef USE_INSTANCING\n wp = instanceMatrix * wp; wn = mat3(instanceMatrix) * wn;\n#endif\n vTxP = (modelMatrix * wp).xyz; vTxN = mat3(modelMatrix) * wn; }');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTxP, vTxN, vTxM0, vTxM1, vTxM2;').replace('#include <begin_vertex>', world ? '#include <begin_vertex>' : '#include <begin_vertex>\nvTxP = position; vTxN = normal; vTxM0 = normalMatrix[0]; vTxM1 = normalMatrix[1]; vTxM2 = normalMatrix[2];');
+    if (world) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 wp = vec4(transformed, 1.0); vec3 wn = normal;\n#ifdef USE_INSTANCING\n wp = instanceMatrix * wp; wn = mat3(instanceMatrix) * wn;\n#endif\n vTxP = (modelMatrix * wp).xyz; vTxN = mat3(modelMatrix) * wn; }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TX_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
   vec3 txWt = txW(), txP = vTxP * txS; vec4 txRv = vec4(txRm, txAOm, 0.5, 1.0);
