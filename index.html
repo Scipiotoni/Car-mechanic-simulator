@@ -2969,7 +2969,7 @@ const MS = {
   iron: { c: 0x5c5f63, m: 0.5, r: 0.65, k: 'metal' }, dark: { c: 0x2a2b2e, m: 0.25, r: 0.7, k: 'metal' }, black: { c: 0x1f2023, m: 0.1, r: 0.75, k: 'plastic' },
   red: { c: 0xb3342a, m: 0.3, r: 0.5, k: 'metal' }, yellow: { c: 0xd9a320, m: 0.3, r: 0.5, k: 'metal' }, brass: { c: 0xb08a3a, m: 0.7, r: 0.4, k: 'metal' },
   blue: { c: 0x2f5fa0, m: 0.3, r: 0.5, k: 'metal' }, orange: { c: 0xd8762a, m: 0.2, r: 0.6, k: 'metal' }, white: { c: 0xeeeeea, m: 0, r: 0.6, k: 'plastic' },
-  seat: { c: 0x6a4a35, m: 0, r: 0.85, k: 'int' }, cabin: { c: 0x2c2c2f, m: 0, r: 0.8, k: 'int' }, primer: { c: 0x6f6a62, m: 0.2, r: 0.8, k: 'metal' },
+  seat: { c: 0x6a4a35, m: 0, r: 0.85, k: 'int', tx: 'vinyl' }, cabin: { c: 0x2c2c2f, m: 0, r: 0.8, k: 'int', tx: 'grain' }, primer: { c: 0x6f6a62, m: 0.2, r: 0.8, k: 'metal' },
   carbon: { c: 0x141619, m: 0.12, r: 0.42, k: 'plastic', cc: 0.5, ccr: 0.08, cf: 1 }, lamp: { c: 0xfff6d8, e: 0xffe9a0, ei: 0.25, t: 0.9, k: 'lamp' }, tail: { c: 0xc01c1c, e: 0x9a0000, ei: 0.3, t: 0.9, k: 'lamp' }, core: { c: 0x3a3c3f, m: 0.4, r: 0.7, k: 'metal' }
 };
 // woven carbon: a 2x2 twill texture (tows with a rounded sheen, stepping diagonally), mipmapped so it never shimmers,
@@ -3045,11 +3045,12 @@ function mk(spec) {
   if (spec.k === 'paint') m.envMapIntensity = spec.m > 0.9 ? 1 : 0.5 + spec.m * 0.4; // a bright room washes paint out; keep the colour rich
   if (spec.sh) m.sheen = new THREE.Color(spec.sh);
   if (spec.cf) carbonize(m);
-  if (spec.k === 'paint' && GFX.q !== 'lo') paintFx(m, spec);
-  if (GFX.q !== 'lo' && (spec.k === 'glass' || spec.k === 'chrome')) m.envMapIntensity = spec.k === 'glass' ? 1.25 : 1.15; // real reflections in the windows and the brightwork
   if (spec.e !== undefined) { m.emissive = new THREE.Color(spec.e); m.emissiveIntensity = spec.ei ?? 0.5; }
   if (spec.ds) m.side = THREE.DoubleSide;
   m.userData = { cf: spec.cf ? 1 : 0, base: new THREE.Color(spec.c), m0: m.metalness, r0: m.roughness, cc0: spec.cc || 0, kind: spec.k, op: spec.t ?? 1, emi: spec.e !== undefined ? new THREE.Color(spec.e) : new THREE.Color(0), ei: spec.ei ?? 0 };
+  if (spec.k === 'paint' && GFX.q !== 'lo') paintFx(m, spec);
+  if (spec.tx && GFX.q !== 'lo') txFx(m, spec.tx); // scanned leather, suede, velour, vinyl and grained plastic
+  if (GFX.q !== 'lo' && (spec.k === 'glass' || spec.k === 'chrome')) m.envMapIntensity = spec.k === 'glass' ? 1.25 : 1.15; // real reflections in the windows and the brightwork
   return m;
 }
 // geometry helpers ------------------------------------------------------
@@ -3796,7 +3797,7 @@ function upS(ci, fin) { // upholstery in this colour and finish (one spec object
   const k = ci + '.' + fin; if (UPS[k]) return UPS[k];
   const f = UPF[fin] || UPF.vinyl, c = new THREE.Color(ICOL[ci] ?? ICOL[0]);
   if (f.dk) c.lerp(new THREE.Color(0x131313), 1 - f.dk); if (f.lt) c.lerp(new THREE.Color(0xffffff), f.lt);
-  return UPS[k] = { c: c.getHex(), m: f.m, r: f.r, k: 'int', sm: 1 };
+  return UPS[k] = { c: c.getHex(), m: f.m, r: f.r, k: 'int', sm: 1, tx: { leather: 'leather', alc: 'suede', cloth: 'velour', vinyl: 'vinyl' }[fin] || 'vinyl' };
 }
 const icOf = car => Number.isInteger(car.ic) && ICOL[car.ic] !== undefined ? car.ic : hashStr(car.m + (car.u || '')) % 6; // the factory colour, or the one it was re-trimmed in
 const trimUp = car => { const t = car.parts && car.parts.trim; return t ? tierOf(t).up || 'vinyl' : null; }; // null: the trim is out, bare metal
@@ -6309,7 +6310,7 @@ function buildGarage(scene) {
   const S = (spec) => mk(spec);
   const floorTex = canvasTex(512, 512, (x, w, h) => { noise(x, w, h, '#8b877f', 0.12, 9000); x.strokeStyle = 'rgba(40,35,30,.55)'; x.lineWidth = 3; x.strokeRect(0, 0, w, h); for (let i = 0; i < 18; i++) { x.fillStyle = `rgba(40,30,20,${Math.random() * 0.12})`; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 60, 10 + Math.random() * 30, Math.random() * 3, 0, 7); x.fill(); } }, [9, 8]);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 16), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.92, metalness: 0 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.5); floor.receiveShadow = true; scene.add(floor);
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.5); floor.receiveShadow = true; scene.add(floor); SC.gfloor = floor.material;
   const yel = S({ c: 0xe2b420, r: 0.7 });
   const line = (x0, x1, z0, z1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0) || 0.08, 0.004, Math.abs(z1 - z0) || 0.08), yel); m.position.set((x0 + x1) / 2, 0.003, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); };
   line(-3.4, 3.4, 2.1, 2.1); line(-3.4, 3.4, -2.1, -2.1); line(-3.4, -3.4, -2.1, 2.1); line(3.4, 3.4, -2.1, 2.1);
@@ -6386,6 +6387,8 @@ function setGfx() {
   r.setPixelRatio(Math.min(window.devicePixelRatio || 1, GFX.q === 'ultra' ? 2 : 1.75));
   if (SC.sun) { const n = GFX.q === 'ultra' ? 4096 : 2048; if (SC.sun.shadow.mapSize.x !== n) { SC.sun.shadow.mapSize.set(n, n); if (SC.sun.shadow.map) { SC.sun.shadow.map.dispose(); SC.sun.shadow.map = null; } } }
   for (const [m, lo, hiI] of SC.glow || []) m.emissiveIntensity = hi ? hiI : lo;
+  if (hi && SC.gfloor) txFx(SC.gfloor, 'gfloor', true), SC.gfloor.needsUpdate = true; // the garage floor: scanned concrete
+  TX.on.value = hi && TX.ready ? 1 : 0;
   if (SC.hemi) SC.hemi.intensity = hi ? 0.22 : 0.45; // on High the reflections of the real room light the car from all round, so the flat fill light steps back // the ceiling tubes and windows: real brightness, so they glow and show in the paint
   if (was !== GFX.q && GFX.P) { gfxFree(GFX.P); GFX.P = null; }
   if (SC.scene) { if (hi) gfxGarageEnv(); else if (SC.env0) SC.scene.environment = SC.env0; }
@@ -6568,6 +6571,70 @@ function gfxSun(scene, cam) { // a bright sun disc in the sky (it glows, and mak
   U.sunM.position.copy(cam.position).addScaledVector(dir, Math.min(800, cam.far * 0.88)); U.sunM.material.color.setRGB(26 * k, 23 * k, 18 * k);
   if (GFX.q === 'ultra' && L.shadow.mapSize.x < 2048) { L.shadow.mapSize.set(2048, 2048); if (L.shadow.map) { L.shadow.map.dispose(); L.shadow.map = null; } }
 }
+// ----- scanned surfaces (High and Ultra): leather, suede, velour, the garage floor, asphalt and grass, from CC0 photo scans (Poly Haven, see tex/CREDITS.txt),
+// laid on at their real size: colour, normal and roughness from the scan, the creases darkened from its height. Car parts are projected from three sides
+// in their own space (no UVs needed); the ground from above in the world. Files load only once High is picked. -----
+const TXS = { // m: the scan's real width in metres · alb/r/ao: its averages, so the surface keeps its own colour and gloss on average
+  leather: { m: 0.3, alb: [0.3032, 0.2897, 0.2149], r: 0.618, ao: 0.869 }, suede: { m: 0.285, alb: [0.0062, 0.1138, 0.1495], r: 0.714, ao: 0.95 },
+  velour: { m: 0.284, alb: [0.4212, 0.0264, 0.0633], r: 0.726, ao: 0.891 }, gfloor: { m: 1.886, alb: [0.2022, 0.1533, 0.095], r: 0.636, ao: 0.848 },
+  asph: { m: 2, alb: [0.0162, 0.0128, 0.0118], r: 0.831, ao: 0.93 }, grass: { m: 2, alb: [0.311, 0.2292, 0.1009], r: 0.685, ao: 0.74 }
+};
+// how each kind of surface uses a scan: s scale (1 = real size), n normal, r gloss variation, c crease shading, a colour (0 grain only … 1 full), col: use the scan's colour, not just its light and dark
+const TXK = {
+  leather: { t: 'leather', s: 1, n: 1, r: 0.8, c: 0.7, a: 0.55 }, vinyl: { t: 'leather', s: 1.7, n: 0.55, r: 0.35, c: 0.4, a: 0.3 }, grain: { t: 'leather', s: 2.6, n: 0.4, r: 0.3, c: 0.3, a: 0.2 },
+  suede: { t: 'suede', s: 1, n: 0.8, r: 0.5, c: 0.6, a: 0.6 }, velour: { t: 'velour', s: 1, n: 0.9, r: 0.5, c: 0.6, a: 0.6 },
+  gfloor: { t: 'gfloor', s: 1, n: 1, r: 0.8, c: 0.7, a: 0.9, col: 1 }, asph: { t: 'asph', s: 1, n: 0.75, r: 0.3, c: 0.5, a: 0.7, col: 1, rmin: 0.6 }, grass: { t: 'grass', s: 1, n: 0.8, r: 0.4, c: 0.7, a: 0.8, col: 1 }
+};
+const TX = { on: { value: 0 }, tex: {}, loading: false };
+function txLoad() {
+  if (TX.loading) return; TX.loading = true; const L = new THREE.TextureLoader(), an = Math.min(8, SC.r.capabilities.getMaxAnisotropy()); let left = 0;
+  for (const k of Object.keys(TXS)) { TX.tex[k] = {}; for (const ch of ['d', 'n', 'r']) { left++; const t = L.load('tex/' + k + '_' + ch + '.jpg', () => { if (--left === 0) { TX.ready = true; TX.on.value = GFX.q !== 'lo' ? 1 : 0; SC.dirty = true; PV.cache.clear(); } }, undefined, () => { left--; });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; t.encoding = THREE.LinearEncoding; TX.tex[k][ch] = t; } }
+}
+const TX_GLSL = `
+uniform sampler2D txD, txN, txR; uniform float txOn, txS, txNk, txRk, txCk, txAk, txCol, txRm, txAOm, txRmin; uniform vec3 txAm; varying vec3 vTxP, vTxN, vTxM0, vTxM1, vTxM2;
+vec3 txW() { vec3 w = pow(abs(normalize(vTxN)), vec3(4.0)); return w / (w.x + w.y + w.z); }
+vec4 txTri(sampler2D t, vec3 p, vec3 w) { return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z; }
+vec3 txNorm(vec3 p, vec3 w, vec3 N) { // three projections, blended (whiteout): the scanned bumps in the surface's own space
+  vec3 a = texture2D(txN, p.zy).xyz * 2.0 - 1.0, b = texture2D(txN, p.xz).xyz * 2.0 - 1.0, c = texture2D(txN, p.xy).xyz * 2.0 - 1.0;
+  a = vec3(a.xy + N.zy, abs(a.z) * N.x); b = vec3(b.xy + N.xz, abs(b.z) * N.y); c = vec3(c.xy + N.xy, abs(c.z) * N.z);
+  return normalize(a.zyx * w.x + b.xzy * w.y + c.xyz * w.z); }`;
+function txFx(m, kind, world) {
+  const K = TXK[kind], S = K && TXS[K.t]; if (!S || m.userData.tx) return m; m.userData.tx = kind; if (!TX.loading) txLoad();
+  const T = TX.tex[K.t], prev = m.onBeforeCompile, k0 = m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? 'std' : m.customProgramCacheKey();
+  const U = { txOn: TX.on, txD: { value: T.d }, txN: { value: T.n }, txR: { value: T.r }, txS: { value: K.s / S.m }, txNk: { value: K.n }, txRk: { value: K.r }, txCk: { value: K.c }, txAk: { value: K.a }, txCol: { value: K.col ? 1 : 0 }, txRmin: { value: K.rmin || 0.04 },
+    txRm: { value: S.r }, txAOm: { value: S.ao }, txAm: { value: new THREE.Vector3(...S.alb) } };
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r); Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTxP, vTxN, vTxM0, vTxM1, vTxM2;').replace('#include <begin_vertex>', world ? '#include <begin_vertex>' : '#include <begin_vertex>\nvTxP = position; vTxN = objectNormal; vTxM0 = normalMatrix[0]; vTxM1 = normalMatrix[1]; vTxM2 = normalMatrix[2];');
+    if (world) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 wp = vec4(transformed, 1.0); vec3 wn = objectNormal;\n#ifdef USE_INSTANCING\n wp = instanceMatrix * wp; wn = mat3(instanceMatrix) * wn;\n#endif\n vTxP = (modelMatrix * wp).xyz; vTxN = mat3(modelMatrix) * wn; }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TX_GLSL)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  vec3 txWt = txW(), txP = vTxP * txS; vec4 txRv = vec4(txRm, txAOm, 0.5, 1.0);
+  if (txOn > 0.5) { vec3 al = sRGBToLinear(txTri(txD, txP, txWt)).rgb; txRv = txTri(txR, txP, txWt);
+    vec3 f = txCol > 0.5 ? min(al / max(txAm, vec3(1e-3)), vec3(3.0)) : vec3(dot(al, vec3(0.2126, 0.7152, 0.0722)) / max(dot(txAm, vec3(0.2126, 0.7152, 0.0722)), 1e-3));
+    diffuseColor.rgb *= mix(vec3(1.0), f, txAk) * mix(1.0, txRv.g / txAOm, txCk); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  if (txOn > 0.5) roughnessFactor = clamp(roughnessFactor * mix(1.0, txRv.r / txRm, txRk), txRmin, 1.0);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  if (txOn > 0.5) { vec3 N0 = normalize(vTxN), Nd = txNorm(txP, txWt, N0);
+    vec3 dv = ${world ? '(viewMatrix * vec4(Nd - N0, 0.0)).xyz' : 'mat3(vTxM0, vTxM1, vTxM2) * (Nd - N0)'}; normal = normalize(normal + dv * txNk * (gl_FrontFacing ? 1.0 : -1.0)); }`);
+  };
+  m.customProgramCacheKey = () => k0 + '|tx' + (world ? 'w' : 'o') + kind;
+  return m;
+}
+// the ground of a drive scene: asphalt and grass found by what they look like (flat, grey or green), the first time High draws it
+const TXC = document.createElement('canvas'); TXC.width = TXC.height = 1;
+function txGround(scene, C) {
+  const U = scene.userData; if (U.txDone) return; U.txDone = 1; if (C && C.scene === scene && !C.city && C.tr) wxScan(C); // the weather's wet look goes on first, the scan wraps it
+  const seen = new Set(), x = TXC.getContext('2d'), n = new THREE.Vector3(), M3 = new THREE.Matrix3(); scene.updateMatrixWorld(true);
+  scene.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || !o.material || Array.isArray(o.material) || o.userData.k) return; const mt = o.material; // (cars are left alone: their parts carry a key) if (!mt.isMeshStandardMaterial || seen.has(mt) || mt.userData.tx) return; seen.add(mt);
+    const nr = o.geometry && o.geometry.attributes.normal; if (!nr) return; n.set(0, 0, 0); const st = Math.max(1, Math.floor(nr.count / 40)); for (let i = 0; i < nr.count; i += st) n.x += nr.getX(i), n.y += nr.getY(i), n.z += nr.getZ(i); n.applyMatrix3(M3.getNormalMatrix(o.matrixWorld)).normalize(); if (n.y < 0.7) return;
+    let c = mt.color.clone(); if (mt.map && mt.map.image && mt.map.image.getContext) { x.clearRect(0, 0, 1, 1); x.drawImage(mt.map.image, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; c.multiply(new THREE.Color(d[0] / 255, d[1] / 255, d[2] / 255)); }
+    const grey = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 0.08 && Math.max(c.r, c.g, c.b) < 0.6, green = c.g > c.r * 1.12 && c.g > c.b * 1.12;
+    if (mt.userData.wxr || grey) { txFx(mt, 'asph', true); mt.needsUpdate = true; } else if (green) { txFx(mt, 'grass', true); mt.needsUpdate = true; }
+  });
+}
 // draw one frame of a scene: straight to the screen on Low, through the HDR pipeline on High and Ultra
 function gfxDraw(scene, cam, opt = {}) {
   const r = SC.r;
@@ -6575,7 +6642,7 @@ function gfxDraw(scene, cam, opt = {}) {
   const sz = r.getDrawingBufferSize(new THREE.Vector2()), w = sz.x | 0, h = sz.y | 0, now = performance.now();
   let P = GFX.P; if (!P || P.w !== w || P.h !== h) { if (P) gfxFree(P); P = GFX.P = gfxMake(w, h); }
   const ex = SC.exp || 0.92, cine = GFX.look === 'cine', ultra = GFX.q === 'ultra', drive = SC.mode === 'drive';
-  if (drive) { gfxSun(scene, cam); if (DV) gfxDriveEnv(scene, DV, now); }
+  if (drive) { gfxSun(scene, cam); txGround(scene, DV && DV.C); if (DV) gfxDriveEnv(scene, DV, now); }
   const back = gfxSwapSky(scene, ex);
   try { r.setRenderTarget(P.hdr); r.clear(); r.render(scene, cam); } finally { back(); }
   const useDof = cine && !drive && !opt.noDof, useAO = ultra;
@@ -6972,7 +7039,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-17.4', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-29.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
@@ -8789,6 +8856,7 @@ function openWin(w, keep) {
     <h3>The Apollo IE and the hybrid W16</h3><p>The <b>Apollo Intensa Emozione</b> is sold new in the <b>Car market</b> for ${money(MB.ie.price)}, from level ${MB.ie.lvl} — <b>without an engine</b>. It is built round the <b>14.0 L quad-turbo W16 hybrid</b>: 2,050 hp from the petrol engine and 750 more from three electric motors, 2,800 hp together. That engine costs ${money(ENG.w16_140h.crate)} and is sold only to winners of <b>The Absolute Coupe</b> (Drive → Circuits, level 12): <b>every win lets you buy one</b>. It is the most complex engine there is — on top of its 16 cylinders and four turbos it has a motor at each front wheel and one on the gearbox, a high-voltage battery behind the seats, an inverter, a hybrid control unit, the orange high-voltage harness and a battery cooler. The motors push from a standstill and charge the battery under braking; the petrol engine tops it up while you cruise, and it is plugged in overnight at the garage. Watch <b>EV %</b> on the dash: a flat or overheated battery gives less power, and a hybrid fault leaves you on petrol alone. Any other engine goes into the Apollo only with an <b>engine swap kit</b> fitted first; the hybrid W16 fits mid-engined four-wheel-drive cars (Veyron, Diablo VT, Apollo).</p><p>The hybrid W16 can be built on five <b>engine blocks</b>: the factory block (${money(priceOf('block', 0, 'w16_140h'))}), the <b>sleeved race block</b> and the <b>aluminium race block</b> every engine can have (${money(priceOf('block', 1, 'w16_140h'))} and ${money(priceOf('block', 2, 'w16_140h'))}), and two made only for it: a <b>forged billet block</b> (${money(priceOf('block', 3, 'w16_140h'))}: wears half as fast, lasts longer, revs 300 rpm higher, a little more power) and a <b>closed-deck billet block</b> with a dry sump (${money(priceOf('block', 4, 'w16_140h'))}: bigger bores — 4% more power, 600 rpm more, 18% lighter). Each one uses a win of The Absolute Coupe, like the engine. Select the engine block in edit mode and press <b>Buy and fit</b>: everything comes off the old block, the new one goes in, and everything goes back on. The old block waits in the hotbar — fit it back for free whenever you like. (<b>Buy and fit</b> works the same for every engine's blocks.)</p>
     <h3>Taking a car apart</h3><p>Every part is a real piece of the 3D car. Parts only come off in the right order: to get to the pistons you take off the air filter, carburettor, plug leads, valve cover, timing chain, cylinder head, head gasket and the oil pan first; to reach the brake pads, the tyre, wheel and caliper. The part card shows what is in the way, and one button takes all of it off in the right order. <b>Refit all removed parts</b> in the parts list puts the originals back. A part’s condition shows once you can reach it.</p>
     <h3>Every part matters</h3><p>The engine, brakes and grip are simulated from every fitted part: a dead plug misfires its cylinder, a gummed carb starves the engine, a slipping clutch caps the torque, a sticking caliper pulls the car sideways, a broken fan belt overheats it and flattens the battery. Fluids drain when you remove the oil pan, radiator or gearbox — refill them in Service.</p>
+    <h3>Graphics</h3><p>Pick <b>Graphics</b> at the bottom of this page. <b>Low</b> draws the picture straight, for phones and older computers (phones start on Low). <b>High</b> adds a soft glow round lamps and bright reflections, sharp edges, real reflections of the garage and the road in the paint, glass and chrome, metal-flake paint, and photo-scanned surfaces at their real size: leather, suede and velour in the cabin, the concrete garage floor, asphalt and grass. <b>Ultra</b> adds soft shadows in every crease and under the car, reflections that follow the car as you drive, and sharper shadows. <b>Look</b> switches between <b>clean and sharp</b> and <b>cinematic</b> (lens streaks and glare, film grain, a blurred background behind the car in the garage and speed blur when you drive fast). If the game stutters, step down a level.</p>
     <h3 class="kb-only">Keys</h3><table class="tbl kb-only"><tbody><tr><th>Click / drag / scroll</th><td>Select a part · rotate · zoom (right-drag pans)</td></tr><tr><th>/</th><td>Search the parts on this car (in edit mode): type a name like brake, plug or door — matches glow on the car</td></tr><tr><th>X or Delete</th><td>Remove the selected part (or everything in its way)</td></tr><tr><th>R</th><td>Refit all removed original parts</td></tr><tr><th>↑ ↓</th><td>Step through the parts list</td></tr><tr><th>E</th><td>Edit mode on / off</td></tr><tr><th>1 2 3</th><td>Body · Chassis · Engine view</td></tr><tr><th>L · C · H</th><td>Lift · condition colours · reset view</td></tr><tr><th>I</th><td>Inspect parts</td></tr><tr><th>O M S P B K T F D G Z Q Y J N</th><td>Orders · market · scrapyards · parking · shop · stock · paint · service · diagnose · drive · street races · online · dyno · honor · next day</td></tr><tr><th>Driving</th><td>W gas · S brake · A/D steer · R/F gears · Esc exit</td></tr></tbody></table>
     <h3 style="margin-top:18px">Your progress</h3><p class="small">Your garage saves in this browser by itself after everything you do, and again when you reload or leave the page. A browser can still forget it (clearing browsing data, a private window, Safari after a week away), so turn on the online backup, or download a backup file now and then.</p>${bkBox(false)}${saveBox()}
     <p class="dim small">All cars, brands and people are fictional.</p><p><button class="btn" data-act="newgame">Start a new game…</button> <button class="btn" data-act="mute">Sound: ${G.muted ? 'off' : 'on'}</button> <button class="btn" data-act="det" title="How finely the cars are modelled: Simple draws fewer curve segments, for phones and older computers">Model detail: ${G.det === 'full' ? 'full' : G.det === 'lo' ? 'simple' : 'auto (' + (detAuto() ? 'simple' : 'full') + ')'}</button> <button class="btn" data-act="gift">Redeem a gift code…</button></p>

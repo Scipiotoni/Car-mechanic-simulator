@@ -1,0 +1,11 @@
+Scanned textures used on the High and Ultra graphics settings.
+All are CC0 (public domain) from Poly Haven, https://polyhaven.com
+They were resized to 1024 px and packed: *_d.jpg colour, *_n.jpg normal (OpenGL),
+*_r.jpg roughness (red), ambient occlusion (green) and height (blue).
+
+leather_*  Leather White      https://polyhaven.com/a/leather_white
+suede_*    Scuba Suede        https://polyhaven.com/a/scuba_suede
+velour_*   Velour Velvet      https://polyhaven.com/a/velour_velvet
+gfloor_*   Garage Floor       https://polyhaven.com/a/garage_floor
+asph_*     Asphalt Track      https://polyhaven.com/a/asphalt_track
+grass_*    Leafy Grass        https://polyhaven.com/a/leafy_grass
