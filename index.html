@@ -26,9 +26,14 @@ kbd{font:600 12px/1 "IBM Plex Mono",monospace;border:1px solid currentColor;padd
 .warnc{color:var(--warn)}.bkcode{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;user-select:all;-webkit-user-select:all;white-space:nowrap}.bkbig .bkcode{font-size:22px;padding:6px 12px;border:1.5px dashed var(--line);display:inline-block;margin-right:8px}.bkbig{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.bkin{display:flex;gap:8px;margin:8px 0}.bkin input{flex:1;min-width:0;font:inherit;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;letter-spacing:.04em;text-transform:uppercase;padding:7px 9px;background:rgba(255,255,255,.95);color:#123;border:1.5px solid var(--line)}.bkin input::placeholder{text-transform:none;color:#789}.bktop{border:1.5px solid var(--line);padding:2px 12px;margin:0 0 12px}.bkon p{margin:6px 0}.saverow{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0}.saverow .btn{flex:none}
 .dim{color:var(--ink2)}.small{font-size:13px}
 .sheet{background:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px) 0 0/22px 22px,var(--sheet);border:1.5px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#trt{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;max-width:96vw;padding:8px 12px;border-radius:12px;background:rgba(14,22,34,.92);color:#e8eef5;font:14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+#trt[hidden]{display:none}#trt b{font-size:15px}#trt select,#trt button{font:inherit;padding:5px 10px;border-radius:8px;border:1px solid #3d5470;background:#1d2c40;color:#e8eef5;cursor:pointer}#trt button.pri{background:#2f7de1;border-color:#2f7de1}#trt .small{opacity:.7;font-size:12px;width:100%;text-align:center}
+#trtbg{position:fixed;inset:0;z-index:5;background:rgba(10,16,26,.55)}#trtbg[hidden]{display:none}
+body.trt #side,body.trt #card,body.trt #tools,body.trt #bnav,body.trt #top,body.trt #hovtip,body.trt #dtags{display:none!important}
 </style>
 </head>
 <body>
+<div id="trtbg" hidden></div><div id="trt" hidden></div>
 <div id="gl" aria-label="3D view of the workshop. Drag to rotate, scroll to zoom, click a part to select it."></div>
 <div id="dtags" hidden><div id="dleg" class="sheet" aria-live="polite"></div></div>
 <div id="load" class="sheet"><h2>Blueprint Garage</h2><p id="loadmsg">Opening the workshop…</p></div>
@@ -2319,16 +2324,17 @@ function makeSim(car, A, o = {}) {
       if (el.ok && s.soc < 0.05 && eDem > 0 && !s.socW) { s.socW = 1; emit('Hybrid battery flat — lift off or brake to charge it back up', 1, 'socl'); }
     }
     const Fres = 0.5 * 1.2 * (inp.cda ?? A.cda) * s.v * s.v + A.rr * A.kg * GRAV * (inp.rr ?? 1) + A.drag + (inp.res || 0); // res: cornering scrub, grass
-    const meff = A.kg + (engaged && !s.launching && !s.cslip ? A.inertia * r * r / (A.r * A.r) : 0) + (A.Iw ?? Iw) / (A.r * A.r);
+    const meff = A.kg + (engaged && !s.launching && !s.cslip ? A.inertia * r * r / (A.r * A.r) : 0) + (A.Iw ?? Iw) / (A.r * A.r), Fg = inp.slope || 0; // slope: gravity along the road (+ uphill)
     let acc;
     if (s.gear < 0 || s.v < -0.02) { // backing up (or rolling back): the brakes and the road hold against whichever way the car goes
-      const dir = s.v > 0.02 ? 1 : s.v < -0.02 ? -1 : 0, hold = A.rr * A.kg * GRAV + Fb;
-      if (!dir && Math.abs(F) <= hold) { acc = 0; s.v = 0; }
-      else { acc = (F - (dir || Math.sign(F)) * (Fb + Fres)) / meff; const nv = s.v + acc * dt; s.v = dir && nv * dir < 0 && Math.abs(F) <= hold ? 0 : nv; }
+      const dir = s.v > 0.02 ? 1 : s.v < -0.02 ? -1 : 0, hold = A.rr * A.kg * GRAV + Fb, Fn = F - Fg;
+      if (!dir && Math.abs(Fn) <= hold) { acc = 0; s.v = 0; }
+      else { acc = (Fn - (dir || Math.sign(Fn)) * (Fb + Fres)) / meff; const nv = s.v + acc * dt; s.v = dir && nv * dir < 0 && Math.abs(Fn) <= hold ? 0 : nv; }
     } else {
-      acc = (F - (s.v > 0.02 ? Fb + Fres : 0)) / meff;
-      if (s.v <= 0.05 && F <= A.rr * A.kg * GRAV + Fb) { acc = 0; s.v = 0; }
-      s.v = Math.max(0, s.v + acc * dt);
+      const hold = A.rr * A.kg * GRAV + Fb, back = Fg > 0 && F - Fg < -hold; // too steep to hold: it rolls back down
+      acc = (F - Fg - (s.v > 0.02 ? Fb + Fres : 0)) / meff;
+      if (s.v <= 0.05 && F - Fg <= hold && !back) { acc = 0; s.v = 0; }
+      s.v = Math.max(back ? -30 : 0, s.v + acc * dt);
     }
     s.a = acc; s.x += s.v * dt; s.t += dt;
     s.maxV = Math.max(s.maxV, s.v);
@@ -8805,9 +8811,9 @@ function openWin(w, keep) {
       b += `<div class="grid"><div class="card2"><h3>Test drive</h3><p>A quiet road. Feel for symptoms, log 0–100 km/h and top speed. Wear is applied.</p><button class="btn pri" data-act="drive" data-m="test" ${why ? 'disabled' : ''}>Start test drive</button></div>`;
       for (const r of RACES) { const lock = level() < r.lv, done = (G.raceDone || {})[r.id]; b += `<div class="card2"><h3>${r.n}</h3><p>¼-mile drag race against ${r.d}. Entry ${money(r.fee)} · win ${money(r.prize)} + ${r.xp} XP.</p>${lock ? `<span class="lock">Unlocks at level ${r.lv}</span>` : ''}<div class="acts"><button class="btn pri" data-act="drive" data-m="${r.id}" ${why || lock || car.job || done || G.money < r.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(r.fee)}</button>${G.tix > 0 && !car.job && !done ? `<button class="btn" data-act="drive" data-m="${r.id}" data-tix="1" ${why || lock ? 'disabled' : ''} title="Enter free with a race ticket">Ticket</button>` : ''}</div></div>`; }
       b += '</div><h3 style="margin-top:16px">Circuits</h3><p class="small">Race three rivals over a few laps, practise alone, or run a <b>time trial</b>: ${TT_LAPS} flying laps against gold, silver and bronze times worked out for this car. Grip, brakes, tyre temperatures and aero count here as much as power.</p><div class="grid">';
-      for (const T0 of TRACKS.filter(t => !t.city)) {
-        const lid = T0.lay || T0.id, tr = getTrack(lid), lock = level() < T0.lv, done = (G.raceDone || {})['c_' + T0.id], mine = car.meas && car.meas.lap && car.meas.lap[lid], rec = (G.trk || {})[lid];
-        b += `<div class="card2"><h3>${esc(T0.n)}</h3>${trackSVG(lid)}<p class="small">${(tr.len / 1000).toFixed(2)} km · ${T0.laps} laps · entry ${money(T0.fee)} · 1st ${money(T0.prize[0])}, 2nd ${money(T0.prize[1])}, 3rd ${money(T0.prize[2])}</p><p class="small dim">${esc(T0.d)}</p><p class="small">${mine ? 'This car’s best lap <b>' + fmtT(mine) + '</b>' : 'No lap with this car yet'}${rec ? ' · record ' + fmtT(rec.t) + ' (' + esc(MB[rec.m].n) + ')' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${T0.lv}</span>` : ''}${T0.tok && engTok(Object.values(ENG).find(E => E.win === T0.tok)) > 0 ? `<p class="small"><b>You have ${engTok(Object.values(ENG).find(E => E.win === T0.tok))} engine${engTok(Object.values(ENG).find(E => E.win === T0.tok)) > 1 ? 's' : ''} to buy</b> from your wins.</p>` : ''}<div class="acts">${T0.lay ? '' : `<button class="btn" data-act="circuit" data-t="${T0.id}" data-m="practice" ${why ? 'disabled' : ''}>Practice</button><button class="btn" data-act="circuit" data-t="${T0.id}" data-m="trial" ${why || lock ? 'disabled' : ''} title="${TT_LAPS} flying laps against medal times worked out for this car">Time trial${(G.raceDone || {})['tt_' + T0.id] ? ' ✓' : ''}</button>`}<button class="btn pri" data-act="circuit" data-t="${T0.id}" data-m="race" ${why || lock || car.job || done || G.money < T0.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(T0.fee)}</button>${G.tix > 0 && !car.job && !done ? `<button class="btn" data-act="circuit" data-t="${T0.id}" data-m="race" data-tix="1" ${why || lock ? 'disabled' : ''} title="Enter free with a race ticket">Ticket</button>` : ''}</div></div>`;
+      for (const T0 of TRACKS.filter(t => !t.city && t.id !== '_test')) {
+        const lid = T0.lay || T0.id, tr = getTrack(lid), lock = level() < T0.lv, done = (G.raceDone || {})['c_' + T0.id], mine = car.meas && car.meas.lap && car.meas.lap[recId(tr)], rec = (G.trk || {})[recId(tr)];
+        b += `<div class="card2"><h3>${esc(T0.n)}</h3>${trackSVG(lid)}<p class="small">${(tr.len / 1000).toFixed(2)} km · ${T0.laps} laps · entry ${money(T0.fee)} · 1st ${money(T0.prize[0])}, 2nd ${money(T0.prize[1])}, 3rd ${money(T0.prize[2])}</p><p class="small dim">${esc(T0.d)}</p><p class="small">${mine ? 'This car’s best lap <b>' + fmtT(mine) + '</b>' : 'No lap with this car yet'}${rec ? ' · record ' + fmtT(rec.t) + ' (' + esc(MB[rec.m].n) + ')' : ''}</p>${lock ? `<span class="lock">Unlocks at level ${T0.lv}</span>` : ''}${T0.tok && engTok(Object.values(ENG).find(E => E.win === T0.tok)) > 0 ? `<p class="small"><b>You have ${engTok(Object.values(ENG).find(E => E.win === T0.tok))} engine${engTok(Object.values(ENG).find(E => E.win === T0.tok)) > 1 ? 's' : ''} to buy</b> from your wins.</p>` : ''}<div class="acts">${T0.lay ? '' : `<button class="btn" data-act="circuit" data-t="${T0.id}" data-m="practice" ${why ? 'disabled' : ''}>Practice</button>${T0.noTT ? '' : `<button class="btn" data-act="circuit" data-t="${T0.id}" data-m="trial" ${why || lock ? 'disabled' : ''} title="${TT_LAPS} flying laps against medal times worked out for this car">Time trial${(G.raceDone || {})['tt_' + T0.id] ? ' ✓' : ''}</button>`}`}${T0.noRace ? '' : `<button class="btn pri" data-act="circuit" data-t="${T0.id}" data-m="race" ${why || lock || car.job || done || G.money < T0.fee ? 'disabled' : ''}>${car.job ? 'Your own cars only' : done ? 'Raced today' : 'Race · ' + money(T0.fee)}</button>`}${G.tix > 0 && !car.job && !done && !T0.noRace ? `<button class="btn" data-act="circuit" data-t="${T0.id}" data-m="race" data-tix="1" ${why || lock ? 'disabled' : ''} title="Enter free with a race ticket">Ticket</button>` : ''}</div></div>`;
       }
       b += '</div>';
       if (car.meas && (car.meas.t100 || car.meas.qm)) b += `<p>Best runs: 0–100 ${car.meas.t100 ? car.meas.t100.toFixed(2) + ' s' : '—'} · ¼ mile ${car.meas.qm ? car.meas.qm.toFixed(2) + ' s' : '—'} · top ${car.meas.vmax ? Math.round(car.meas.vmax) + ' km/h' : '—'}</p>`;
@@ -9938,6 +9944,9 @@ function endDrive() {
     }
   } else if (D.log.length) toast('Driver’s notes saved under Diagnose');
   refresh();
+  if (TRT) { const best = D.laps && D.laps.length ? Math.min(...D.laps) : null; TRT0.res = (D.trial ? 'Time trial' : D.race ? 'Race' : 'Practice') + ' in the ' + MB[D.car.m].n + (best ? ': best lap ' + fmtT(best) : ': no full lap') + ' · top ' + Math.round(D.res.vmax || 0) + ' km/h';
+    trPost({ t: 'cms-trt-res', mode: D.trial ? 'trial' : D.race ? 'race' : 'practice', laps: D.laps || [], best, vmax: D.res.vmax || 0, car: MB[D.car.m].n, pos: D.myPos || null }); trtPanel();
+    const mb = $('#modal .mbody'); if (mb && !$('#modal').hidden) { mb.querySelectorAll('p').forEach(p => { if (/\bXP\b|Prize|prize/.test(p.textContent)) p.remove(); }); mb.insertAdjacentHTML('afterbegin', '<p class="small">Test drive: no prize money, XP, wear or damage is kept.</p>'); } }
 }
 ACT.drive = d => startDrive(d.m, undefined, d.tix === '1');
 // ===================== car dynamics on a circuit: tyres, brakes, aero, damage =====================
@@ -10552,27 +10561,61 @@ function gridLoop(V, r, sp = 5) {
   return P;
 }
 TRACKS.push(
-  { id: 'downtown', city: 1, n: 'Downtown Loop', d: 'Wide avenues between the office towers: eight square corners and a long run down Main Street. Brakes and traction out of the corners win it.', w: 12, rc: 15, laps: 2, lv: 1, col: 0x2a2c30, pts: gridLoop([[2.5, 0], [5, 0], [5, 2], [7, 2], [7, 5], [3, 5], [3, 3], [0, 3], [0, 0]], 15) },
-  { id: 'oldtown', city: 1, n: 'Old Town', d: 'Narrow streets and short blocks round the old quarter. Tight corners one after another: a nimble car wins here.', w: 10, rc: 12, laps: 3, lv: 1, col: 0x2a2c30, pts: gridLoop([[1.5, 0], [3, 0], [3, 1], [4, 1], [4, 3], [2, 3], [2, 2], [0, 2], [0, 0]], 12) }
+  { id: 'downtown', city: 1, n: 'Downtown Loop', d: 'Wide avenues between the office towers: eight square corners and a long run down Main Street. Brakes and traction out of the corners win it.', w: 12, rc: 15, laps: 2, lv: 1, col: 0x2a2c30, grid: [[2.5, 0], [5, 0], [5, 2], [7, 2], [7, 5], [3, 5], [3, 3], [0, 3], [0, 0]], pts: gridLoop([[2.5, 0], [5, 0], [5, 2], [7, 2], [7, 5], [3, 5], [3, 3], [0, 3], [0, 0]], 15) },
+  { id: 'oldtown', city: 1, n: 'Old Town', d: 'Narrow streets and short blocks round the old quarter. Tight corners one after another: a nimble car wins here.', w: 10, rc: 12, laps: 3, lv: 1, col: 0x2a2c30, grid: [[1.5, 0], [3, 0], [3, 1], [4, 1], [4, 3], [2, 3], [2, 2], [0, 2], [0, 0]], pts: gridLoop([[1.5, 0], [3, 0], [3, 1], [4, 1], [4, 3], [2, 3], [2, 2], [0, 2], [0, 0]], 12) }
 );
+// ----- tracks and events made in the track editor (editor.html, opened by its own link; the game never links to it). Each entry is the
+// "track" from the editor's file. replaces: the id of a game track it takes the place of (rev: its records start again). lay: an event
+// run on another track's layout. City tracks (city: 1) are drawn on the 100 m street grid and join the night street races. -----
+const EDTRACKS = [
+];
+const TR_KEYS = ['id', 'n', 'd', 'w', 'run', 'laps', 'lv', 'fee', 'prize', 'xp', 'ai', 'up', 'col', 'theme', 'pts', 'city', 'rc', 'grid', 'oval', 'lay', 'hard', 'tok', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'tall', 'ads', 'marsh', 'stand1', 'stand2', 'noRace', 'noTT', 'noMP', 'noStreet', 'rev'];
+const LAYKEYS = ['pts', 'w', 'run', 'col', 'theme', 'city', 'rc', 'grid', 'oval', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'tall', 'ads', 'marsh', 'stand1', 'stand2'];
+function trackDef(d) { // a track from the editor, checked and filled in
+  const t = {}, num = (v, a, b, def) => Number.isFinite(+v) ? clamp(+v, a, b) : def; for (const k of TR_KEYS) if (d[k] !== undefined) t[k] = d[k];
+  t.id = String(t.id || 'track').toLowerCase().replace(/[^a-z_]/g, '').slice(0, 14) || 'track'; t.n = String(t.n || 'New track').slice(0, 40); t.d = String(t.d || '').slice(0, 400);
+  t.w = num(t.w, 7, 24, 12); t.run = num(t.run, 0, 60, 8); t.laps = Math.round(num(t.laps, 1, 30, 3)); t.lv = Math.round(num(t.lv, 1, 12, 1)); t.fee = Math.round(num(t.fee, 0, 1e6, 100)); t.xp = Math.round(num(t.xp, 0, 1e5, 80)); t.up = num(t.up, 0, 1, 0.5);
+  t.prize = Array.isArray(t.prize) && t.prize.length === 3 ? t.prize.map(v => Math.round(num(v, 0, 1e7, 0))) : [800, 400, 200];
+  t.ai = (Array.isArray(t.ai) ? t.ai : []).filter(m => MB[m]).slice(0, 20); if (!t.ai.length) t.ai = ['kosmo', 'moskva', 'lynx', 'taiga'];
+  t.col = Number.isFinite(+t.col) ? +t.col : 0x6f8c46;
+  if (t.city && Array.isArray(t.grid) && t.grid.length >= 4) { t.rc = num(t.rc, 6, 40, 15); t.pts = gridLoop(t.grid, t.rc); t.col = 0x2a2c30; }
+  if (t.lay) { const L = TRACKS.find(x => x.id === t.lay && !x.lay); // an event on another track: that track's road and scenery, this event's race
+    if (L) { for (const k of LAYKEYS) { if (L[k] !== undefined) t[k] = JSON.parse(JSON.stringify(L[k])); else delete t[k]; } if (!L.theme && !L.city) t.theme = thOf(L); } else delete t.lay; }
+  if (!Array.isArray(t.pts) || t.pts.length < 4) t.pts = [[0, 0], [300, 0], [300, 200], [0, 200]];
+  t.pts = t.pts.map(p => [num(p[0], -5e4, 5e4, 0), num(p[1], -5e4, 5e4, 0)]);
+  for (const k of ['ph', 'pb', 'prl', 'prr', 'pk', 'pg']) if (t[k] && (!Array.isArray(t[k]) || t[k].length !== t.pts.length || t.city)) delete t[k];
+  if (t.ph) t.ph = t.ph.map(v => num(v, -300, 300, 0)); if (t.pb) t.pb = t.pb.map(v => num(v, -35, 35, 0)); for (const k of ['prl', 'prr']) if (t[k]) t[k] = t[k].map(v => num(v, 0, 60, t.run));
+  for (const k of ['pk', 'pg']) if (t[k]) t[k] = t[k].map(v => Math.round(num(v, 0, k === 'pk' ? 2 : 3, 0)));
+  if (t.obj) t.obj = Array.isArray(t.obj) ? t.obj.filter(o => o && typeof o.t === 'string').slice(0, 400) : undefined;
+  return t;
+}
+for (const d of EDTRACKS) { const t = trackDef(d), i = TRACKS.findIndex(x => x.id === (d.replaces || t.id)); if (i >= 0) TRACKS[i] = { ...t, id: TRACKS[i].id, rev: t.rev || 2 }; else TRACKS.push(t); }
+const recId = t => t.rev ? t.id + '@' + t.rev : t.id; // a rebuilt track's records start again
 const TRK = {};
-function catmull(P, n, step) { // closed Catmull-Rom → points every `step` metres
-  const raw = [];
+function catmull(P, n, step) { // closed Catmull-Rom → points every `step` metres (out.u: where each one lies between the control points)
+  const raw = [], ru = [];
   for (let i = 0; i < P.length; i++) {
     const p0 = P[(i - 1 + P.length) % P.length], p1 = P[i], p2 = P[(i + 1) % P.length], p3 = P[(i + 2) % P.length];
     for (let k = 0; k < n; k++) {
       const t = k / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-      raw.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+      raw.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); ru.push(i + k / n);
     }
   }
-  const out = [raw[0]]; let acc = 0;
+  const out = [raw[0]], us = [0]; let acc = 0;
   for (let i = 1; i <= raw.length; i++) {
-    const a = raw[i - 1], b = raw[i % raw.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    acc += d; while (acc >= step) { acc -= step; const f = 1 - acc / d; out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
+    const a = raw[i - 1], b = raw[i % raw.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]), ua = ru[i - 1], ub = i < raw.length ? ru[i] : P.length;
+    acc += d; while (acc >= step) { acc -= step; const f = 1 - acc / d; out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); us.push(ua + (ub - ua) * f); }
   }
-  if (Math.hypot(out[out.length - 1][0] - out[0][0], out[out.length - 1][1] - out[0][1]) < step * 0.5) out.pop();
-  return out;
+  if (Math.hypot(out[out.length - 1][0] - out[0][0], out[out.length - 1][1] - out[0][1]) < step * 0.5) { out.pop(); us.pop(); }
+  out.u = us; return out;
 }
+// values set at the control points, carried along the line: smoothly (heights), eased with no overshoot (banking, run-off), or the nearest point's (switches)
+function chCR(v, u) { const N = v.length, i = Math.floor(u), t = u - i, a = v[(i - 1 + N) % N], b = v[i % N], c = v[(i + 1) % N], d = v[(i + 2) % N], t2 = t * t, t3 = t2 * t; return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); }
+function chE(v, u) { const N = v.length, i = Math.floor(u), t = u - i, e = t * t * (3 - 2 * t); return v[i % N] + (v[(i + 1) % N] - v[i % N]) * e; }
+const chN = (v, u) => v[Math.round(u) % v.length];
+const kerbOn = (tr, i) => tr.kerbF && tr.kerbF[i] ? tr.kerbF[i] > 0 : Math.abs(tr.k[i]) >= 1 / 140;
+// a track's scenery theme: the old circuits keep theirs by name
+const thOf = tr => tr.theme || { harbour: 'harbour', pine: 'forest', costa: 'coast' }[tr.id] || 'country';
 function smoothArr(a, r) { const n = a.length, o = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = -r; k <= r; k++) s += a[(i + k + n) % n]; o[i] = s / (2 * r + 1); } return o; }
 function curv(pts, r = 6) { // signed curvature (1/m), + = turning left
   const n = pts.length, k = new Float32Array(n);
@@ -10597,8 +10640,21 @@ function getTrack(id) {
   const line = c.map((p, i) => [p[0] - tz[i] * off[i], p[1] + tx[i] * off[i]]);
   const lk = smoothArr(curv(line, 5), 5);
   const ll = new Float32Array(n + 1); for (let i = 0; i < n; i++) ll[i + 1] = ll[i] + Math.hypot(line[(i + 1) % n][0] - line[i][0], line[(i + 1) % n][1] - line[i][1]);
-  let bank = null; if (T0.oval) { const ks = smoothArr(smoothArr(k, 20), 20); bank = new Float32Array(n); for (let i = 0; i < n; i++) bank[i] = 0.087 + (0.419 - 0.087) * sstep(0.2, 0.85, Math.abs(ks[i]) * 240); }
-  return TRK[id] = { ...T0, name: T0.n, c, n, len: n * step, step, tx, tz, k, off, line, lk, ll, bank };
+  // made in the track editor: heights (hills, crests), banking (+ raises the outside of a bend, − tilts it away: off-camber), run-off each side, kerbs and gravel
+  const U = c.u, N0 = T0.pts.length, arr = a => Array.isArray(a) && a.length === N0, has = a => arr(a) && a.some(x => x);
+  let hgt = null, gr = null, kv = null;
+  if (has(T0.ph)) {
+    hgt = smoothArr(Float32Array.from(U, u => chCR(T0.ph, u)), 2);
+    gr = smoothArr(Float32Array.from({ length: n }, (_, i) => (hgt[(i + 1) % n] - hgt[(i - 1 + n) % n]) / (2 * step)), 3); // the grade (rise per metre) along the line
+    kv = smoothArr(Float32Array.from({ length: n }, (_, i) => (gr[(i + 1) % n] - gr[(i - 1 + n) % n]) / (2 * step)), 4); // − over a crest, + in a dip
+  }
+  let bank = null;
+  if (has(T0.pb) && T0.oval) bank = Float32Array.from(U, u => Math.max(0, chE(T0.pb, u)) * Math.PI / 180); // a speedway: the same side is always raised, straights too
+  else if (has(T0.pb)) { const ks = smoothArr(smoothArr(k, 15), 15); bank = Float32Array.from({ length: n }, (_, i) => chE(T0.pb, U[i]) * Math.PI / 180 * clamp(ks[i] * 2000, -1, 1)); }
+  else if (T0.oval) { const ks = smoothArr(smoothArr(k, 20), 20); bank = new Float32Array(n); for (let i = 0; i < n; i++) bank[i] = 0.087 + (0.419 - 0.087) * sstep(0.2, 0.85, Math.abs(ks[i]) * 240); }
+  const runL = arr(T0.prl) ? Float32Array.from(U, u => Math.max(0, chE(T0.prl, u))) : null, runR = arr(T0.prr) ? Float32Array.from(U, u => Math.max(0, chE(T0.prr, u))) : null;
+  const kerbF = has(T0.pk) ? Int8Array.from(U, u => [0, -1, 1][chN(T0.pk, u)] || 0) : null, gravF = has(T0.pg) ? Int8Array.from(U, u => chN(T0.pg, u) || 0) : null; // kerbs: 0 where the bend asks · 1 never · 2 always · gravel: 0 auto · 1 none · 2 left · 3 right
+  return TRK[id] = { ...T0, name: T0.n, c, n, len: n * step, step, tx, tz, k, off, line, lk, ll, bank, hgt, gr, kv, runL, runR, kerbF, gravF, u: U, relief: !!(hgt || (bank && !T0.oval)) };
 }
 // nearest centre-line sample, searching around a hint
 function locate(tr, x, z, hint) {
@@ -10613,10 +10669,10 @@ function speedProfile(tr, A, skill) {
   const n = tr.n, v = new Float32Array(n), mu = (A.latG0 ?? A.latG) * skill * CORNERK, aBr = Math.min(A.brakeG, A.muBrake) * GRAV * 0.8 * skill, cl = -((A.clF ?? 0) + (A.clR ?? 0));
   for (let i = 0; i < n; i++) {
     const k = Math.max(Math.abs(tr.lk[i]), 1e-4), tb = tr.bank ? Math.tan(tr.bank[i]) * (tr.lk[i] >= 0 ? 1 : -1) : 0; let vv = Math.sqrt(mu * GRAV / k);
-    for (let it = 0; it < 4; it++) { const m2 = mu * Math.max(0.6, 1 + 0.6 * vv * vv * cl / (A.kg * GRAV) * 0.85); vv = Math.sqrt(GRAV * (m2 + tb) / (k * Math.max(0.25, 1 - m2 * tb))); }
+    for (let it = 0; it < 4; it++) { const m2 = mu * Math.max(0.6, 1 + 0.6 * vv * vv * cl / (A.kg * GRAV) * 0.85) * (tr.kv ? clamp(1 + vv * vv * tr.kv[i] / GRAV, 0.35, 1.5) : 1); vv = Math.sqrt(GRAV * (m2 + tb) / (k * Math.max(0.25, 1 - m2 * tb))); }
     v[i] = Math.min(105, vv);
   }
-  for (let pass = 0; pass < 2; pass++) for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n, ds = tr.ll[i + 1] - tr.ll[i]; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * aBr * ds)); }
+  for (let pass = 0; pass < 2; pass++) for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n, ds = tr.ll[i + 1] - tr.ll[i]; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * (tr.gr ? Math.max(0.5, aBr + GRAV * tr.gr[i]) : aBr) * ds)); }
   return v;
 }
 // what the car could do with a perfect driver: corner speeds, braking, and the engine's pull out of each corner
@@ -10627,7 +10683,7 @@ function lapPotential(tr, A, skill = 1) {
   v[i0] = Math.min(prof[i0], vTop);
   for (let pass = 0; pass < 2; pass++) for (let k = 1; k <= n; k++) {
     const i = (i0 + k) % n, j = (i0 + k - 1) % n, b = tr.bank ? tr.bank[j] : 0, aLat = Math.max(0, v[j] * v[j] * Math.abs(tr.lk[j]) * Math.cos(b) - GRAV * Math.sin(b));
-    const ac = maxAccel(A, v[j]) - aLat * 0.06; // cornering tyres drag a little (they run at a slip angle)
+    const ac = maxAccel(A, v[j]) - aLat * 0.06 - (tr.gr ? GRAV * tr.gr[j] : 0); // cornering tyres drag a little (they run at a slip angle); hills slow the climb
     v[i] = Math.min(prof[i], vTop, Math.sqrt(Math.max(1, v[j] * v[j] + 2 * ac * ds(j))));
   }
   let t = 0; for (let i = 0; i < n; i++) t += ds(i) / Math.max(1, (v[i] + v[(i + 1) % n]) / 2);
@@ -10647,15 +10703,68 @@ function stripGeo(tr, q0, q1, y, vScale, uScale = 1) { // a flat ribbon between 
   const n = tr.n, pos = [], uv = [], idx = [];
   for (let i = 0; i <= n; i++) {
     const k = i % n, p = tr.c[k], nx = -tr.tz[k], nz = tr.tx[k];
-    pos.push(p[0] + nx * q0, y, p[1] + nz * q0, p[0] + nx * q1, y, p[1] + nz * q1); uv.push(0, i * tr.step / vScale, uScale, i * tr.step / vScale);
+    pos.push(p[0] + nx * q0, y + elevAt(tr, k, q0), p[1] + nz * q0, p[0] + nx * q1, y + elevAt(tr, k, q1), p[1] + nz * q1); uv.push(0, i * tr.step / vScale, uScale, i * tr.step / vScale);
     if (i < n) { const a = i * 2; idx.push(...(q1 > q0 ? [a, a + 1, a + 2, a + 1, a + 3, a + 2] : [a, a + 2, a + 1, a + 1, a + 2, a + 3])); } // faces up whichever way round
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+function patchGeo(tr, f0, f1, q0, q1, y) { // a small quad laid on the road surface, from sample f0 to f1 (fractional), q0 to q1 across
+  const n = tr.n, pos = [], P = (f, q) => { const i = ((Math.floor(f) % n) + n) % n, j = (i + 1) % n, t = f - Math.floor(f), a = PQ(tr, i, q, y), b = PQ(tr, j, q, y); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+  pos.push(...P(f0, q0), ...P(f0, q1), ...P(f1, q0), ...P(f1, q1)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2)); g.setIndex([0, 2, 1, 1, 2, 3]); g.computeVertexNormals(); return g;
+}
+// the ground round a track with hills or banking: level with the road's edge out past the barriers (a verge ribbon follows the road
+// exactly, the ground sits a little under it), then easing into rolling ground that follows the track's heights from further off
+function terrainOf(tr, s, mat, TK, x0, x1, z0, z1, pad) {
+  const n = tr.n, W = tr.w / 2, cs = 8, gx0 = x0 - pad, gz0 = z0 - pad, nx = Math.ceil((x1 - x0 + 2 * pad) / cs) + 1, nz = Math.ceil((z1 - z0 + 2 * pad) / cs) + 1;
+  const B = 24, bx = Math.ceil((nx * cs) / B) + 1, bz = Math.ceil((nz * cs) / B) + 1, bk = Array.from({ length: bx * bz }, () => []);
+  for (let i = 0; i < n; i++) { const p = tr.c[i], ix = clamp(Math.floor((p[0] - gx0) / B), 0, bx - 1), iz = clamp(Math.floor((p[1] - gz0) / B), 0, bz - 1); bk[ix + iz * bx].push(i); }
+  const far = []; for (let i = 0; i < n; i += 6) far.push(i); const hc = Float32Array.from({ length: n }, (_, i) => elevAt(tr, i, 0));
+  const H = new Float32Array(nx * nz), lim = (i, q) => (q >= 0 ? TK.limP : TK.limN)[i];
+  for (let gz = 0; gz < nz; gz++) for (let gx = 0; gx < nx; gx++) {
+    const x = gx0 + gx * cs, z = gz0 + gz * cs, ix = Math.floor((x - gx0) / B), iz = Math.floor((z - gz0) / B); let bi = -1, bd = 1e18;
+    for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) { const X = ix + dx, Z = iz + dz; if (X < 0 || Z < 0 || X >= bx || Z >= bz) continue; for (const i of bk[X + Z * bx]) { const p = tr.c[i], d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } }
+    let sw = 0, sh = 0; for (const i of far) { const p = tr.c[i], w = 1 / ((p[0] - x) ** 2 + (p[1] - z) ** 2 + 2500); sw += w; sh += w * hc[i]; } const hF = sh / sw;
+    let h = hF; if (bi >= 0) { const p = tr.c[bi], q = -(x - p[0]) * tr.tz[bi] + (z - p[1]) * tr.tx[bi], aq = Math.abs(q), rq = Math.max(lim(bi, q), W + 2), hN = elevAt(tr, bi, q) - 0.35 * (1 - sstep(rq + 14, rq + 30, aq)); h = lerp(hN, hF, sstep(rq + 30, rq + 160, aq)); }
+    H[gx + gz * nx] = h;
+  }
+  const pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), idx = [];
+  for (let gz = 0; gz < nz; gz++) for (let gx = 0; gx < nx; gx++) { const k = gx + gz * nx, x = gx0 + gx * cs, z = gz0 + gz * cs; pos.set([x, H[k], z], k * 3); uv.set([x / 14, z / 14], k * 2); if (gx < nx - 1 && gz < nz - 1) idx.push(k, k + nx, k + 1, k + 1, k + nx, k + nx + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const ground = new THREE.Mesh(g, mat); ground.receiveShadow = true; s.add(ground);
+  // the verge: from the road's edge to past the barriers, at the road edge's own height, easing down to meet the ground
+  for (const sd of [1, -1]) { const vg = ribbon(tr, [[0, n]], i => { const r = Math.max(lim(i, sd), W + 2); return [PQ(tr, i, sd * W, 0), PQ(tr, i, sd * (r + 10), -0.35)]; }, 14), uv2 = vg.attributes.uv, p2 = vg.attributes.position; for (let k = 0; k < uv2.count; k++) uv2.setXY(k, p2.getX(k) / 14, p2.getZ(k) / 14); const vm = new THREE.Mesh(vg, mat); vm.receiveShadow = true; s.add(vm); }
+  return (x, z) => { const fx = clamp((x - gx0) / cs, 0, nx - 1.001), fz = clamp((z - gz0) / cs, 0, nz - 1.001), ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, k = ix + iz * nx;
+    return lerp(lerp(H[k], H[k + 1], tx), lerp(H[k + nx], H[k + nx + 1], tx), tz); };
+}
+// things placed in the track editor: stands, trees, tyre stacks, tents, towers, boards, buildings and bridges over the track (to look at: the barriers are what you hit)
+function trackObjs(s, tr, gy, steel) {
+  const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), conc = new THREE.MeshStandardMaterial({ color: 0x9a9da2, flatShading: true });
+  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }), signT = (txt, bg, fg, w = 512, h = 128) => canvasTex(w, h, (x, W2, H2) => { x.fillStyle = bg; x.fillRect(0, 0, W2, H2); x.fillStyle = fg; x.font = `bold ${Math.round(H2 * 0.55)}px sans-serif`; x.textAlign = 'center'; x.fillText(String(txt || '').slice(0, 24).toUpperCase(), W2 / 2, H2 * 0.7); });
+  const trees = [];
+  for (const o of tr.obj) {
+    const x = +o.x || 0, z = +o.z || 0, a = +o.a || 0, y = gy(x, z), col = o.col != null ? +o.col : 0xc63a33;
+    const grp = () => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = -a; s.add(g); return g; };
+    if (o.t === 'stand') makeStand(s, new THREE.Vector3(x, y, z), -a, 1, clamp(+o.len || 60, 10, 300), [conc, steel, mat(col)], clamp(Math.round(+o.rows || 8), 2, 20));
+    else if (o.t === 'trees') { const r = clamp(+o.r || 30, 4, 300), N = clamp(Math.round(+o.n || 20), 1, 400), R0 = seeded(hashStr(x + ':' + z)); for (let k = 0; k < N; k++) { const ang = R0() * 6.283, d = Math.sqrt(R0()) * r, px = x + Math.cos(ang) * d, pz = z + Math.sin(ang) * d; trees.push([px, gy(px, pz), pz, 0.7 + R0() * 0.9]); } }
+    else if (o.t === 'tyres') { const g = grp(), L = clamp(+o.len || 8, 1, 80), tm = new THREE.MeshStandardMaterial({ roughness: 0.85, color: 0x1d1e20 }), N = Math.round(L / 0.66), im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.25, 9), tm, N * 3); let k = 0; for (let i = 0; i < N; i++) for (let h = 0; h < 3; h++) im.setMatrixAt(k++, M4.makeTranslation(-L / 2 + i * 0.66 + 0.33, 0.125 + h * 0.25, 0)); im.castShadow = true; g.add(im); }
+    else if (o.t === 'tent') { const g = grp(), w = clamp(+o.w || 10, 3, 60), d = clamp(+o.d || 8, 3, 60); gBox(g, mat(0xf2f2ee), -w / 2, w / 2, 0, 2.6, -d / 2, d / 2); const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) / 2, 2.2, 4, 1, false, Math.PI / 4), mat(col)); roof.scale.set(w / Math.hypot(w, d) * Math.SQRT2, 1, d / Math.hypot(w, d) * Math.SQRT2); roof.position.y = 3.7; g.add(roof); }
+    else if (o.t === 'tower') { const g = grp(), hh = clamp(+o.h || 24, 6, 60); gBox(g, steel, -0.35, 0.35, 0, hh, -0.35, 0.35); gBox(g, new THREE.MeshStandardMaterial({ color: 0xf6f6ee, emissive: 0x9a9a80, emissiveIntensity: 0.5 }), -2.5, 2.5, hh, hh + 2.2, -0.4, 0.4); }
+    else if (o.t === 'board') { const g = grp(), w = clamp(+o.w || 12, 2, 40), m = new THREE.MeshStandardMaterial({ map: signT(o.txt || 'YOUR AD HERE', '#' + (col >>> 0).toString(16).padStart(6, '0'), '#ffffff'), side: THREE.DoubleSide }); for (const sx of [-w / 2 + 0.6, w / 2 - 0.6]) gBox(g, steel, sx - 0.12, sx + 0.12, 0, 3, -0.12, 0.12); const b = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), m); b.position.y = 3 + w / 8; g.add(b); }
+    else if (o.t === 'house') { const g = grp(), w = clamp(+o.w || 14, 3, 120), d = clamp(+o.d || 10, 3, 120), hh = clamp(+o.h || 6, 2, 80); gBox(g, mat(col), -w / 2, w / 2, -1, hh, -d / 2, d / 2); gBox(g, mat(0x4a4d52), -w / 2 - 0.2, w / 2 + 0.2, hh, hh + 0.3, -d / 2 - 0.2, d / 2 + 0.2); }
+    else if (o.t === 'bridge') { // a footbridge right across the track, with a banner each side
+      const n = tr.n, i = ((Math.round((+o.f || 0) * n) % n) + n) % n, W = tr.w / 2, sp = W + clamp(+o.sp || tr.run || 6, 2, 30), e = Math.max(elevAt(tr, i, -W), elevAt(tr, i, W)), c = tr.c[i], g = new THREE.Group(); g.position.set(c[0], 0, c[1]); g.rotation.y = -Math.atan2(tr.tz[i], tr.tx[i]); s.add(g);
+      for (const sd of [1, -1]) { const ey = elevAt(tr, i, sd * sp); gBox(g, steel, -1, 1, ey, e + 7.2, sd * sp - 1, sd * sp + 1); }
+      gBox(g, mat(0xdfe2e6), -1.4, 1.4, e + 6, e + 7.2, -sp - 1, sp + 1); const bm = new THREE.MeshStandardMaterial({ map: signT(o.txt || tr.n, '#1c5499', '#ffffff', 1024, 96), side: THREE.DoubleSide });
+      const ban = new THREE.Mesh(new THREE.PlaneGeometry(2 * sp, 1.3), bm); ban.rotation.y = Math.PI / 2; ban.position.set(-1.45, e + 6.6, 0); g.add(ban); const b2 = ban.clone(); b2.position.x = 1.45; g.add(b2);
+    }
+  }
+  if (trees.length) { const fol = new THREE.InstancedMesh(new THREE.ConeGeometry(2.2, 6.5, 7), new THREE.MeshStandardMaterial({ color: 0x3f6b35, flatShading: true }), trees.length), tk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.28, 2, 6), new THREE.MeshStandardMaterial({ color: 0x5a3d26 }), trees.length);
+    trees.forEach(([px, py, pz, k], j) => { fol.setMatrixAt(j, M4.compose(V.set(px, py + 3.2 * k + 1.8, pz), Q, S.set(k, k, k))); tk.setMatrixAt(j, M4.compose(V.set(px, py + k, pz), Q, S.set(k, k, k))); }); fol.castShadow = true; s.add(fol); s.add(tk); }
+}
 // ----- dressing a circuit: tyre walls at the corners, armco or concrete and catch fences elsewhere, gravel traps,
 // a rubbered racing line, a pit lane with its wall and garages, marshal posts, braking boards and hoardings -----
 const ADS = ['BLUEPRINT OIL', 'TORQ TYRES', 'NORTHSTAR FUEL', 'GRIPLINE', 'REDLINE RADIO', 'PISTON & CO'];
-const PQ = (tr, i, q, y) => [tr.c[i][0] - tr.tz[i] * q, y, tr.c[i][1] + tr.tx[i] * q];
+const PQ = (tr, i, q, y) => [tr.c[i][0] - tr.tz[i] * q, y + elevAt(tr, i, q), tr.c[i][1] + tr.tx[i] * q];
 function runsOf(fl, n) { // contiguous stretches where fl is set, on a closed loop → [[start, length]]
   let f0 = 0; while (f0 < n && fl[f0]) f0++; if (f0 === n) return [[0, n]];
   const out = []; let st = -1, len = 0;
@@ -10681,7 +10790,8 @@ function makeStand(s, pos, rotY, side, len, mats, rows = 7) { // a covered grand
   gs.add(crowd); return gs;
 }
 function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
-  const n = tr.n, ks = smoothArr(tr.k, 10), street = id === 'harbour';
+  const n = tr.n, ks = smoothArr(tr.k, 10), th = thOf(tr), street = tr.wall ? tr.wall === 'concrete' : th === 'harbour';
+  const rP = tr.runR ? Float32Array.from(tr.runR, v => W + v) : new Float32Array(n).fill(R), rN = tr.runL ? Float32Array.from(tr.runL, v => W + v) : new Float32Array(n).fill(R), RR = (i, sd) => sd > 0 ? rP[i] : rN[i]; // where the barriers stand (+q: the driver's right)
   let turn = 0; for (const v of tr.k) turn += v; const outS = turn > 0 ? -1 : 1; s.userData.outS = outS;
   // corners: which side is the outside (gravel and tyres go there), stretched a little before and well after
   const co = new Int8Array(n), ext = new Int8Array(n);
@@ -10690,10 +10800,13 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
   // the pit straight: as far as it stays straight either side of the line, on the side away from the grandstand
   let pb = 0; while (pb < 110 && Math.abs(ks[(n - pb - 1) % n]) < 1 / 320) pb++;
   let pf = 0; while (pf < 120 && Math.abs(ks[pf]) < 1 / 320) pf++;
-  const pitSd = -outS, pit = new Set(), wall = new Set(), wallQ = W + 2.5, pitIn = W + 3.2, pitOut = W + 10.4;
-  if (pb + pf > 60) { for (let k = -pb; k <= pf; k++) pit.add((k + n) % n); for (let k = -pb + 16; k <= pf - 16; k++) wall.add((k + n) % n); }
-  const limP = new Float32Array(n).fill(R), limN = new Float32Array(n).fill(R), gravel = new Int8Array(n), kerb = new Uint8Array(n);
-  for (let i = 0; i < n; i++) { if (pit.has(i)) (pitSd > 0 ? limP : limN)[i] = pitOut; if (ext[i] && !(pit.has(i) && ext[i] === pitSd)) gravel[i] = ext[i]; kerb[i] = Math.abs(tr.k[i]) >= 1 / 140 ? 1 : 0; }
+  const pitSd = tr.pitSd || -outS, pit = new Set(), wall = new Set(), wallQ = W + 2.5, pitIn = W + 3.2, pitOut = W + 10.4;
+  if (tr.pit !== 0 && pb + pf > 60) { for (let k = -pb; k <= pf; k++) pit.add((k + n) % n); for (let k = -pb + 16; k <= pf - 16; k++) wall.add((k + n) % n); }
+  const limP = Float32Array.from(rP), limN = Float32Array.from(rN), gravel = new Int8Array(n), kerb = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (pit.has(i)) (pitSd > 0 ? limP : limN)[i] = pitOut; if (ext[i] && !(pit.has(i) && ext[i] === pitSd)) gravel[i] = ext[i]; kerb[i] = kerbOn(tr, i) ? 1 : 0;
+    const gf = tr.gravF ? tr.gravF[i] : 0; if (gf === 1) gravel[i] = 0; else if (gf > 1) { const sd = gf === 2 ? -1 : 1; gravel[i] = pit.has(i) && sd === pitSd ? 0 : sd; } // set in the editor: none, or on the left or right
+  }
   s.userData.trk = { limP, limN, gravel, kerb, pit, pitSd, wall, wallQ };
   const side = (sd, fn) => { const fl = new Uint8Array(n); for (let i = 0; i < n; i++) fl[i] = fn(i) ? 1 : 0; return runsOf(fl, n); };
   const Rq = (i, sd) => sd > 0 ? limP[i] : limN[i];
@@ -10702,7 +10815,7 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
   const gravM = new THREE.MeshStandardMaterial({ map: gravT, roughness: 1, side: THREE.DoubleSide });
   for (const sd of [1, -1]) { const runs = side(sd, i => gravel[i] === sd); if (runs.length) { const g = ribbon(tr, runs, i => [PQ(tr, i, sd * (W + 1.6), 0.022), PQ(tr, i, sd * (Rq(i, sd) - 0.9), 0.022)], 6); const mm = new THREE.Mesh(g, gravM); mm.receiveShadow = true; s.add(mm); } }
   // rubber laid down on the racing line
-  const rub = ribbon(tr, [[0, n]], i => { const p = tr.line[i], nx = -tr.tz[i], nz = tr.tx[i]; return [[p[0] - nx * 1.05, 0.025, p[1] - nz * 1.05], [p[0] + nx * 1.05, 0.025, p[1] + nz * 1.05]]; }, 10);
+  const rub = ribbon(tr, [[0, n]], i => { const p = tr.line[i], nx = -tr.tz[i], nz = tr.tx[i]; return [[p[0] - nx * 1.05, 0.025 + elevAt(tr, i, tr.off[i] - 1.05), p[1] - nz * 1.05], [p[0] + nx * 1.05, 0.025 + elevAt(tr, i, tr.off[i] + 1.05), p[1] + nz * 1.05]]; }, 10);
   s.add(new THREE.Mesh(rub, new THREE.MeshBasicMaterial({ color: 0x15161a, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })));
   // barriers: tyre walls on the outside of corners, concrete + fence on the street circuit, armco elsewhere
   const steel = new THREE.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide });
@@ -10716,21 +10829,21 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
     const tyreRuns = side(sd, isTyre), restRuns = side(sd, i => !isTyre(i) && !isPit(i));
     for (const [st, len] of tyreRuns) for (let k = 0; k < len; k++) for (const f of [0, 0.33, 0.66]) tyreAt.push([(st + k) % n, f, sd]);
     if (street) {
-      s.add(new THREE.Mesh(ribbon(tr, restRuns, i => [PQ(tr, i, sd * R, 0), PQ(tr, i, sd * R, 1.05)], 4), conc));
-      s.add(new THREE.Mesh(ribbon(tr, restRuns, i => [PQ(tr, i, sd * (R + 0.2), 1.05), PQ(tr, i, sd * (R + 0.2), 3.4)], 0.15), fence));
+      s.add(new THREE.Mesh(ribbon(tr, restRuns, i => [PQ(tr, i, sd * RR(i, sd), 0), PQ(tr, i, sd * RR(i, sd), 1.05)], 4), conc));
+      s.add(new THREE.Mesh(ribbon(tr, restRuns, i => [PQ(tr, i, sd * (RR(i, sd) + 0.2), 1.05), PQ(tr, i, sd * (RR(i, sd) + 0.2), 3.4)], 0.15), fence));
     } else {
-      for (const [y0, y1] of [[0.42, 0.6], [0.64, 0.82]]) s.add(new THREE.Mesh(ribbon(tr, restRuns, i => [PQ(tr, i, sd * R, y0), PQ(tr, i, sd * R, y1)], 4), steel));
-      for (const [st, len] of restRuns) for (let k = 0; k < len; k += 2) postAt.push(PQ(tr, (st + k) % n, sd * (R + 0.12), 0.42));
+      for (const [y0, y1] of [[0.42, 0.6], [0.64, 0.82]]) s.add(new THREE.Mesh(ribbon(tr, restRuns, i => [PQ(tr, i, sd * RR(i, sd), y0), PQ(tr, i, sd * RR(i, sd), y1)], 4), steel));
+      for (const [st, len] of restRuns) for (let k = 0; k < len; k += 2) { const i = (st + k) % n; postAt.push(PQ(tr, i, sd * (RR(i, sd) + 0.12), 0.42)); }
     }
   }
   const tyreN = tyreAt.length * 2 * 3 > 10000 ? 2 : 3, rows = tyreAt.length * tyreN * 2 > 12000 ? [0.34] : [-0.32, 0.34];
   Object.assign(s.userData.trk, { street, tyreQ: rows.length > 1 ? 0.62 : 0.0 }); // where the face of the tyre wall is, for the crash physics
-  if (!street) tallGrass(id, tr, s, W); // long grass (with what hides in it) on the outer run-off
+  if (!street && tr.tall !== 0 && th !== 'desert') tallGrass(id, tr, s, W); // long grass (with what hides in it) on the outer run-off
   const ty = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.25, 9), new THREE.MeshStandardMaterial({ roughness: 0.85 }), tyreAt.length * tyreN * rows.length), M4 = new THREE.Matrix4(), cc = new THREE.Color();
   let ti = 0;
-  for (const [i, f, sd] of tyreAt) { const j = (i + 1) % n; for (const row of rows) { const q = sd * (R + row), a = PQ(tr, i, q, 0), b = PQ(tr, j, q, 0); for (let h = 0; h < tyreN; h++) { M4.makeTranslation(a[0] + (b[0] - a[0]) * f, 0.125 + h * 0.25, a[2] + (b[2] - a[2]) * f); ty.setMatrixAt(ti, M4); ty.setColorAt(ti, cc.set(h === tyreN - 1 && Math.floor(i / 3) % 2 ? (Math.floor(i / 6) % 2 ? 0xd8d8d4 : 0xc9302a) : 0x1d1e20)); ti++; } } }
+  for (const [i, f, sd] of tyreAt) { const j = (i + 1) % n; for (const row of rows) { const q = sd * (RR(i, sd) + row), a = PQ(tr, i, q, 0), b = PQ(tr, j, q, 0); for (let h = 0; h < tyreN; h++) { M4.makeTranslation(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.125 + h * 0.25, a[2] + (b[2] - a[2]) * f); ty.setMatrixAt(ti, M4); ty.setColorAt(ti, cc.set(h === tyreN - 1 && Math.floor(i / 3) % 2 ? (Math.floor(i / 6) % 2 ? 0xd8d8d4 : 0xc9302a) : 0x1d1e20)); ti++; } } }
   ty.count = ti; ty.castShadow = true; s.add(ty);
-  if (postAt.length) { const po = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.84, 0.1), steel, postAt.length); postAt.forEach((p, k) => { M4.makeTranslation(p[0], 0.42, p[2]); po.setMatrixAt(k, M4); }); s.add(po); }
+  if (postAt.length) { const po = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.84, 0.1), steel, postAt.length); postAt.forEach((p, k) => { M4.makeTranslation(p[0], p[1], p[2]); po.setMatrixAt(k, M4); }); s.add(po); }
   // pit lane: lane, wall with a catch fence, garages and a control tower
   if (pit.size) {
     const pr = runsOf(Uint8Array.from({ length: n }, (_, i) => pit.has(i) ? 1 : 0), n), wr = runsOf(Uint8Array.from({ length: n }, (_, i) => wall.has(i) ? 1 : 0), n), sd = pitSd;
@@ -10749,33 +10862,33 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
       bw.setMatrixAt(k, M4.compose(P(pitOut + 4.1, 2.2), qu, S1)); door.setMatrixAt(k, M4.compose(P(pitOut + 0.62, 1.65), qu, S1)); band.setMatrixAt(k, M4.compose(P(pitOut + 0.55, 3.75), qu, S1)); band.setColorAt(k, cc.set(teams[Math.floor(k / 2) % teams.length]));
     });
     for (const o of [bw, door, band]) { o.castShadow = o === bw; s.add(o); }
-    if (bays.length) { const i = bays[Math.floor(bays.length / 2)], tw = new THREE.Group(), p = PQ(tr, i, sd * (pitOut + 5), 0); tw.position.set(p[0], 0, p[2]); tw.rotation.y = -Math.atan2(tr.tz[i], tr.tx[i]); s.add(tw);
+    if (bays.length) { const i = bays[Math.floor(bays.length / 2)], tw = new THREE.Group(), p = PQ(tr, i, sd * (pitOut + 5), 0); tw.position.set(p[0], p[1], p[2]); tw.rotation.y = -Math.atan2(tr.tz[i], tr.tx[i]); s.add(tw);
       gBox(tw, new THREE.MeshStandardMaterial({ color: 0xdfe2e6 }), -4, 4, 4.4, 12, -4, 4); gBox(tw, new THREE.MeshStandardMaterial({ color: 0x1c2a3a, metalness: 0.6, roughness: 0.15 }), -4.05, 4.05, 9, 11, -4.05, 4.05); gBox(tw, steel, -4.6, 4.6, 12, 12.3, -4.6, 4.6); }
     const sign = (i, txt) => { const t = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.lineWidth = 12; x.strokeStyle = '#c9302a'; x.stroke(); x.fillStyle = '#111'; x.font = 'bold 54px sans-serif'; x.textAlign = 'center'; x.fillText(txt, 64, 82); });
       const b = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide })), p = PQ(tr, i, sd * (pitIn + 0.6), 1.9); b.position.set(p[0], p[1], p[2]); b.rotation.y = Math.PI / 2 - Math.atan2(tr.tz[i], tr.tx[i]); s.add(b);
-      const pole = PQ(tr, i, sd * (pitIn + 0.6), 0); gBox(s, steel, pole[0] - 0.04, pole[0] + 0.04, 0, 1.3, pole[2] - 0.04, pole[2] + 0.04); };
+      const pole = PQ(tr, i, sd * (pitIn + 0.6), 0); gBox(s, steel, pole[0] - 0.04, pole[0] + 0.04, pole[1], pole[1] + 1.3, pole[2] - 0.04, pole[2] + 0.04); };
     sign((pr[0][0] + 6) % n, '60');
   }
   // hoardings along the straights and braking boards before the big stops
   const adM = ADS.map((t, k) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6, map: canvasTex(256, 48, (x, w, h) => { x.fillStyle = ['#1c5499', '#c9302a', '#1d1e20', '#f2c230', '#2e8b57', '#e9ebee'][k]; x.fillRect(0, 0, w, h); x.fillStyle = k === 3 || k === 5 ? '#1d1e20' : '#fff'; x.font = 'bold 30px sans-serif'; x.textAlign = 'center'; x.fillText(t, w / 2, 35); }) }));
   const adGeo = new THREE.PlaneGeometry(6, 1.1), adI = ADS.map(() => []);
-  let ac = 0; for (let i = 0; i < n; i += 15) for (const sd of [1, -1]) { if (ext[i] === sd || (pit.has(i) && sd === pitSd) || Math.abs(ks[i]) > 1 / 300) continue; adI[ac++ % ADS.length].push([i, sd]); }
+  let ac = 0; if (tr.ads !== 0) for (let i = 0; i < n; i += 15) for (const sd of [1, -1]) { if (ext[i] === sd || (pit.has(i) && sd === pitSd) || Math.abs(ks[i]) > 1 / 300) continue; adI[ac++ % ADS.length].push([i, sd]); }
   const place = (inst, k, i, sd, q, y) => { const p = PQ(tr, i, sd * q, y); qu2.setFromAxisAngle(YAX, Math.atan2(sd * tr.tz[i], -sd * tr.tx[i])); inst.setMatrixAt(k, M4.compose(V2.set(p[0], p[1], p[2]), qu2, S2)); };
   const qu2 = new THREE.Quaternion(), V2 = new THREE.Vector3(), S2 = new THREE.Vector3(1, 1, 1);
-  adI.forEach((L, k) => { if (!L.length) return; const im = new THREE.InstancedMesh(adGeo, adM[k], L.length); L.forEach(([i, sd], j) => place(im, j, i, sd, R + 0.25, street ? 4 : 1.45)); s.add(im); });
+  adI.forEach((L, k) => { if (!L.length) return; const im = new THREE.InstancedMesh(adGeo, adM[k], L.length); L.forEach(([i, sd], j) => place(im, j, i, sd, RR(i, sd) + 0.25, street ? 4 : 1.45)); s.add(im); });
   const nums = ['150', '100', '50'], bb = nums.map(() => []);
   for (let i = 0; i < n; i++) { if (Math.abs(ks[i]) < 1 / 75) continue; let st = true; for (let d = 1; d <= 70; d++) if (Math.abs(ks[(i - d + n) % n]) > 1 / 260) { st = false; break; } if (!st) continue; const sd = -Math.sign(ks[i]); nums.forEach((_, k) => bb[k].push([(i - 75 + k * 25 + n) % n, sd])); }
   nums.forEach((t, k) => { if (!bb[k].length) return; const tex = canvasTex(64, 96, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#111'; x.font = 'bold 30px sans-serif'; x.textAlign = 'center'; x.fillText(t, w / 2, 58); x.fillStyle = '#c9302a'; x.fillRect(0, 0, w, 10); x.fillRect(0, h - 10, w, 10); });
     const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 1.35), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide }), bb[k].length); bb[k].forEach(([i, sd], j) => place(im, j, i, sd, W + 3.5, 1.1)); s.add(im); });
   // marshal posts: little huts with a flag, every few hundred metres
-  const posts = []; for (let i = 25; i < n; i += 120) { const sd = ext[i] ? ext[i] : (i / 120) % 2 ? 1 : -1; if (pit.has(i) && sd === pitSd) continue; posts.push([i, sd]); }
+  const posts = []; if (tr.marsh !== 0) for (let i = 25; i < n; i += 120) { const sd = ext[i] ? ext[i] : (i / 120) % 2 ? 1 : -1; if (pit.has(i) && sd === pitSd) continue; posts.push([i, sd]); }
   const hut = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 2.2, 1.6), new THREE.MeshStandardMaterial({ color: 0xf2f2ee }), posts.length), hroof = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 0.15, 2), new THREE.MeshStandardMaterial({ color: 0xe07a1f }), posts.length), flag = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.7, 0.45), new THREE.MeshStandardMaterial({ color: 0xf2c230, side: THREE.DoubleSide }), posts.length);
   posts.forEach(([i, sd], k) => { place(hut, k, i, sd, Rq(i, sd) + 2.2, 1.1); place(hroof, k, i, sd, Rq(i, sd) + 2.2, 2.28); place(flag, k, i, sd, Rq(i, sd) + 1.2, 2.9); });
   for (const o of [hut, hroof, flag]) s.add(o);
   // a second stand at the slowest corner
   let im = 0; for (let i = 0; i < n; i++) if (Math.abs(ks[i]) > Math.abs(ks[im]) && !pit.has(i)) im = i;
   const so = -Math.sign(ks[im]), sp = PQ(tr, im, so * (Rq(im, so) + 4), 0);
-  makeStand(s, new THREE.Vector3(sp[0], 0, sp[2]), -Math.atan2(tr.tz[im], tr.tx[im]), so, 40, [conc, steel, new THREE.MeshStandardMaterial({ color: 0x1f5fa8 })]);
+  if (tr.stand2 !== 0) makeStand(s, new THREE.Vector3(sp[0], sp[1], sp[2]), -Math.atan2(tr.tz[im], tr.tx[im]), so, 40, [conc, steel, new THREE.MeshStandardMaterial({ color: 0x1f5fa8 })]);
 }
 // ----- the oval: one banked ribbon of asphalt, a flat apron inside, a SAFER wall and catch fence outside, stands on an embankment
 function buildOval(id) {
@@ -10855,13 +10968,16 @@ function buildCircuit(id) {
   const sun = new THREE.DirectionalLight(0xfff1d6, 1.05); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 }); sun.shadow.bias = -0.0006; s.add(sun); s.add(sun.target);
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of tr.c) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, gw = x1 - x0 + 900, gd = z1 - z0 + 900;
-  const grassT = canvasTex(256, 256, (x, w, h) => noise(x, w, h, '#6f8c46', 0.18, 6000), [gw / 14, gd / 14]);
-  const grass = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), new THREE.MeshStandardMaterial({ map: grassT, roughness: 1, color: tr.col })); grass.rotation.x = -Math.PI / 2; grass.position.set(cx, 0, cz); grass.receiveShadow = true; s.add(grass);
-  if (id === 'harbour' || id === 'costa') { // the sea on one side
-    const wz = id === 'harbour' ? z1 + 70 : z0 - 70, wd = 1400;
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(gw + 400, wd), new THREE.MeshStandardMaterial({ color: 0x3f7fae, roughness: 0.25, metalness: 0.1 })); sea.rotation.x = -Math.PI / 2; sea.position.set(cx, 0.03, wz + (id === 'harbour' ? 1 : -1) * wd / 2); s.add(sea);
-    const sand = new THREE.Mesh(new THREE.PlaneGeometry(gw + 400, 22), new THREE.MeshStandardMaterial({ color: id === 'harbour' ? 0x9a9ea2 : 0xdcc897, roughness: 1 })); sand.rotation.x = -Math.PI / 2; sand.position.set(cx, 0.02, wz + (id === 'harbour' ? -11 : 11)); s.add(sand);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, gw = x1 - x0 + 900, gd = z1 - z0 + 900, th = thOf(tr), gcol = { desert: '#c2a46b', alpine: '#71805a' }[th] || '#6f8c46';
+  let grassM; // the ground: a flat field, or (hills, banking) ground shaped round the track, made once the barriers are in place
+  if (!tr.relief) { const grassT = canvasTex(256, 256, (x, w, h) => noise(x, w, h, gcol, 0.18, 6000), [gw / 14, gd / 14]);
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), new THREE.MeshStandardMaterial({ map: grassT, roughness: 1, color: tr.col })); grass.rotation.x = -Math.PI / 2; grass.position.set(cx, 0, cz); grass.receiveShadow = true; s.add(grass); }
+  else { const gT = canvasTex(256, 256, (x, w, h) => noise(x, w, h, gcol, 0.18, 6000), [1, 1]); gT.wrapS = gT.wrapT = THREE.RepeatWrapping; grassM = new THREE.MeshStandardMaterial({ map: gT, roughness: 1, color: tr.col, side: THREE.DoubleSide }); }
+  const seaS = tr.sea !== undefined ? tr.sea : th === 'harbour' ? 's' : th === 'coast' ? 'n' : '', seaX = seaS === 'e' || seaS === 'w', seaG = seaS === 's' || seaS === 'e' ? 1 : -1, seaE = seaX ? (seaG > 0 ? x1 : x0) : (seaG > 0 ? z1 : z0);
+  if (seaS) { // the sea on one side (n s e w: the top, bottom, right or left of the map)
+    const wz = seaE + seaG * 70, wd = 1400, len = (seaX ? gd : gw) + 400;
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(seaX ? wd : len, seaX ? len : wd), new THREE.MeshStandardMaterial({ color: 0x3f7fae, roughness: 0.25, metalness: 0.1 })); sea.rotation.x = -Math.PI / 2; sea.position.set(seaX ? wz + seaG * wd / 2 : cx, 0.03, seaX ? cz : wz + seaG * wd / 2); s.add(sea);
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(seaX ? 22 : len, seaX ? len : 22), new THREE.MeshStandardMaterial({ color: th === 'harbour' ? 0x9a9ea2 : 0xdcc897, roughness: 1 })); sand.rotation.x = -Math.PI / 2; sand.position.set(seaX ? wz - seaG * 11 : cx, 0.02, seaX ? cz : wz - seaG * 11); s.add(sand);
   }
   // asphalt, lines, kerbs
   const asphT = canvasTex(256, 256, (x, w, h) => noise(x, w, h, '#45474b', 0.16, 9000)); asphT.wrapS = asphT.wrapT = THREE.RepeatWrapping;
@@ -10870,44 +10986,55 @@ function buildCircuit(id) {
   for (const sd of [1, -1]) s.add(new THREE.Mesh(stripGeo(tr, sd * (W - 0.45), sd * (W - 0.3), 0.03, 10), white));
   const kp = [], kc = [], red = [0.78, 0.18, 0.15], wh = [0.95, 0.95, 0.93];
   for (const sd of [1, -1]) for (let i = 0; i < n; i++) {
-    if (Math.abs(tr.k[i]) < 1 / 140) continue;
-    const j = (i + 1) % n, P = (k, q) => [tr.c[k][0] - tr.tz[k] * q, 0.05, tr.c[k][1] + tr.tx[k] * q], a = P(i, sd * W), b = P(i, sd * (W + 1.3)), c = P(j, sd * W), d = P(j, sd * (W + 1.3));
+    if (!kerbOn(tr, i)) continue;
+    const j = (i + 1) % n, P = (k, q) => [tr.c[k][0] - tr.tz[k] * q, 0.05 + elevAt(tr, k, q), tr.c[k][1] + tr.tx[k] * q], a = P(i, sd * W), b = P(i, sd * (W + 1.3)), c = P(j, sd * W), d = P(j, sd * (W + 1.3));
     kp.push(...a, ...c, ...b, ...b, ...c, ...d); const cl = Math.floor(i / 2) % 2 ? red : wh; for (let t = 0; t < 6; t++) kc.push(...cl);
   }
   if (kp.length) s.add(vcolMesh(kp, kc, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide })));
   dressCircuit(id, tr, s, W, R, x0, x1, z0, z1);
   // start line, grid, gantry
   const chk = canvasTex(64, 16, (x, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#111' : '#fff'; x.fillRect(i * 4, j * 4, 4, 4); } }); chk.magFilter = THREE.NearestFilter;
-  const h0 = Math.atan2(tr.tz[0], tr.tx[0]), at = (i, q, y = 0) => new THREE.Vector3(tr.c[(i + n) % n][0] - tr.tz[(i + n) % n] * q, y, tr.c[(i + n) % n][1] + tr.tx[(i + n) % n] * q);
-  const fin = new THREE.Mesh(new THREE.PlaneGeometry(1.6, tr.w), new THREE.MeshStandardMaterial({ map: chk })); fin.rotation.set(-Math.PI / 2, 0, -h0); fin.position.copy(at(0, 0, 0.035)); s.add(fin);
-  for (let g = 0; g < 6; g++) { const i = n - Math.round((10 + g * 8) / tr.step), q = (g % 2 ? 1 : -1) * Math.min(2.6, W - 1.8); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 2.2), white); m.rotation.set(-Math.PI / 2, 0, -h0); m.position.copy(at(i + 1, q, 0.035)); s.add(m); }
+  const h0 = Math.atan2(tr.tz[0], tr.tx[0]), at = (i, q, y = 0) => new THREE.Vector3(tr.c[(i + n) % n][0] - tr.tz[(i + n) % n] * q, y + elevAt(tr, (i + n) % n, q), tr.c[(i + n) % n][1] + tr.tx[(i + n) % n] * q);
+  if (!tr.relief) {
+    const fin = new THREE.Mesh(new THREE.PlaneGeometry(1.6, tr.w), new THREE.MeshStandardMaterial({ map: chk })); fin.rotation.set(-Math.PI / 2, 0, -h0); fin.position.copy(at(0, 0, 0.035)); s.add(fin);
+    for (let g = 0; g < 6; g++) { const i = n - Math.round((10 + g * 8) / tr.step), q = (g % 2 ? 1 : -1) * Math.min(2.6, W - 1.8); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 2.2), white); m.rotation.set(-Math.PI / 2, 0, -h0); m.position.copy(at(i + 1, q, 0.035)); s.add(m); }
+  } else { // on a slope or a banking the lines are laid on the road itself
+    s.add(new THREE.Mesh(patchGeo(tr, -0.4, 0.4, -W, W, 0.035), new THREE.MeshStandardMaterial({ map: chk, side: THREE.DoubleSide })));
+    for (let g = 0; g < 6; g++) { const f = n - (10 + g * 8) / tr.step + 1, q = (g % 2 ? 1 : -1) * Math.min(2.6, W - 1.8); s.add(new THREE.Mesh(patchGeo(tr, f - 0.0625, f + 0.0625, q - 1.1, q + 1.1, 0.035), white)); }
+  }
   const gant = new THREE.Group(); gant.position.copy(at(0, 0)); gant.rotation.y = -h0; s.add(gant);
   const steel = new THREE.MeshStandardMaterial({ color: 0x8d9096, metalness: 0.5, roughness: 0.4 });
-  for (const sd of [1, -1]) gBox(gant, steel, -0.3, 0.3, 0, 7, sd * (W + 1.2) - 0.3, sd * (W + 1.2) + 0.3);
+  for (const sd of [1, -1]) gBox(gant, steel, -0.3, 0.3, elevAt(tr, 0, sd * (W + 1.2)) - elevAt(tr, 0, 0), 7, sd * (W + 1.2) - 0.3, sd * (W + 1.2) + 0.3);
   const banT = canvasTex(512, 64, (x, w, h) => { x.fillStyle = '#1c5499'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; x.fillText(tr.name.toUpperCase(), w / 2, 46); });
   const banM = new THREE.MeshStandardMaterial({ map: banT });
   const ban = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.4, tr.w + 3), [banM, banM, steel, steel, steel, steel]); ban.position.set(0, 6.4, 0); gant.add(ban);
   // grandstand outside the main straight
   const outS = s.userData.outS;
-  const gsi = Math.round(30 / tr.step), conc = new THREE.MeshStandardMaterial({ color: 0x9a9da2, flatShading: true });
-  makeStand(s, at(gsi, outS * (R + 3)), -Math.atan2(tr.tz[gsi], tr.tx[gsi]), outS, 90, [conc, steel, new THREE.MeshStandardMaterial({ color: 0xc63a33 })]);
-  // trees (or containers at the harbour), kept clear of the circuit
+  const gsi = Math.round(30 / tr.step), conc = new THREE.MeshStandardMaterial({ color: 0x9a9da2, flatShading: true }), TK = s.userData.trk, Rmax = Math.max(R, ...(tr.runL || []).map(v => W + v), ...(tr.runR || []).map(v => W + v));
+  if (tr.stand1 !== 0) makeStand(s, at(gsi, outS * ((outS > 0 ? (tr.runR ? W + tr.runR[gsi] : R) : (tr.runL ? W + tr.runL[gsi] : R)) + 3)), -Math.atan2(tr.tz[gsi], tr.tx[gsi]), outS, 90, [conc, steel, new THREE.MeshStandardMaterial({ color: 0xc63a33 })]);
+  const gy = tr.relief ? terrainOf(tr, s, grassM, TK, x0, x1, z0, z1, 450) : () => 0; // the height of the ground anywhere
+  // trees (or containers at the harbour, rocks and cacti in the desert), kept clear of the circuit
   const near = (x, z, m) => { for (let i = 0; i < n; i += 4) { const p = tr.c[i]; if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < m * m) return true; } return false; };
-  const nT = id === 'pine' ? 1400 : id === 'harbour' ? 260 : 700, fol = new THREE.InstancedMesh(new THREE.ConeGeometry(2.2, 6.5, 7), new THREE.MeshStandardMaterial({ color: 0x3f6b35, flatShading: true }), nT);
-  const trk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.28, 2, 6), new THREE.MeshStandardMaterial({ color: 0x5a3d26 }), nT), q = new THREE.Matrix4(), sc = new THREE.Vector3(), qu = new THREE.Quaternion();
+  const desert = th === 'desert', nT = Math.round(tr.trees ?? (th === 'forest' ? 1400 : th === 'harbour' ? 260 : th === 'alpine' ? 1600 : desert ? 450 : 700));
+  const fol = new THREE.InstancedMesh(desert ? new THREE.DodecahedronGeometry(1.5, 0) : new THREE.ConeGeometry(2.2, 6.5, 7), new THREE.MeshStandardMaterial({ color: desert ? 0xa77a52 : th === 'alpine' ? 0x2c4f2e : 0x3f6b35, flatShading: true }), Math.max(1, nT));
+  const trk = new THREE.InstancedMesh(desert ? new THREE.CylinderGeometry(0.32, 0.36, 3.4, 7) : new THREE.CylinderGeometry(0.22, 0.28, 2, 6), new THREE.MeshStandardMaterial({ color: desert ? 0x55783f : 0x5a3d26 }), Math.max(1, nT)), q = new THREE.Matrix4(), sc = new THREE.Vector3(), qu = new THREE.Quaternion();
   let placed = 0;
   for (let t = 0; t < nT * 6 && placed < nT; t++) {
     const x = rnd(x0 - 260, x1 + 260), z = rnd(z0 - 260, z1 + 260);
-    if ((id === 'harbour' && z > z1 + 60) || (id === 'costa' && z < z0 - 60)) continue;
-    if (near(x, z, R + 18)) continue;
-    const k = rnd(0.7, 1.6); q.compose(new THREE.Vector3(x, 3.2 * k + 1.8, z), qu, sc.set(k, k, k)); fol.setMatrixAt(placed, q); q.compose(new THREE.Vector3(x, 1 * k, z), qu, sc.set(k, k, k)); trk.setMatrixAt(placed, q); placed++;
+    if (seaS && seaG * ((seaX ? x : z) - seaE) > 60) continue;
+    if (near(x, z, Rmax + 18)) continue;
+    const k = rnd(0.7, 1.6), y = gy(x, z);
+    if (desert) { q.compose(new THREE.Vector3(x, y + 0.5 * k, z), qu.setFromAxisAngle(YAX, k * 9), sc.set(k, k * 0.7, k * 1.2)); fol.setMatrixAt(placed, q); q.compose(new THREE.Vector3(x + 3 * k, y + 1.7 * k, z + 1.5), qu.identity(), sc.set(k, k, k)); trk.setMatrixAt(placed, q); placed++; continue; }
+    q.compose(new THREE.Vector3(x, 3.2 * k + 1.8 + y, z), qu, sc.set(k, k, k)); fol.setMatrixAt(placed, q); q.compose(new THREE.Vector3(x, 1 * k + y, z), qu, sc.set(k, k, k)); trk.setMatrixAt(placed, q); placed++;
   }
   fol.count = trk.count = placed; fol.castShadow = true; s.add(fol); s.add(trk);
-  if (id === 'harbour') { // stacked shipping containers along the quay
+  if (th === 'harbour' && seaS) { // stacked shipping containers along the quay
     const cont = new THREE.InstancedMesh(new THREE.BoxGeometry(12, 2.6, 2.5), new THREE.MeshStandardMaterial({ roughness: 0.7, flatShading: true }), 120), cols = [0xc63a33, 0x2f5fa0, 0xd8762a, 0x3d6b4f, 0x8d9096];
-    const cc = new THREE.Color(); let ci = 0; for (let t = 0; t < 600 && ci < 120; t++) { const x = rnd(x0 - 100, x1 + 100), z = rnd(z1 + 15, z1 + 55); if (near(x, z, R + 8)) continue; const st = ri(0, 2); for (let h = 0; h <= st && ci < 120; h++) { q.compose(new THREE.Vector3(x, 1.3 + h * 2.6, z), qu, sc.set(1, 1, 1)); cont.setMatrixAt(ci, q); cont.setColorAt(ci, cc.set(pick(cols))); ci++; } }
-    cont.count = ci; s.add(cont);
+    if (seaX) qu.setFromAxisAngle(YAX, Math.PI / 2);
+    const cc = new THREE.Color(); let ci = 0; for (let t = 0; t < 600 && ci < 120; t++) { const a1 = seaX ? rnd(z0 - 100, z1 + 100) : rnd(x0 - 100, x1 + 100), a2 = seaG > 0 ? rnd(seaE + 15, seaE + 55) : rnd(seaE - 55, seaE - 15), x = seaX ? a2 : a1, z = seaX ? a1 : a2; if (near(x, z, Rmax + 8)) continue; const st = ri(0, 2), y = gy(x, z); for (let h = 0; h <= st && ci < 120; h++) { q.compose(new THREE.Vector3(x, 1.3 + h * 2.6 + y, z), qu, sc.set(1, 1, 1)); cont.setMatrixAt(ci, q); cont.setColorAt(ci, cc.set(pick(cols))); ci++; } }
+    cont.count = ci; s.add(cont); qu.identity();
   }
+  if (tr.obj && tr.obj.length) trackObjs(s, tr, gy, steel); // what was placed in the track editor
   // minimap
   const mw = 170, mh = 130, sx = (mw - 16) / (x1 - x0), sz = (mh - 16) / (z1 - z0), ms = Math.min(sx, sz);
   const mapP = (x, z) => [8 + (x - x0) * ms + (mw - 16 - (x1 - x0) * ms) / 2, 8 + (z - z0) * ms + (mh - 16 - (z1 - z0) * ms) / 2];
@@ -11386,7 +11513,7 @@ function wxLook(D, first, dt = 0) {
     X.pim.visible = (lvl > 0.02 || iceOn) && W.cover < 0.4;
     if (X.pim.visible) {
       X.pm.color.set(iceOn ? 0xcfe0ee : 0x23282f); X.pm.opacity = iceOn ? 0.35 + 0.3 * W.ice : 0.82; X.pm.roughness = iceOn ? 0.12 : 0.03;
-      X.pud.forEach((p, j) => { const k = iceOn ? 0.9 : Math.sqrt(lvl), P = PQ(tr, p.i, p.q, elevAt(tr, p.i, p.q) + 0.035), th = Math.atan2(tr.tz[p.i], tr.tx[p.i]);
+      X.pud.forEach((p, j) => { const k = iceOn ? 0.9 : Math.sqrt(lvl), P = PQ(tr, p.i, p.q, 0.035), th = Math.atan2(tr.tz[p.i], tr.tx[p.i]);
         FXQ.setFromEuler(FXE.set(0, -th, 0)).multiply(WXQ); /* flat on the road, its length along the track */ M.compose(FXV.set(P[0], P[1], P[2]), FXQ, FXSC.set(p.len * k, p.wid * k, 1)); X.pim.setMatrixAt(j, M); });
       X.pim.instanceMatrix.needsUpdate = true;
     }
@@ -11475,7 +11602,7 @@ function tallGrass(id, tr, s, W) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), col = new THREE.Color(), at = new Map(), tx = new Float32Array(use.length), tz = new Float32Array(use.length);
   use.forEach(([i, f, q], k) => {
     const j = (i + 1) % n, a = PQ(tr, i, q, 0), b = PQ(tr, j, q, 0), x = a[0] + (b[0] - a[0]) * f, z = a[2] + (b[2] - a[2]) * f, sc = (0.75 + R0() * 0.6) * big; tx[k] = x; tz[k] = z;
-    M.compose(V.set(x, 0, z), Q.setFromAxisAngle(YAX, R0() * 6.28), Sc.set(sc, sc * (0.8 + R0() * 0.5), sc)); im.setMatrixAt(k, M); im.setColorAt(k, col.setHSL(0.17 + R0() * 0.08, 0.35, 0.55 + R0() * 0.2));
+    M.compose(V.set(x, a[1] + (b[1] - a[1]) * f, z), Q.setFromAxisAngle(YAX, R0() * 6.28), Sc.set(sc, sc * (0.8 + R0() * 0.5), sc)); im.setMatrixAt(k, M); im.setColorAt(k, col.setHSL(0.17 + R0() * 0.08, 0.35, 0.55 + R0() * 0.2));
     if (!at.has(i)) at.set(i, []); at.get(i).push(k);
   });
   im.count = use.length; im.frustumCulled = false; s.add(im);
@@ -11487,11 +11614,11 @@ function tallGrass(id, tr, s, W) {
   for (const [si, sd] of [[0, 1], [1, -1]]) for (let i0 = 0; i0 < n; i0 += 25) {
     const i = (i0 + Math.floor(R0() * 20)) % n; if (!tall[si][i] || R0() > 0.75) continue;
     const r = R0(), t = r < 0.45 ? 'rock' : r < 0.75 ? 'stump' : 'rut', h = t === 'rock' ? 0.15 + R0() * 0.2 : t === 'stump' ? 0.2 + R0() * 0.2 : -0.16 - R0() * 0.08, q = sd * (q0 + 0.4 + R0() * Math.max(0.2, limOf(sd, i) - q0 - 0.8)), p = PQ(tr, i, q, 0);
-    const hz = { i, q, t, h, x: p[0], z: p[2], w: t === 'rut' ? 1.6 : 0.35 }; haz.push(hz); for (const d of [-2, -1, 0, 1, 2]) { const k = (i + d + n) % n; if (!hat.has(k)) hat.set(k, []); hat.get(k).push(hz); }
+    const hz = { i, q, t, h, x: p[0], z: p[2], y: p[1], w: t === 'rut' ? 1.6 : 0.35 }; haz.push(hz); for (const d of [-2, -1, 0, 1, 2]) { const k = (i + d + n) % n; if (!hat.has(k)) hat.set(k, []); hat.get(k).push(hz); }
   }
   const rk = haz.filter(h => h.t === 'rock'), st = haz.filter(h => h.t === 'stump');
-  if (rk.length) { const m = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 0.95, flatShading: true }), rk.length); rk.forEach((h, k) => { M.compose(V.set(h.x, h.h * 0.35, h.z), Q.setFromEuler(new THREE.Euler(R0(), R0() * 6, R0())), Sc.set(0.22 + R0() * 0.12, h.h * 0.75, 0.2 + R0() * 0.1)); m.setMatrixAt(k, M); }); m.castShadow = true; m.frustumCulled = false; s.add(m); }
-  if (st.length) { const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.2, 1, 9), new THREE.MeshStandardMaterial({ color: 0x5b4330, roughness: 0.95 }), st.length); st.forEach((h, k) => { M.compose(V.set(h.x, h.h / 2, h.z), Q.identity(), Sc.set(1, h.h, 1)); m.setMatrixAt(k, M); }); m.frustumCulled = false; s.add(m); }
+  if (rk.length) { const m = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 0.95, flatShading: true }), rk.length); rk.forEach((h, k) => { M.compose(V.set(h.x, (h.y || 0) + h.h * 0.35, h.z), Q.setFromEuler(new THREE.Euler(R0(), R0() * 6, R0())), Sc.set(0.22 + R0() * 0.12, h.h * 0.75, 0.2 + R0() * 0.1)); m.setMatrixAt(k, M); }); m.castShadow = true; m.frustumCulled = false; s.add(m); }
+  if (st.length) { const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.2, 1, 9), new THREE.MeshStandardMaterial({ color: 0x5b4330, roughness: 0.95 }), st.length); st.forEach((h, k) => { M.compose(V.set(h.x, (h.y || 0) + h.h / 2, h.z), Q.identity(), Sc.set(1, h.h, 1)); m.setMatrixAt(k, M); }); m.frustumCulled = false; s.add(m); }
   Object.assign(trk, { tall, tallQ0: q0, tuft: { im, orig: im.instanceMatrix.array.slice(), col: im.instanceColor.array.slice(), at, tx, tz, flat: new Set(), burnt: new Set() }, haz, hat });
 }
 function tallAt(C, i, q) { if (!C.tall) return false; const sd = q >= 0 ? 0 : 1, aq = Math.abs(q); return !!C.tall[sd][i] && aq > C.tallQ0 && aq < (q >= 0 ? C.limP : C.limN)[i] - 1.0; }
@@ -11999,7 +12126,8 @@ function aiStep(D, a, dt) {
   const thr = !go ? 0.32 : a.s.v < tgt - 0.4 ? 1 : a.s.v < tgt + 0.8 ? 0.3 : 0, brk = !go ? 1 : a.s.v > tgt + 1.2 ? clamp((a.s.v - tgt) / 5, 0.25, 1) : 0;
   a.tow = (a.tow || 0) + (towOf(D, a.x, a.z, a.h, false) - (a.tow || 0)) * Math.min(1, dt * 3);
   const nos = go && thr === 1 && a.s.v < tgt - 6 ? 1 : 0; // the AI sprays on the straights
-  for (let k = 0; k < 4; k++) a.s.step(dt / 4, { thr, brk, nos, cda: a.A.cda * (1 - 0.36 * a.tow), bmu: D.wxG ?? 1, tk: D.wxG ?? 1, amb: D.tAmb });
+  const agr = tr.gr ? tr.gr[Math.floor(a.fi) % n] : 0;
+  for (let k = 0; k < 4; k++) a.s.step(dt / 4, { thr, brk, nos, cda: a.A.cda * (1 - 0.36 * a.tow), bmu: D.wxG ?? 1, tk: D.wxG ?? 1, amb: D.tAmb, slope: agr ? a.A.kg * GRAV * agr / Math.sqrt(1 + agr * agr) : 0 });
   aiKnock(D, a, dt);
   const rate = Math.min(1.8, 0.5 + a.s.v * 0.05) * (a.ramming ? 2.2 : 1) * dt; if (!a.vq) a.lane += clamp(a.laneT - a.lane, -rate, rate);
   const f0 = a.fi; a.d += a.s.v * dt; if (a.d >= L) a.d -= L;
@@ -12008,11 +12136,15 @@ function aiStep(D, a, dt) {
   const p = linePt(tr, a.fi, a.lane); a.x = p.x; a.z = p.z; const dh = wrapA(p.h - a.h); a.yaw = dh / Math.max(dt, 1e-3); a.h = p.h;
   a.wang += a.s.v / a.view.g.r * dt;
   const ai = Math.floor(a.fi) % n, ay = elevAt(tr, ai, p.q);
-  placeCar2(a.view, a.piv, a.x, a.z, a.h, clamp(-a.yaw * 0.6, -1, 1), a.wang, clamp(-a.yaw * a.s.v * 0.003, -0.05, 0.05) + bankAt(tr, ai), clamp(a.s.a * 0.0045, -0.04, 0.04), -(a.yo || 0), ay);
+  placeCar2(a.view, a.piv, a.x, a.z, a.h, clamp(-a.yaw * 0.6, -1, 1), a.wang, clamp(-a.yaw * a.s.v * 0.003, -0.05, 0.05) + bankAt(tr, ai), clamp(a.s.a * 0.0045, -0.04, 0.04) + (tr.gr ? Math.atan(tr.gr[ai]) : 0), -(a.yo || 0), ay);
 }
 // banking (the oval): how much the car's right side is raised, and the height of the track under any point
 const bankAt = (tr, i) => tr.bank ? tr.bank[i] : 0;
-function elevAt(tr, i, q) { if (!tr.bank) return 0; const W = tr.w / 2; return q >= W ? 0 : (W - Math.max(q, -W)) * Math.tan(tr.bank[i]); }
+function elevAt(tr, i, q) { // the height of the road (and the run-off level with its edge) at sample i, q across: hills, then banking
+  const H = tr.hgt ? tr.hgt[i] : 0, b = tr.bank ? tr.bank[i] : 0; if (!b) return H;
+  const W = tr.w / 2; if (tr.oval) return H + (q >= W ? 0 : (W - Math.max(q, -W)) * Math.tan(b)); // the oval: the inside edge stays at ground level
+  return H - clamp(q, -W, W) * Math.tan(b); // elsewhere it tilts about the centre line
+}
 function towOf(D, x, z, h, me) { // slipstream: a car up to ~35 m ahead and roughly in line cuts the air in front of you
   let best = 0; const c = Math.cos(h), sn = Math.sin(h), others = me ? D.ais : [{ x: D.px, z: D.pz }, ...D.ais];
   for (const o of others) { if (o.x === x && o.z === z) continue; const dx = o.x - x, dz = o.z - z, ahead = dx * c + dz * sn, side = Math.abs(-dx * sn + dz * c); if (ahead > 4.5 && ahead < 38 && side < 2.6) best = Math.max(best, (1 - (ahead - 4.5) / 33.5) * (1 - side / 2.6)); }
@@ -12037,6 +12169,9 @@ function circFrame(dt) {
   const th0 = Math.atan2(tr.tz[loc.i], tr.tx[loc.i]), fwd0 = Math.cos(wrapA(D.h - th0)) >= 0, onBank = Math.abs(loc.q) <= W + 0.5 ? bankAt(tr, loc.i) : 0, bankR = fwd0 ? -onBank : onBank; // the outside (−q) is raised: the car's left side when it faces the right way
   D.bank = bankR; D.gLat = -GRAV * Math.sin(bankR); D.bankN = Math.max(0.3, Math.cos(bankR) + Math.max(0, -Math.max(0, s.v) * D.r / GRAV * Math.sign(bankR || 1)) * Math.abs(Math.sin(bankR)));
   D.py = elevAt(tr, loc.i, loc.q);
+  const grd = tr.gr ? tr.gr[loc.i] * Math.cos(wrapA(D.h - th0)) : 0; D.grade = grd; // the grade the car faces (+ uphill)
+  if (tr.kv) { D.vload = clamp(1 / Math.sqrt(1 + tr.gr[loc.i] ** 2) + Math.max(0, s.v) ** 2 * tr.kv[loc.i] / GRAV, 0.3, 1.6); D.bankN *= D.vload; if (D.vload < 0.55 && s.v > 20 && D.msgT <= 0) dmsg('Light over the crest!', 0.5); } else D.vload = 1;
+  D.pitchG = (D.pitchG || 0) + (Math.atan(grd) - (D.pitchG || 0)) * Math.min(1, dt * 12);
   D.tow += (towOf(D, D.px, D.pz, D.h, true) - D.tow) * Math.min(1, dt * 3);
   const v = Math.max(0, s.v), va = Math.abs(s.v), muE = Math.min(A.latF, A.latR) * D.gk * CORNERK * GRAV, delta = -D.steer * Math.min(0.7, Math.max(0.7 / (1 + va * va / 140), (A.wb * muE / Math.max(1, va * va) + 0.14) * 1.5) * (1 + ((A.steerQ || 1) - 1) * 0.5)); // ~40° of lock when parking; at speed, all the tyres can use
   const pv = s.v, res = (D.res0 || 0) + (tallG ? A.kg * GRAV * (0.08 + 0.004 * v) : sf === 'grass' ? A.kg * GRAV * (0.05 + 0.002 * v) : sf === 'gravel' ? A.kg * GRAV * (0.2 + 0.006 * v) : 0) * (1 - 0.45 * (A.ofr || 0));
@@ -12044,7 +12179,7 @@ function circFrame(dt) {
   wxWheels(D, loc); const WX = D.wx, wxs = wxSurf(D, sf); // the weather: wet tread, standing water, ice, snow on the track
   const aids = { abs: G.abs !== false, tc: G.tc !== false, lockK: lerp((LOCKK[sf] ?? 0.78) * (1 - 0.1 * WX.wet), 0.95, WX.cover), absK: lerp((ABSK[sf] ?? 0.95) - 0.02 * WX.wet, 0.86, WX.cover), amb: D.tAmb };
   for (let i = 0; i < 4; i++) {
-    s.step(dt / 4, { thr: D.inT, brk: D.inB, nos: D.phase !== 'count' && (D.keys.nos || D.hold.nos || D.padN) ? 1 : 0, res: res + (D.pudF || 0), cda: D.cdaNow, tk: D.tk, bk: D.bk, bmu: D.bmu, rr: 1 + flats * 0.9, leak: D.leak, lat: D.ay / GRAV, clu: D.inC, latB: D.latB, st: D.steer, ...aids });
+    s.step(dt / 4, { thr: D.inT, brk: D.inB, nos: D.phase !== 'count' && (D.keys.nos || D.hold.nos || D.padN) ? 1 : 0, res: res + (D.pudF || 0), slope: D.grade ? A.kg * GRAV * D.grade / Math.sqrt(1 + D.grade * D.grade) : 0, cda: D.cdaNow, tk: D.tk, bk: D.bk, bmu: D.bmu, rr: 1 + flats * 0.9, leak: D.leak, lat: D.ay / GRAV, clu: D.inC, latB: D.latB, st: D.steer, ...aids });
     if (s.absOn) D.absT = 0.35; if (s.tcOn) D.tcT = 0.35;
     const mu = surfMu(sf, A) * (tallG ? 0.9 : 1) * wxs; vehStep(D, dt / 8, delta, mu); vehStep(D, dt / 8, delta, mu);
     susStep(D, dt / 4, D.ay, s.a, sf, Math.max(0, s.v));
@@ -12096,7 +12231,7 @@ function circFrame(dt) {
   if (D.phase === 'done' && (D.t - D.doneT > (D.trial ? 3 : 6) || (D.race && D.ais.every(a => a.fin)))) { endDrive(); return; }
   // the car: on the banking it leans with the track
   D.wang += (s.v / (D.g.R || D.g.r) + (s.spin ? 20 : 0)) * dt;
-  placeCar2(D.view, D.piv, D.px, D.pz, D.h, -(D.dEff ?? delta) / 0.35, D.wang, -bankR, 0, 0, D.py); susPose(D.view, D.sus); // the body leans on its springs, the wheels stay on the road
+  placeCar2(D.view, D.piv, D.px, D.pz, D.h, -(D.dEff ?? delta) / 0.35, D.wang, -bankR, D.pitchG || 0, 0, D.py); susPose(D.view, D.sus); // the body leans on its springs, the wheels stay on the road
   telTick(D); if (D.needles) gauges(D);
   // driving notes, as on the test road
   const ac = D.acc;
@@ -12172,9 +12307,9 @@ function endCircuit(D) { // results after a race, a time trial or a practice ses
   car.meas = car.meas || {}; car.meas.lap = car.meas.lap || {};
   let rec = '';
   if (best) {
-    if (!car.meas.lap[tr.id] || best < car.meas.lap[tr.id]) car.meas.lap[tr.id] = best;
-    G.trk = G.trk || {}; const R0 = G.trk[tr.id];
-    if (!R0 || best < R0.t) { G.trk[tr.id] = { t: best, m: car.m }; rec = `<p><b>New track record:</b> ${fmtT(best)} in the ${esc(MB[car.m].n)}.</p>`; }
+    const rid = recId(tr); if (!car.meas.lap[rid] || best < car.meas.lap[rid]) car.meas.lap[rid] = best;
+    G.trk = G.trk || {}; const R0 = G.trk[rid];
+    if (!R0 || best < R0.t) { G.trk[rid] = { t: best, m: car.m }; rec = `<p><b>New track record:</b> ${fmtT(best)} in the ${esc(MB[car.m].n)}.</p>`; }
   }
   const lapT = D.laps.length ? `<table class="tbl"><tbody>${D.laps.map((t, i) => `<tr class="${t === best ? 'me' : ''}"><td>Lap ${i + 1}</td><td class="n">${fmtT(t)}</td></tr>`).join('')}</tbody></table>` : '';
   if (D.trial) {
@@ -12213,7 +12348,7 @@ const STIER = [
 ];
 const SKIND = { cash: 'Cash run', crew: 'Crew night', car: 'Prize car', pink: 'Pink slips' };
 const NICKS = ['Nitro', 'Ghost', 'Lucky', 'Viper', 'Tiny', 'Smokey', 'Duke', 'Flash', 'Rook', 'Bandit', 'Spark', 'Wolf', 'Ace', 'Jet', 'Mouse', 'Blade', 'Torque', 'Chrome', 'Gator', 'Comet'];
-const CITY = () => TRACKS.filter(t => t.city).map(t => t.id);
+const CITY = () => TRACKS.filter(t => t.city && !t.noStreet && t.id !== '_test').map(t => t.id);
 const nick = () => { const p = person(); return '“' + pick(NICKS) + '” ' + p; };
 // street racers play dirty: how ready a rival is to ram you (more so higher up, and most of all with pink slips on the line)
 const streetRage = ev => clamp(0.45 + 0.1 * (ev.ti || 0) + (ev.kind === 'pink' ? 0.25 : ev.kind === 'car' ? 0.1 : 0) + rnd(-0.15, 0.15), 0.2, 1);
@@ -12267,7 +12402,7 @@ function streetWin(car, why) {
   let b = `<p>Night races on closed-off city streets. Put up a stake and beat a rival, buy in for a prize car, or race for <b>pink slips</b> — one against one, and the winner drives home in the loser’s car. A new board every day.</p><p class="small warnc">Street racers play dirty: a rival close by may swerve into your side or shunt you from behind, on the circuits and down Main Street. The damage is real.</p>`;
   b += car ? `<p class="small">On the lift: <b>${esc(MB[car.m].n)}</b>${car.meas && car.meas.qm ? ' · best ¼ mile ' + car.meas.qm.toFixed(2) + ' s' : ''}${why ? ` · <b>can’t race yet:</b> ${esc(why)}` : ''}${car.job ? ' · a customer’s car — street racing it is off limits' : ''}. <span class="dim">Measure your times on the Drive tracks and the Dyno to know where you stand.</span></p>` : '<p><b>Put one of your own cars on the lift to race.</b></p>';
   b += '<div class="grid">' + B.ev.map((ev, i) => streetCard(ev, i, car, why)).join('') + '</div>';
-  b += `<h3 style="margin-top:16px">Learn the streets</h3><p class="small">Drive the street circuits alone, at night, with nothing at stake.</p><div class="acts">` + TRACKS.filter(t => t.city).map(t => `<button class="btn" data-act="circuit" data-t="${t.id}" data-m="practice" ${!car || why ? 'disabled' : ''}>Practise · ${esc(t.n)} (${(getTrack(t.id).len / 1000).toFixed(1)} km)</button>`).join('') + '</div>';
+  b += `<h3 style="margin-top:16px">Learn the streets</h3><p class="small">Drive the street circuits alone, at night, with nothing at stake.</p><div class="acts">` + TRACKS.filter(t => t.city && t.id !== '_test').map(t => `<button class="btn" data-act="circuit" data-t="${t.id}" data-m="practice" ${!car || why ? 'disabled' : ''}>Practise · ${esc(t.n)} (${(getTrack(t.id).len / 1000).toFixed(1)} km)</button>`).join('') + '</div>';
   return b;
 }
 ACT.street = d => {
@@ -12400,7 +12535,7 @@ function onlineWin(car) {
   } else {
     const open = MP.rooms.filter(r => r.state === 'lobby' && r.players.length < r.max), busy = MP.rooms.filter(r => !open.includes(r));
     b += `<h3>Rooms</h3>` + (MP.rooms.length ? `<div class="mprooms">${[...open, ...busy].map(r => { const h = r.players.find(p => p.id === r.host); return `<div class="card2"><div class="row"><b>${esc(trackName(r.track))}</b><span class="small">${r.players.length}/${r.max}</span></div><p class="small">${r.laps} lap${r.laps > 1 ? 's' : ''} · ${r.wager.kind === 'cash' ? 'stake ' + money(r.wager.amt) : r.wager.kind === 'pink' ? '<b>pink slips</b>' : 'no bets'} · host ${esc(h ? h.name : '?')}</p><button class="btn ${r.wager.kind === 'pink' ? 'pink' : 'pri'}" data-act="mpjoin" data-id="${esc(r.id)}" ${open.includes(r) ? '' : 'disabled'}>${r.state === 'race' ? 'Racing' : open.includes(r) ? 'Join' : 'Full'}</button></div>`; }).join('')}</div>` : '<p class="small dim">No rooms open. Open one and others can join.</p>');
-    const F = MP.form, ok = TRACKS.filter(t => level() >= (t.lv || 1) && !t.lay);
+    const F = MP.form, ok = TRACKS.filter(t => level() >= (t.lv || 1) && !t.lay && !t.noMP && t.id !== '_test');
     if (!ok.some(t => t.id === F.track)) F.track = ok[0].id;
     b += `<h3 style="margin-top:14px">Open a room</h3><div class="mpform"><label>Circuit <select data-inp="mptrack">${ok.map(t => `<option value="${t.id}" ${t.id === F.track ? 'selected' : ''}>${esc(t.n)}${t.city ? ' (night)' : ''}</option>`).join('')}</select></label><label>Laps <select data-inp="mplaps">${[1, 2, 3, 4, 5].map(n => `<option ${n === F.laps ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Bet <select data-inp="mpbet">${['none', 'cash', 'pink'].map(k => `<option value="${k}" ${k === F.bet ? 'selected' : ''}>${{ none: 'No bet', cash: 'Cash', pink: 'Pink slips' }[k]}</option>`).join('')}</select></label>${F.bet === 'cash' ? `<label>Stake <input type="number" data-inp="mpstake" min="10" step="10" value="${F.stake}" style="width:110px"></label>` : ''}<button class="btn pri" data-act="mpcreate">Open the room</button></div><p class="small dim">${esc(MPW[F.bet])}.</p>`;
   }
@@ -12620,19 +12755,72 @@ document.addEventListener('keyup', e => { if (DV) { const h = DKEY[e.code]; if (
 window.addEventListener('resize', () => { if (!G || SC.mode !== 'garage') return; if (!isPhone()) $('#side').classList.remove('open'); renderCard(); renderNav(); layoutShift(); });
 window.addEventListener('blur', () => { if (DV) { DV.keys = {}; DV.hold = {}; } });
 // boot
-document.addEventListener('keydown', e => { if (!G) e.stopImmediatePropagation(); }, true); // nothing to act on while the save loads
+document.addEventListener('keydown', e => { if (!G || (TRT && !DV && $('#modal').hidden)) e.stopImmediatePropagation(); }, true); // nothing to act on while the save loads (nor in the garage behind a track test)
+// ===================== the track editor's link to the game =====================
+// The editor (editor.html) opens the game inside itself. index.html?trexport: the game only hands over its own tracks and the car list,
+// then stops. index.html?trtest: the game reads your garage without ever saving anything (no money, wear, records or fuel carry over),
+// puts the editor's track in as a track of its own, and drives it: practice, a race against its rivals, or a time trial.
+const QS = new URLSearchParams(location.search), TREX = QS.has('trexport'), TRT = QS.has('trtest'), TRTKEY = 'cms-trtest', TRT0 = {};
+const trPost = m => { try { if (parent !== window) parent.postMessage(m, location.origin); } catch (e) { } };
+function trExport() {
+  const tracks = TRACKS.filter(t => t.id !== '_test').map(t => { const o = {}; for (const k of TR_KEYS) if (t[k] !== undefined) o[k] = JSON.parse(JSON.stringify(t[k])); o.theme = thOf(t);
+    const tr = getTrack(t.lay || t.id); o.len = tr.len;
+    if (t.oval && !t.pb) o.pb = t.pts.map((_, j) => { let bi = 0, bd = 1e9; for (let i = 0; i < tr.n; i += 1) { const d = Math.abs(tr.u[i] - j); if (d < bd) { bd = d; bi = i; } } return Math.round(Math.abs(tr.bank[bi]) * 1800 / Math.PI) / 10; });
+    if (t.city) delete o.pts; return o; });
+  trPost({ t: 'cms-tracks', build: BUILD, tracks, cars: MODELS.map(m => ({ id: m.id, n: m.n, lv: m.lvl || 1, yr: m.yr })) });
+}
+async function loadSaveRO() { // the garage as it is saved, read only: the further along of the two stores; nothing written, no spare copies
+  let ls = null; try { ls = localStorage.getItem(SAVEKEY); } catch (e) { }
+  const r0 = IDB ? await idbGet('save') : null, r = r0 && typeof r0.s === 'string' ? r0.s : null, a = ls && saveCheck(ls), b = r && saveCheck(r);
+  const s = a && b ? (further(b, a) ? r : ls) : a ? ls : b ? r : null;
+  try { return s ? migrate(JSON.parse(s)) : null; } catch (e) { return null; }
+}
+function trtCar(m) { // the car for the test: yours from the lift, or one straight from the factory (it exists only during the test)
+  let c = m === 'lift' ? liftCar() : null;
+  if (!c || driveBlock(c) || c.job) { const mm = MB[m] ? m : 'lynx'; c = G.cars.find(x => x._trt === mm); if (!c) { c = makeCar(mm, { stock: true, km: 0 }); c._trt = mm; c.fuel = tankL(c) * 0.9; G.cars.push(c); } }
+  c.fuel = Math.max(fuelL(c), tankL(c) * 0.6); G.lift = c.id; showCar(c); return c;
+}
+function trtPanel() {
+  const el = $('#trt'), C = TRT0.cfg || {}, t = TRACKS.find(x => x.id === '_test'); if (!t) return;
+  const lc = liftCar(), mine = G.cars.filter(c => !c._trt && !c.job);
+  el.innerHTML = `<b>Track test · ${esc(t.n)}</b><select id="trtcar" aria-label="Car for the test">${mine.length ? `<option value="lift">Your car on the lift${lc && !lc._trt ? ': ' + esc(MB[lc.m].n) : ''}</option>` : ''}${MODELS.map(m => `<option value="${m.id}" ${TRT0.car === m.id ? 'selected' : ''}>${esc(m.n)} (new)</option>`).join('')}</select>
+    <button data-trt="practice" class="pri">Practice</button>${t.noRace ? '' : '<button data-trt="race">Race the rivals</button>'}${t.noTT || t.city ? '' : '<button data-trt="trial">Time trial</button>'}<button data-trt="back">Back to the editor</button>
+    <span class="small">${TRT0.res ? esc(TRT0.res) + ' · ' : ''}Nothing here is saved: your garage stays exactly as it was. Esc ends a run.</span>`;
+  if (TRT0.car === 'lift' || !TRT0.car) { const s = el.querySelector('#trtcar'); if (s && s.querySelector('option[value=lift]')) s.value = 'lift'; }
+  el.hidden = false; $('#trtbg').hidden = false;
+  el.querySelector('#trtcar').onchange = e => { TRT0.car = e.target.value; trtCar(TRT0.car); };
+  el.querySelectorAll('[data-trt]').forEach(b => b.onclick = () => trtGo(b.dataset.trt));
+}
+function trtGo(mode) {
+  if (mode === 'back') { trPost({ t: 'cms-trt-close' }); if (parent === window) location.href = 'editor.html'; return; }
+  if (DV) return; closeWin(); const c = trtCar(TRT0.car || 'lift'); if (driveBlock(c)) { toast('Can’t drive it: ' + driveBlock(c), 'bad'); return; }
+  $('#trt').hidden = true; $('#trtbg').hidden = true; startCircuit('_test', mode);
+  if (!DV) trtPanel(); else { DV.trtMode = mode; requestAnimationFrame(() => window.focus()); }
+}
+function trtStart() {
+  document.body.classList.add('trt');
+  let cfg = null; try { cfg = JSON.parse(localStorage.getItem(TRTKEY) || 'null'); } catch (e) { }
+  if (!cfg || !cfg.track) { showWin('Track test', '<p>There is no track to test. Open the track editor and press <b>Test drive</b> there.</p>', [{ t: 'Close' }], 'small'); return; }
+  const t = trackDef({ ...cfg.track, id: '_test' }); t.fee = 0; t.id = '_test'; TRACKS.push(t);
+  TRT0.cfg = cfg; TRT0.car = cfg.car || 'lift'; if (cfg.wx) G.wx = cfg.wx; if (cfg.tod) G.tod = cfg.tod;
+  trtCar(TRT0.car); trtPanel(); trPost({ t: 'cms-trt-ready', len: getTrack('_test').len });
+  if (cfg.mode && cfg.mode !== 'none') setTimeout(() => trtGo(cfg.mode), 50);
+}
 async function boot() {
+  if (TREX) { trExport(); return; } // the editor only wants the tracks
   if (typeof THREE === 'undefined') { $('#loadmsg').textContent = 'The 3D engine could not load. Check your connection and reload the page.'; return; }
   try { initScene(); } catch (err) { $('#loadmsg').textContent = 'This browser can’t show 3D graphics (WebGL is off or unsupported).'; return; }
   SC.onPick = k => { if (SC.edit) { edPick(k); return; } if (k) enterEdit(slotOf(liftCar(), k).cat); };
   if (innerWidth / innerHeight < 0.8) { SC.orb.gd = SC.orb.dist = 11; }
   if (typeof indexedDB !== 'undefined') await idbOpen();
-  G = await loadSave(); const fresh = !G;
+  if (TRT) saveOff = true; // a test drive from the track editor: nothing is ever saved
+  G = TRT ? await loadSaveRO() : await loadSave(); const fresh = !G;
   if (!G) newGame();
   setDet(); setGfx(); AU.muted = !!G.muted; SC.condView = !!G.dview;
   const car = liftCar(); showCar(car || null);
   refresh();
   $('#load').hidden = true; $('#load').style.display = 'none';
+  if (TRT) { trtStart(); return; }
   if (!G.seenHelp) { G.seenHelp = 1; openWin('help'); save(); }
   if (loadNote) showWin('Your save could not be loaded', `<p>${loadNote}</p>`, [{ t: 'Open How to play', p: 1, f: () => openWin('help') }, { t: 'Close' }], 'small');
   saveWatch(); clCheck(fresh);

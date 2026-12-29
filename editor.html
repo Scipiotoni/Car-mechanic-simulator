@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Track editor · Blueprint Garage</title>
+<style>
+:root{--bg:#0f1722;--bg2:#162233;--bg3:#1d2c40;--line:#2c4058;--tx:#e6edf5;--dim:#93a6bb;--acc:#2f7de1;--acc2:#f1c40f;--bad:#ff5a4e;--warn:#f39c12;--ok:#4cd17d}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:#4a6688}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc)}button.pri2{background:#1f8a54;border-color:#1f8a54}button.on{background:#284a72;border-color:var(--acc)}
+button.bad{background:#5a2320;border-color:#8a332d}
+input,select,textarea{background:#0b121b;border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0}
+input[type=range]{padding:0}input[type=color]{padding:0 2px;height:28px;width:44px}input[type=checkbox]{accent-color:var(--acc)}
+kbd{font:11px ui-monospace,monospace;background:#0b121b;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:5px;color:var(--dim)}
+#app{display:grid;grid-template-rows:auto 1fr auto auto;height:100%}
+#top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:var(--bg2);border-bottom:1px solid var(--line)}
+#top .logo{font-weight:700;letter-spacing:.02em;margin-right:4px}#top .logo small{font-weight:400;color:var(--dim)}
+#top .grp{display:flex;gap:4px}#tname{width:200px;font-weight:600}
+#mid{display:grid;grid-template-columns:auto 1fr 340px;min-height:0}
+#tools{display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--bg2);border-right:1px solid var(--line);overflow:auto}
+#tools button{width:44px;height:40px;padding:0;font-size:18px;position:relative}#tools button small{position:absolute;right:3px;bottom:1px;font-size:9px;color:var(--dim)}
+#tools hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#hint{position:absolute;left:10px;top:8px;background:rgba(10,16,26,.82);border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--dim);font-size:12.5px;pointer-events:none;max-width:70%}
+#legend{position:absolute;right:10px;bottom:8px;background:rgba(10,16,26,.82);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--dim);pointer-events:none}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
+#panel{background:var(--bg2);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--line)}#tabs button{flex:1;border:0;border-radius:0;background:transparent;padding:8px 2px;color:var(--dim);border-bottom:2px solid transparent}
+#tabs button.on{color:var(--tx);border-bottom-color:var(--acc);background:transparent}
+#tabs button .cnt{display:inline-block;min-width:16px;padding:0 4px;border-radius:8px;background:var(--bad);color:#fff;font-size:11px;margin-left:3px}
+#tabs button .cnt.w{background:var(--warn)}
+#pbody{overflow:auto;padding:10px 12px 40px}
+#pbody h3{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}#pbody h3:first-child{margin-top:2px}
+.row{display:grid;grid-template-columns:118px 1fr;gap:6px;align-items:center;margin:5px 0}.row>label{color:var(--dim);font-size:13px}
+.row>*{min-width:0}.row .pair{display:flex;gap:6px;align-items:center;min-width:0}.row .pair input[type=range]{flex:1 1 40px;min-width:0;width:40px}.row .pair input[type=number]{width:72px;min-width:0;flex:0 1 72px}.row .pair button{flex:none;padding-left:8px;padding-right:8px}
+.row input[type=number],.row input[type=text],.row select,.row textarea{width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.note{color:var(--dim);font-size:12.5px;margin:4px 0}
+.chk{display:flex;gap:6px;align-items:center;margin:3px 0}.chk input{flex:none}.chk label{cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.chip{background:#20334b;border:1px solid var(--line);border-radius:12px;padding:2px 4px 2px 9px;font-size:12.5px;display:flex;gap:4px;align-items:center}
+.chip button{padding:0 6px;border-radius:10px;font-size:12px;background:transparent;border:0;color:var(--dim)}
+.pal{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.pal button{padding:6px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}.pal button b{font-size:18px}
+.olist{max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin:6px 0}.olist div{padding:4px 8px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px}.olist div:hover{background:#20334b}.olist div.on{background:#284a72}
+.iss{display:flex;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin:5px 0;cursor:pointer;font-size:13px}.iss:hover{border-color:#4a6688}
+.iss .ic{font-weight:700;width:16px;text-align:center}.iss.e .ic{color:var(--bad)}.iss.w .ic{color:var(--warn)}.iss.i .ic{color:#6fb7ff}
+table.st{width:100%;border-collapse:collapse;font-size:13px}table.st td{padding:3px 4px;border-bottom:1px solid #22344a}table.st td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#prof{position:relative;height:150px;border-top:1px solid var(--line);background:#0c141e}#prof.min{height:30px}#prof.min #pc{display:none}
+#pc{position:absolute;left:0;right:0;top:28px;bottom:0;width:100%;height:calc(100% - 28px);touch-action:none}
+#pbar{position:absolute;left:0;right:0;top:0;height:28px;display:flex;gap:4px;align-items:center;padding:0 8px;font-size:12.5px;color:var(--dim)}
+#pbar button{padding:1px 8px;font-size:12px}#pbar .sp{flex:1}
+#status{display:flex;gap:16px;padding:3px 10px;font-size:12px;color:var(--dim);background:var(--bg2);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden}
+#status b{color:var(--tx);font-weight:500}
+#modal{position:fixed;inset:0;background:rgba(4,8,14,.7);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px}#modal[hidden]{display:none}
+#mbox{background:var(--bg2);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#mhead{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}#mhead h2{margin:0;font-size:17px;flex:1}
+#mbody{padding:14px 16px;overflow:auto}#mbody p{margin:6px 0 10px}#mfoot{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--line)}#mfoot:empty{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg3);display:flex;flex-direction:column;gap:6px}
+.card h4{margin:0;font-size:14px}.card .sm{font-size:12px;color:var(--dim)}.card svg{width:100%;height:90px;background:#0c141e;border-radius:6px}.card .btns{margin:0}
+#drive{position:fixed;inset:0;z-index:60;background:#000}#drive[hidden]{display:none}#drive iframe{width:100%;height:100%;border:0;display:block}
+#exp{position:absolute;width:1px;height:1px;left:-9999px;border:0}
+#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#20334b;border:1px solid var(--line);border-radius:10px;padding:8px 14px;z-index:70;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:90vw}#toast[hidden]{display:none}#toast.bad{border-color:var(--bad)}#toast.good{border-color:var(--ok)}
+.help h3{margin:14px 0 4px;font-size:14px}.help p,.help li{color:#cdd8e4}.help ul{padding-left:18px;margin:4px 0}
+#mbox.wide{max-width:980px}button.card{text-align:left;cursor:pointer;color:var(--tx)}button.card:hover{border-color:var(--acc2)}.st .code{font-size:13px;padding:2px 8px;margin:0;letter-spacing:.12em}
+.code{font:700 28px ui-monospace,monospace;letter-spacing:.2em;background:#0b121b;border:1px dashed var(--acc2);border-radius:10px;padding:10px 16px;display:inline-block;margin:6px 0;color:var(--acc2)}
+@media (max-width:900px){#mid{grid-template-columns:auto 1fr}#panel{position:fixed;right:0;top:46px;bottom:0;width:min(360px,92vw);z-index:40;transform:translateX(100%);transition:transform .2s}#panel.open{transform:none}#ptog{display:inline-block!important}#tname{width:130px}#top .grp .wide{display:none}}
+#ptog{display:none}
+</style></head>
+<body>
+<div id="app">
+<header id="top">
+  <span class="logo">Track editor <small>· Blueprint Garage</small></span>
+  <input id="tname" aria-label="Track name" maxlength="40">
+  <div class="grp"><button data-a="new" title="Start a new track">New</button><button data-a="open" title="Your tracks and the game's tracks">Open</button><button data-a="dup" title="A copy of this track" class="wide">Copy</button></div>
+  <div class="grp"><button data-a="undo" title="Undo (Ctrl+Z)">↶</button><button data-a="redo" title="Redo (Ctrl+Y)">↷</button></div>
+  <div class="grp"><button data-a="test" class="pri" title="Drive it in the game. Nothing is saved there">▶ Test drive</button></div>
+  <div class="grp"><button data-a="download" title="Save the track as a file" class="wide">⬇ File</button><button data-a="import" title="Open a track file" class="wide">⬆ Open file</button><button data-a="upload" class="pri2" title="Send it to be put into the game">Upload</button></div>
+  <button data-a="help">Help</button><button id="ptog" data-a="ptog">☰</button>
+</header>
+<div id="mid">
+  <nav id="tools" aria-label="Tools">
+    <button data-tool="sel" title="Select and move (S). Shift: add to the selection. Shift-drag: select a box">⬚<small>S</small></button>
+    <button data-tool="draw" title="Draw (D): click to add a point after the selected one; click on the track to add one there">✎<small>D</small></button>
+    <button data-tool="obj" title="Place objects (O): pick one in the Objects tab, then click">⌂<small>O</small></button>
+    <button data-tool="pan" title="Move the view (H). Also: right mouse button, or Space + drag">✋<small>H</small></button>
+    <button data-tool="ruler" title="Measure (M)">📏<small>M</small></button>
+    <hr>
+    <button data-a="fit" title="Fit the track in view (F)">⤢<small>F</small></button>
+    <button data-a="zin" title="Zoom in (+)">＋</button>
+    <button data-a="zout" title="Zoom out (−)">－</button>
+    <hr>
+    <button data-lay="hgt" title="Colour the road by height">⛰</button>
+    <button data-lay="bg" title="Show the background picture">🖼</button>
+    <button data-lay="grid" title="Show the grid">#</button>
+  </nav>
+  <section id="stage"><canvas id="cv"></canvas><div id="hint"></div><div id="legend"></div></section>
+  <aside id="panel"><div id="tabs"></div><div id="pbody"></div></aside>
+</div>
+<section id="prof"><div id="pbar"></div><canvas id="pc"></canvas></section>
+<footer id="status"></footer>
+</div>
+<div id="modal" hidden><div id="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div id="mhead"><h2 id="mtitle"></h2><button data-a="mclose" aria-label="Close">✕</button></div><div id="mbody"></div><div id="mfoot"></div></div></div>
+<div id="drive" hidden><iframe id="gframe" title="Test drive" allow="gamepad; fullscreen"></iframe></div>
+<iframe id="exp" title="Game tracks" aria-hidden="true" tabindex="-1"></iframe>
+<input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="bgfile" accept="image/*" hidden>
+<div id="toast" hidden></div>
+<script>
+"use strict";
+// ============ Track editor for Blueprint Garage ============
+// Not linked from the game: open it by its own address (…/editor.html). It draws tracks with the same maths the game uses, so what
+// you see here is what the game builds. Test drives open the game inside this page (index.html?trtest) without saving anything there.
+// The game's own tracks come from the game itself (index.html?trexport, in a hidden frame).
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+const GRAV = 9.81, STEP = 2;
+const fmtT = t => t == null || !isFinite(t) ? '—' : Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0');
+const fmtL = m => m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m) + ' m';
+const money = v => '€' + Math.round(v).toLocaleString('en');
+const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---- the game's track maths (the same as in index.html) ----
+function catmull(P, n, step) {
+  const raw = [], ru = [];
+  for (let i = 0; i < P.length; i++) {
+    const p0 = P[(i - 1 + P.length) % P.length], p1 = P[i], p2 = P[(i + 1) % P.length], p3 = P[(i + 2) % P.length];
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      raw.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); ru.push(i + k / n);
+    }
+  }
+  const out = [raw[0]], us = [0]; let acc = 0;
+  for (let i = 1; i <= raw.length; i++) {
+    const a = raw[i - 1], b = raw[i % raw.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]), ua = ru[i - 1], ub = i < raw.length ? ru[i] : P.length;
+    acc += d; while (acc >= step) { acc -= step; const f = 1 - acc / d; out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); us.push(ua + (ub - ua) * f); }
+  }
+  if (out.length > 2 && Math.hypot(out[out.length - 1][0] - out[0][0], out[out.length - 1][1] - out[0][1]) < step * 0.5) { out.pop(); us.pop(); }
+  out.u = us; return out;
+}
+function smoothArr(a, r) { const n = a.length, o = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = -r; k <= r; k++) s += a[((i + k) % n + n) % n]; o[i] = s / (2 * r + 1); } return o; }
+function curv(pts, r = 6) {
+  const n = pts.length, k = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = pts[((i - r) % n + n) % n], b = pts[i], c = pts[(i + r) % n];
+    const h1 = Math.atan2(b[1] - a[1], b[0] - a[0]), h2 = Math.atan2(c[1] - b[1], c[0] - b[0]);
+    let d = h2 - h1; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+    k[i] = d / (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1]) || 1) * 2;
+  }
+  return k;
+}
+function chCR(v, u) { const N = v.length, i = Math.floor(u), t = u - i, a = v[(i - 1 + N) % N], b = v[i % N], c = v[(i + 1) % N], d = v[(i + 2) % N], t2 = t * t, t3 = t2 * t; return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); }
+function chE(v, u) { const N = v.length, i = Math.floor(u), t = u - i, e = t * t * (3 - 2 * t); return v[i % N] + (v[(i + 1) % N] - v[i % N]) * e; }
+const chN = (v, u) => v[Math.round(u) % v.length];
+function gridLoop(V, r, sp = 5) { // city streets: straight along a 100 m grid, round corners of radius r (as the game)
+  const P = [], N = V.length, U = 100, dir = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }, turn = (a, b) => Math.abs(a[0] * b[1] - a[1] * b[0]) >= 0.01;
+  for (let i = 0; i < N; i++) {
+    const a = V[(i - 1 + N) % N], b = V[i], c = V[(i + 1) % N], d1 = dir(a, b), d2 = dir(b, c), B = [b[0] * U, b[1] * U];
+    if (!turn(d1, d2)) P.push(B);
+    else { const C = [B[0] + (d2[0] - d1[0]) * r, B[1] + (d2[1] - d1[1]) * r], na = Math.max(4, Math.round(r * Math.PI / 6)); for (let k = 0; k <= na; k++) { const t = k / na * Math.PI / 2, cs = Math.cos(t), sn = Math.sin(t); P.push([C[0] + r * (-d2[0] * cs + d1[0] * sn), C[1] + r * (-d2[1] * cs + d1[1] * sn)]); } }
+    const E = P[P.length - 1], nB = [c[0] * U, c[1] * U], L = Math.hypot(nB[0] - E[0], nB[1] - E[1]), stop = L - (turn(d2, dir(c, V[(i + 2) % N])) ? r : 0) - sp * 0.6;
+    for (let k = sp; k < stop; k += sp) P.push([E[0] + d2[0] * k, E[1] + d2[1] * k]);
+  }
+  return P;
+}
+
+// ---- themes, objects, cars ----
+const THEMES = { country: 'Countryside', forest: 'Forest', coast: 'Coast (sea, beach)', harbour: 'Harbour (concrete walls, containers)', desert: 'Desert (rocks, cacti)', alpine: 'Alpine (pines)' };
+const THCOL = { country: '#6f8c46', forest: '#56743f', coast: '#6f8c46', harbour: '#7e8a91', desert: '#c9ad78', alpine: '#7d8a63' };
+const THTREES = { country: 700, forest: 1400, coast: 700, harbour: 260, desert: 450, alpine: 1600 };
+const OBJ = {
+  stand: { n: 'Grandstand', ic: '▤', d: { len: 60, rows: 8, col: 0xc63a33 } }, trees: { n: 'Trees', ic: '♣', d: { r: 30, n: 25 } }, tyres: { n: 'Tyre stack', ic: '◎', d: { len: 8 } },
+  tent: { n: 'Tent', ic: '⛺', d: { w: 10, d: 8, col: 0xf2c230 } }, tower: { n: 'Light tower', ic: '┃', d: { h: 24 } }, board: { n: 'Billboard', ic: '▭', d: { w: 12, txt: 'YOUR AD HERE', col: 0x1c5499 } },
+  house: { n: 'Building', ic: '■', d: { w: 14, d: 10, h: 6, col: 0xcccccc } }, bridge: { n: 'Bridge over the track', ic: '⌒', d: { txt: '' } }
+};
+const WX = { auto: 'Changeable', dry: 'Dry', rain: 'Rain', storm: 'Storm', snow: 'Snow', frost: 'Frost' }, TOD = { auto: 'Any time', morning: 'Morning', noon: 'Midday', evening: 'Evening', night: 'Night' };
+let CARS = [{ id: 'lynx', n: 'Fiat 124 Sport Spider', lv: 1 }], GAME = { tracks: [], ok: false, build: '' }; // filled in from the game
+
+// ---- the document: one track being edited ----
+// kind 'circuit': free curves through points P (x, z in metres; h height; b banking °; rl/rr run-off; k kerbs; g gravel)
+// kind 'city': corners on the 100 m street grid · kind 'event': a race on a game track's layout (lay)
+// mode: 'new' (a track of its own) · 'replace' (takes the place of the game track base) · 'event'
+function newPt(x, z, t) { return { x, z, h: 0, b: 0, rl: t ? t.run : 8, rr: t ? t.run : 8, k: 0, g: 0 }; }
+function defaults(kind) {
+  return { n: 'New track', d: '', w: 12, run: 8, rc: 15, laps: 3, lv: 1, fee: 100, prize: [900, 450, 200], xp: 90, ai: ['kosmo', 'moskva', 'lynx', 'taiga', 'zorya'], up: 0.4, hard: 0,
+    col: parseInt(THCOL.country.slice(1), 16), theme: 'country', sea: 'auto', wall: 'auto', trees: null, pit: 1, pitSd: 0, stand1: 1, stand2: 1, ads: 1, marsh: 1, tall: 1, oval: 0,
+    noRace: 0, noTT: 0, noMP: 0, noStreet: 0, id: '' };
+}
+const TEMPL = {
+  loop: { n: 'Simple loop', pts: [[0, 0], [300, 0], [380, 80], [300, 160], [0, 160], [-80, 80]] },
+  club: { n: 'Club circuit', pts: [[0, 0], [260, 0], [330, 30], [350, 110], [300, 170], [200, 160], [150, 210], [190, 290], [120, 340], [10, 320], [-60, 250], [-30, 170], [-110, 120], [-90, 40]] },
+  hill: { n: 'Hill circuit', pts: [[0, 0], [240, 0], [360, 50], [400, 170], [330, 280], [200, 300], [90, 380], [-60, 370], [-170, 280], [-190, 140], [-110, 40]], ph: [0, 4, 12, 24, 32, 28, 18, 10, 4, 0, -2] },
+  oval: { n: 'Speedway', pts: [[0, 0], [250, 0], [420, 0], [520, 60], [540, 160], [480, 250], [380, 280], [120, 280], [-30, 270], [-110, 190], [-110, 90], [-60, 20]], pb: [0, 0, 6, 16, 20, 16, 6, 0, 6, 16, 16, 6] },
+  city: { n: 'City block loop', grid: [[1.5, 0], [4, 0], [4, 2], [2, 2], [2, 3], [0, 3], [0, 0]] }
+};
+let doc = null;
+function newDoc(kind = 'circuit', tpl = 'club') {
+  const T = TEMPL[tpl] || TEMPL.club, t = defaults(kind), d = { v: 1, uid: uid(), kind, mode: 'new', base: null, t, P: [], grid: null, obj: [], ed: { at: Date.now() } };
+  if (kind === 'city') { t.w = 12; t.laps = 2; t.theme = 'city'; t.col = 0x2a2c30; d.grid = (TEMPL.city.grid).map(p => p.slice()); t.n = 'New street track'; t.ai = ['kosmo', 'moskva', 'duro', 'zorya', 'taiga', 'lynx']; }
+  else { d.P = T.pts.map((p, i) => { const q = newPt(p[0], p[1], t); if (T.ph) q.h = T.ph[i]; if (T.pb) q.b = T.pb[i]; return q; }); if (tpl === 'oval') { t.w = 16; t.laps = 6; t.theme = 'country'; } }
+  return d;
+}
+// the game's track format ⇄ the editor's document
+function arrOr(a, n, f) { return Array.isArray(a) && a.length === n ? a.map(f) : null; }
+function fromDef(def, how) { // how: 'edit' (the layout, to replace it or make a new one) · 'event' (a new event on its layout) · 'file'
+  const kind = def.city ? 'city' : how === 'event' || def.lay ? 'event' : 'circuit', t = defaults(kind), d = { v: 1, uid: uid(), kind, mode: 'new', base: null, t, P: [], grid: null, obj: [], ed: { at: Date.now() } };
+  for (const k of Object.keys(t)) if (def[k] !== undefined && k !== 'pts') t[k] = JSON.parse(JSON.stringify(def[k]));
+  t.theme = def.theme || t.theme; if (def.city) t.theme = 'city';
+  t.sea = def.sea !== undefined ? def.sea || 'none' : 'auto'; t.wall = def.wall || 'auto'; t.trees = def.trees ?? null; t.pit = def.pit === 0 ? 0 : 1; t.pitSd = def.pitSd || 0;
+  for (const k of ['stand1', 'stand2', 'ads', 'marsh', 'tall']) t[k] = def[k] === 0 ? 0 : 1; for (const k of ['noRace', 'noTT', 'noMP', 'noStreet', 'hard', 'oval']) t[k] = def[k] ? 1 : 0;
+  if (kind === 'city') d.grid = (def.grid || []).map(p => [+p[0], +p[1]]);
+  else if (kind === 'event') { d.lay = def.lay || def.id; t.lay = d.lay; }
+  else { const N = def.pts.length, ph = arrOr(def.ph, N, Number), pb = arrOr(def.pb, N, Number), prl = arrOr(def.prl, N, Number), prr = arrOr(def.prr, N, Number), pk = arrOr(def.pk, N, Number), pg = arrOr(def.pg, N, Number);
+    d.P = def.pts.map((p, i) => ({ x: +p[0], z: +p[1], h: ph ? ph[i] : 0, b: pb ? pb[i] : 0, rl: prl ? prl[i] : t.run, rr: prr ? prr[i] : t.run, k: pk ? pk[i] : 0, g: pg ? pg[i] : 0 })); }
+  d.obj = Array.isArray(def.obj) ? JSON.parse(JSON.stringify(def.obj)) : [];
+  if (how === 'edit' && def.id) { d.base = def.id; d.mode = 'replace'; t.id = def.id; }
+  if (how === 'event') { d.base = def.lay || def.id; d.mode = 'event'; t.id = ''; t.n = def.n + ' Cup'; t.d = ''; d.lay = d.base; t.lay = d.base; d.obj = []; }
+  return d;
+}
+function layDef(id) { return GAME.tracks.find(t => t.id === id && !t.lay); }
+function toDef(d = doc) { // what the game reads: index.html's EDTRACKS entries (and the test drives)
+  const t = d.t, o = { id: trackId(d), n: t.n.trim() || 'Track', d: t.d.trim(), w: +t.w, run: +t.run, laps: +t.laps, lv: +t.lv, fee: +t.fee, prize: t.prize.map(Number), xp: +t.xp, ai: t.ai.slice(), up: +t.up };
+  if (t.hard) o.hard = 1; for (const k of ['noRace', 'noTT', 'noMP']) if (t[k]) o[k] = 1;
+  if (d.kind === 'event') { o.lay = d.lay; const L = layDef(d.lay); o.pts = L ? L.pts : [[0, 0], [1, 0], [1, 1], [0, 1]]; return o; }
+  if (d.kind === 'city') { o.city = 1; o.grid = d.grid.map(p => [p[0], p[1]]); o.rc = +t.rc; o.col = 0x2a2c30; if (t.noStreet) o.noStreet = 1; o.pts = gridLoop(o.grid, o.rc).map(p => [r1(p[0]), r1(p[1])]); return o; }
+  const P = d.P; o.pts = P.map(p => [r1(p.x), r1(p.z)]); o.col = t.col; o.theme = t.theme;
+  if (P.some(p => p.h)) o.ph = P.map(p => r2(p.h)); if (P.some(p => p.b)) o.pb = P.map(p => r1(p.b));
+  if (P.some(p => p.rl !== t.run || p.rr !== t.run)) { o.prl = P.map(p => r1(p.rl)); o.prr = P.map(p => r1(p.rr)); }
+  if (P.some(p => p.k)) o.pk = P.map(p => p.k); if (P.some(p => p.g)) o.pg = P.map(p => p.g);
+  if (t.sea !== 'auto') o.sea = t.sea === 'none' ? '' : t.sea; if (t.wall !== 'auto') o.wall = t.wall; if (t.trees != null) o.trees = +t.trees;
+  if (!t.pit) o.pit = 0; if (t.pitSd) o.pitSd = +t.pitSd; for (const k of ['stand1', 'stand2', 'ads', 'marsh', 'tall']) if (!t[k]) o[k] = 0; if (t.oval) o.oval = 1;
+  if (d.obj.length) o.obj = d.obj.map(x => { const c = { ...x }; delete c._id; return c; });
+  return o;
+}
+function trackId(d = doc) {
+  if (d.mode === 'replace' && d.base) return d.base;
+  let id = String(d.t.id || d.t.n || 'track').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14); if (id.length < 2) id = 'track' + id;
+  return id;
+}
+// the points the analysis runs on (circuit: the points · city: the street loop · event: its layout)
+function ctrlPts(d = doc) {
+  if (d.kind === 'city') return gridLoop(d.grid, +d.t.rc);
+  if (d.kind === 'event') { const L = layDef(d.lay); return L ? L.pts : []; }
+  return d.P.map(p => [p.x, p.z]);
+}
+
+// ---- analysis: the track as the game will build it ----
+// samples every 2 m; heights, grades, crests, banking; kerbs, gravel, pit lane and barriers as the game places them
+function analyse(d = doc) {
+  if (d.kind === 'event') { const L = layDef(d.lay); return L ? analyse(fromDef(L, 'file')) : null; } // the layout as the game has it
+  const pts = ctrlPts(d); if (pts.length < 3) return null;
+  const t = d.t, W = (+t.w) / 2, R = W + (+t.run), c = catmull(pts, 40, STEP), n = c.length; if (n < 8) return null;
+  const U = c.u, tx = new Float32Array(n), tz = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const a = c[(i - 1 + n) % n], b = c[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; tx[i] = (b[0] - a[0]) / l; tz[i] = (b[1] - a[1]) / l; }
+  const k = smoothArr(curv(c), 4), ks = smoothArr(k, 10), P = d.kind === 'circuit' ? d.P : null, N0 = pts.length;
+  const ch = (f, def) => P ? P.map(f) : new Array(N0).fill(def);
+  const hv = ch(p => +p.h || 0, 0), bv = ch(p => +p.b || 0, 0), anyH = hv.some(v => v), anyB = bv.some(v => v);
+  let hgt = null, gr = null, kv = null, bank = null;
+  if (anyH) { hgt = smoothArr(Float32Array.from(U, u => chCR(hv, u)), 2); gr = smoothArr(Float32Array.from({ length: n }, (_, i) => (hgt[(i + 1) % n] - hgt[(i - 1 + n) % n]) / (2 * STEP)), 3); kv = smoothArr(Float32Array.from({ length: n }, (_, i) => (gr[(i + 1) % n] - gr[(i - 1 + n) % n]) / (2 * STEP)), 4); }
+  if (anyB && t.oval) bank = Float32Array.from(U, u => Math.max(0, chE(bv, u)) * Math.PI / 180); // as the game: a speedway is always raised on the same side
+  else if (anyB) { const kb = smoothArr(smoothArr(k, 15), 15); bank = Float32Array.from({ length: n }, (_, i) => chE(bv, U[i]) * Math.PI / 180 * clamp(kb[i] * 2000, -1, 1)); }
+  const rl = ch(p => +p.rl, +t.run), rr = ch(p => +p.rr, +t.run), runL = Float32Array.from(U, u => Math.max(0, chE(rl, u))), runR = Float32Array.from(U, u => Math.max(0, chE(rr, u)));
+  const kf = ch(p => +p.k || 0, 0), gf = ch(p => +p.g || 0, 0), kerbF = Int8Array.from(U, u => [0, -1, 1][chN(kf, u)] || 0), gravF = Int8Array.from(U, u => chN(gf, u) || 0);
+  const elev = (i, q) => { const H = hgt ? hgt[i] : 0, b = bank ? bank[i] : 0; if (!b) return H; return t.oval ? H + (q >= W ? 0 : (W - Math.max(q, -W)) * Math.tan(b)) : H - clamp(q, -W, W) * Math.tan(b); };
+  const kerb = new Uint8Array(n); for (let i = 0; i < n; i++) kerb[i] = kerbF[i] ? (kerbF[i] > 0 ? 1 : 0) : Math.abs(k[i]) >= 1 / 140 ? 1 : 0;
+  // as dressCircuit: corners' outsides, the pit straight, gravel, the limits of the run-off
+  let turn = 0; for (const v of k) turn += v; const outS = turn > 0 ? -1 : 1, ks2 = smoothArr(k, 10), co = new Int8Array(n), ext = new Int8Array(n);
+  for (let i = 0; i < n; i++) if (Math.abs(ks2[i]) > 1 / 170) co[i] = -Math.sign(ks2[i]);
+  for (let i = 0; i < n; i++) if (co[i]) for (let dd = -6; dd <= 16; dd++) { const j = ((i + dd) % n + n) % n; if (!ext[j]) ext[j] = co[i]; }
+  let pb = 0; while (pb < 110 && Math.abs(ks2[((n - pb - 1) % n + n) % n]) < 1 / 320) pb++; let pf = 0; while (pf < 120 && Math.abs(ks2[pf]) < 1 / 320) pf++;
+  const city = d.kind === 'city', layT = d.kind === 'event' ? layDef(d.lay) : null, ovalS = !!(t.oval || (layT && layT.oval));
+  const pitSd = +t.pitSd || -outS, pit = new Set(), pitOut = W + 10.4;
+  if (!city && !ovalS && t.pit && pb + pf > 60) for (let q = -pb; q <= pf; q++) pit.add((q + n) % n);
+  const rP = Float32Array.from(runR, v => W + v), rN = Float32Array.from(runL, v => W + v), limP = Float32Array.from(rP), limN = Float32Array.from(rN), gravel = new Int8Array(n);
+  for (let i = 0; i < n; i++) { if (pit.has(i)) (pitSd > 0 ? limP : limN)[i] = pitOut; if (ext[i] && !(pit.has(i) && ext[i] === pitSd)) gravel[i] = ext[i]; const g = gravF[i]; if (g === 1) gravel[i] = 0; else if (g > 1) { const sd = g === 2 ? -1 : 1; gravel[i] = pit.has(i) && sd === pitSd ? 0 : sd; } }
+  if (city || ovalS) gravel.fill(0);
+  const ll = new Float32Array(n + 1); for (let i = 0; i < n; i++) ll[i + 1] = ll[i] + Math.hypot(c[(i + 1) % n][0] - c[i][0], c[(i + 1) % n][1] - c[i][1]);
+  // where each control point sits along the line
+  const at = new Int32Array(N0); { let j = 0; for (let i = 0; i < n && j < N0; i++) while (j < N0 && U[i] >= j - 1e-6) at[j++] = i; while (j < N0) at[j++] = n - 1; }
+  return { c, n, U, tx, tz, k, ks, W, R, len: n * STEP, ll, hgt, gr, kv, bank, elev, kerb, ext, gravel, pit, pitSd, outS, rP, rN, limP, limN, at, N0, city, oval: ovalS };
+}
+// the plan point at sample i, q metres across (+q: the driver's right, as in the game)
+const PQ = (A, i, q) => [A.c[i][0] - A.tz[i] * q, A.c[i][1] + A.tx[i] * q];
+
+// ---- checks: what would go wrong in the game, and what to look at ----
+function checks(d = doc, A = analyse(d)) {
+  const out = [], add = (lv, txt, at) => out.push({ lv, txt, at }), t = d.t;
+  if (!t.n.trim()) add('e', 'The track needs a name (top left).');
+  if (!A) { add('e', d.kind === 'city' ? 'A street track needs at least 4 corners on the grid.' : 'A track needs at least 4 points.'); return out; }
+  const n = A.n, W = A.W;
+  if (d.kind === 'circuit' && d.P.length < 4) add('e', 'A track needs at least 4 points.');
+  if (A.len < 500) add('w', `It is only ${fmtL(A.len)} long: races will be over very fast. 1.5 to 5 km is usual.`); if (A.len > 15000) add('w', `It is ${fmtL(A.len)} long: very big tracks take a while to build in the game.`);
+  // crossing itself, or parts too close
+  const B = 24, grid = new Map(), key = (x, z) => Math.floor(x / B) + ':' + Math.floor(z / B);
+  for (let i = 0; i < n; i += 2) { const p = A.c[i], kk = key(p[0], p[1]); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(i); }
+  let lastX = -1e9, lastC = -1e9;
+  for (let i = 0; i < n; i += 2) {
+    const p = A.c[i], gx = Math.floor(p[0] / B), gz = Math.floor(p[1] / B); let best = 1e9, bj = -1;
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) for (const j of grid.get((gx + dx) + ':' + (gz + dz)) || []) { let gap = Math.abs(i - j); gap = Math.min(gap, n - gap) * STEP; if (gap < Math.max(60, 4 * W + 30)) continue; const dd = Math.hypot(A.c[j][0] - p[0], A.c[j][1] - p[1]); if (dd < best) { best = dd; bj = j; } }
+    if (bj < 0) continue;
+    if (best < W * 2 + 1) { if (A.ll[i] - lastX > 80) { add('e', `The track runs into itself here (${Math.round(best)} m apart): roads can’t cross (there are no bridges for cars). Move the points apart.`, [p[0], p[1]]); lastX = A.ll[i]; } }
+    else if (best < 2 * W + 12) { if (A.ll[i] - lastC > 120) { add('w', `Two parts of the track are only ${Math.round(best)} m apart here: their barriers will overlap.`, [p[0], p[1]]); lastC = A.ll[i]; } }
+  }
+  // corners
+  let tight = 1e9, ti = 0; for (let i = 0; i < n; i++) { const r = 1 / Math.max(1e-6, Math.abs(A.k[i])); if (r < tight) { tight = r; ti = i; } }
+  if (tight < W + 1) add('e', `A corner is far too tight (${Math.round(tight)} m radius for a ${(W * 2).toFixed(0)} m road): the road would fold over itself.`, A.c[ti]);
+  else if (tight < 14 && d.kind !== 'city') add('w', `A very tight hairpin (${Math.round(tight)} m radius). Most cars will need first gear.`, A.c[ti]);
+  // hills, crests, banking
+  if (A.gr) { let mg = 0, mi = 0; for (let i = 0; i < n; i++) if (Math.abs(A.gr[i]) > Math.abs(mg)) { mg = A.gr[i]; mi = i; }
+    if (Math.abs(mg) > 0.3) add('e', `A slope of ${Math.round(Math.abs(mg) * 100)}% is too steep: cars can’t climb that. Keep it under 20%.`, A.c[mi]); else if (Math.abs(mg) > 0.15) add('w', `A slope of ${Math.round(Math.abs(mg) * 100)}%: very steep (the steepest real tracks are about 15–18%). Weak cars will crawl up it.`, A.c[mi]);
+    let lastK = -1e9; for (let i = 0; i < n; i++) if (A.kv[i] < -1e-4) { const v = Math.sqrt(GRAV / -A.kv[i]) * 3.6; if (v < 130 && A.ll[i] - lastK > 150) { add('w', `A sharp crest: cars get light over it above about ${Math.round(v)} km/h (less grip and braking there).`, A.c[i]); lastK = A.ll[i]; } }
+    if (Math.abs(A.gr[0]) > 0.06) add('w', `The start line is on a ${Math.round(Math.abs(A.gr[0]) * 100)}% slope. A flatter start is easier for a standing start.`, A.c[0]);
+  }
+  if (d.kind === 'circuit') { const mb = Math.max(...d.P.map(p => Math.abs(p.b))); if (mb > 30) add('w', `Banking of ${Math.round(mb)}° is very steep (Daytona is 31°).`);
+    if (!t.oval) d.P.forEach((p, j) => { if (p.b && Math.abs(A.ks[A.at[j]]) < 1 / 2500) add('i', `Point ${j + 1} has banking on a straight: banking only tilts the road in bends.`, [p.x, p.z]); });
+    if (t.oval && A.outS > 0) add('e', 'Speedway style needs the track to go round clockwise on the map (right-hand bends). Press “⇄ Reverse” in the Track tab.');
+    else if (t.oval && d.P.some(p => p.b < 0)) add('w', 'Speedway style: negative banking is treated as none.');
+    if (t.oval) { let neg = 0; for (let i = 0; i < n; i++) if (A.k[i] * (A.outS > 0 ? -1 : 1) < -1 / 400) neg++; if (neg > 20) add('w', 'Speedway style expects every bend to turn the same way: the walls and stands are built for that.'); }
+  }
+  if (!A.city && !A.oval && t.pit && !A.pit.size) add('i', 'No pit lane: the start needs a straight of about 120 m (60 m before the line and 60 m after).', A.c[0]);
+  // city grid
+  if (d.kind === 'city') { const G = d.grid; if (G.length < 4) add('e', 'A street track needs at least 4 corners.');
+    G.forEach((p, i) => { const q = G[(i + 1) % G.length]; if (p[0] !== q[0] && p[1] !== q[1]) add('e', `The street from corner ${i + 1} to ${(i + 2 > G.length ? 1 : i + 2)} isn’t along the grid. Streets must run straight across or up and down.`, [p[0] * 100, p[1] * 100]); if (p[0] === q[0] && p[1] === q[1]) add('e', `Corners ${i + 1} and ${i + 2 > G.length ? 1 : i + 2} are in the same place.`, [p[0] * 100, p[1] * 100]); }); }
+  // event
+  if (!t.ai.length) add('e', 'Pick at least one rival car (Event tab).');
+  if (t.prize[1] > t.prize[0] || t.prize[2] > t.prize[1]) add('w', 'The prizes should go down from 1st to 3rd.'); if (+t.fee > +t.prize[0]) add('w', 'The entry costs more than the win pays.');
+  if (d.mode !== 'replace') { const id = trackId(d); if (GAME.tracks.some(x => x.id === id)) add('w', `The game already has a track called “${id}”. Change the name (or the track id in the Event tab).`); }
+  if (d.kind === 'event' && !layDef(d.lay)) add('e', 'The game track this event runs on wasn’t found. Open the editor with the game next to it (same site) so it can load the game’s tracks.');
+  // objects on the road
+  for (const o of d.obj) { if (o.t === 'bridge') continue; let bd = 1e9; for (let i = 0; i < n; i += 2) bd = Math.min(bd, Math.hypot(A.c[i][0] - o.x, A.c[i][1] - o.z)); if (bd < W + 2) add('w', `The ${OBJ[o.t] ? OBJ[o.t].n.toLowerCase() : o.t} stands on the track. It is only scenery (cars drive through it).`, [o.x, o.z]); }
+  if (!out.some(x => x.lv === 'e')) add('i', 'Ready: no errors. Test drive it, then Download or Upload it.');
+  return out;
+}
+// ---- stats, and a lap estimate for a fast road car (about 300 hp, sports tyres) ----
+function stats(d = doc, A = analyse(d)) {
+  if (!A) return null; const n = A.n;
+  let s0 = 0; while (s0 < n && Math.abs(A.ks[s0]) > 1 / 120) s0++;
+  let corners = 0, inC = false, longS = 0, curS = 0; for (let q = 0; q < n; q++) { const j = (s0 + q) % n, c = Math.abs(A.ks[j]) > 1 / 120; if (c && !inC) corners++; inC = c; if (!c) curS += STEP; else { longS = Math.max(longS, curS); curS = 0; } }
+  longS = Math.max(longS, curS);
+  let hmin = 0, hmax = 0, climb = 0, mg = 0, mb = 0; if (A.hgt) { hmin = Math.min(...A.hgt); hmax = Math.max(...A.hgt); for (let i = 0; i < n; i++) { const dh = A.hgt[(i + 1) % n] - A.hgt[i]; if (dh > 0) climb += dh; mg = Math.max(mg, Math.abs(A.gr[i])); } }
+  if (A.bank) for (const b of A.bank) mb = Math.max(mb, Math.abs(b) * 180 / Math.PI);
+  let tight = 1e9; for (let i = 0; i < n; i++) tight = Math.min(tight, 1 / Math.max(1e-6, Math.abs(A.ks[i])));
+  // a point-mass lap: corner speeds from grip (banking helps, crests cost), braking back from each corner, the engine's pull out of it
+  const mu = 1.05, vmax = 250 / 3.6, acc = v => 5.2 * (1 - (v / vmax) ** 2), v = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const kk = Math.max(Math.abs(A.ks[i]), 1e-5), tb = A.bank ? Math.tan(A.bank[i]) * (A.ks[i] >= 0 ? 1 : -1) : 0; let vv = Math.sqrt(GRAV * (mu + tb) / (kk * Math.max(0.3, 1 - mu * tb))); if (A.kv) vv *= Math.sqrt(clamp(1 + vv * vv * A.kv[i] / GRAV, 0.4, 1.4)); v[i] = Math.min(vmax, vv); }
+  for (let p = 0; p < 2; p++) for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n, br = 9.3 + (A.gr ? GRAV * A.gr[i] : 0); v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * Math.max(2, br) * STEP)); }
+  let i0 = 0; for (let i = 1; i < n; i++) if (v[i] < v[i0]) i0 = i; const w = Float32Array.from(v);
+  for (let p = 0; p < 2; p++) for (let q = 1; q <= n; q++) { const i = (i0 + q) % n, j = (i0 + q - 1) % n; w[i] = Math.min(v[i], Math.sqrt(Math.max(1, w[j] * w[j] + 2 * (acc(w[j]) - (A.gr ? GRAV * A.gr[j] : 0)) * STEP))); }
+  let lap = 0, top = 0; for (let i = 0; i < n; i++) { lap += STEP / Math.max(1, (w[i] + w[(i + 1) % n]) / 2); top = Math.max(top, w[i]); }
+  return { len: A.len, corners, longS, hmin, hmax, climb, mg, mb, tight, lap, top: top * 3.6, pit: A.pit.size > 0, speed: w };
+}
+
+// ============ the plan view and the profile ============
+const V = { cx: 0, cz: 0, s: 1, w: 800, h: 600, dpr: 1 }, cv = $('#cv'), cx2 = cv.getContext('2d'), pc = $('#pc'), px2 = pc.getContext('2d');
+let A = null, ST = null, ISS = [], BG = null; // the analysis, the stats, the checks, the background picture
+const UI = { tool: 'sel', sel: new Set(), osel: -1, lay: { hgt: false, bg: true, grid: true }, objType: 'stand', prof: 'h', hover: null, drag: null, meas: null, box: null, tab: 'track', space: false, phover: null };
+const sx = x => (x - V.cx) * V.s + V.w / 2, sy = z => (z - V.cz) * V.s + V.h / 2, wx = X => (X - V.w / 2) / V.s + V.cx, wz = Y => (Y - V.h / 2) / V.s + V.cz;
+function resize() {
+  V.dpr = Math.min(2, devicePixelRatio || 1); const r = cv.getBoundingClientRect(); V.w = r.width; V.h = r.height; cv.width = Math.round(r.width * V.dpr); cv.height = Math.round(r.height * V.dpr);
+  const r2 = pc.getBoundingClientRect(); pc.width = Math.round(r2.width * V.dpr); pc.height = Math.max(1, Math.round(r2.height * V.dpr)); draw();
+}
+function fit() {
+  let pts = A ? A.c : ctrlPts(); if (!pts.length) return; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+  for (const o of doc.obj) if (o.t !== 'bridge') { x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); z0 = Math.min(z0, o.z); z1 = Math.max(z1, o.z); }
+  V.cx = (x0 + x1) / 2; V.cz = (z0 + z1) / 2; V.s = clamp(Math.min(V.w / (x1 - x0 + 120), V.h / (z1 - z0 + 120)), 0.02, 40); draw();
+}
+function zoomAt(f, X = V.w / 2, Y = V.h / 2) { const x = wx(X), z = wz(Y); V.s = clamp(V.s * f, 0.02, 40); V.cx = x - (X - V.w / 2) / V.s; V.cz = z - (Y - V.h / 2) / V.s; draw(); }
+const heatCol = (h, a, b) => { const t = b > a ? clamp((h - a) / (b - a), 0, 1) : 0.5; const H = 220 - t * 220; return `hsl(${H},70%,${42 + t * 8}%)`; };
+function strip(q0f, q1f, i0, len) { // a ribbon beside the line from q0(i) to q1(i), samples i0…i0+len
+  const n = A.n, P = [], Q = []; for (let k = 0; k <= len; k++) { const i = (i0 + k) % n; const a = PQ(A, i, q0f(i)), b = PQ(A, i, q1f(i)); P.push(a); Q.push(b); }
+  cx2.beginPath(); P.forEach((p, j) => j ? cx2.lineTo(sx(p[0]), sy(p[1])) : cx2.moveTo(sx(p[0]), sy(p[1]))); for (let j = Q.length - 1; j >= 0; j--) cx2.lineTo(sx(Q[j][0]), sy(Q[j][1])); cx2.closePath();
+}
+function line(qf, i0, len) { const n = A.n; cx2.beginPath(); for (let k = 0; k <= len; k++) { const i = (i0 + k) % n, p = PQ(A, i, qf(i)); k ? cx2.lineTo(sx(p[0]), sy(p[1])) : cx2.moveTo(sx(p[0]), sy(p[1])); } }
+function runs(fl) { const n = A.n; let f0 = 0; while (f0 < n && fl(f0)) f0++; if (f0 === n) return [[0, n]]; const out = []; let st = -1, len = 0; for (let k = 1; k <= n; k++) { const i = (f0 + k) % n; if (fl(i)) { if (st < 0) { st = i; len = 0; } len++; } else if (st >= 0) { out.push([st, len]); st = -1; } } if (st >= 0) out.push([st, len]); return out; }
+function rect(x, z, a, l0, l1, d0, d1) { const c = Math.cos(a), s = Math.sin(a), P = [[l0, d0], [l1, d0], [l1, d1], [l0, d1]].map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]); cx2.beginPath(); P.forEach((p, j) => j ? cx2.lineTo(sx(p[0]), sy(p[1])) : cx2.moveTo(sx(p[0]), sy(p[1]))); cx2.closePath(); }
+let drawQ = false; function draw() { if (!drawQ) { drawQ = true; requestAnimationFrame(() => { drawQ = false; drawPlan(); drawProf(); }); } }
+function drawPlan() {
+  const g = cx2, D = doc, t = D.t; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  const th = D.kind === 'city' ? 'city' : t.theme, ground = D.kind === 'city' ? '#2b2f36' : '#' + (t.col >>> 0).toString(16).padStart(6, '0');
+  g.fillStyle = ground; g.fillRect(0, 0, V.w, V.h); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, V.w, V.h);
+  // the background picture, for tracing a real circuit
+  if (BG && BG.img && UI.lay.bg) { g.save(); g.globalAlpha = BG.op; g.translate(sx(BG.x), sy(BG.z)); g.rotate(BG.rot * Math.PI / 180); const s = BG.mpp * V.s; g.drawImage(BG.img, -BG.img.width * s / 2, -BG.img.height * s / 2, BG.img.width * s, BG.img.height * s); g.restore(); }
+  // grid: 10 / 50 / 100 m, or the city's streets every 100 m
+  if (UI.lay.grid) { const st = D.kind === 'city' ? 100 : V.s > 3 ? 10 : V.s > 0.6 ? 50 : V.s > 0.12 ? 100 : 500, x0 = Math.floor(wx(0) / st) * st, z0 = Math.floor(wz(0) / st) * st;
+    g.lineWidth = 1; for (let x = x0; x < wx(V.w); x += st) { g.strokeStyle = x % (st * 5) === 0 ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(sx(x) + 0.5, 0); g.lineTo(sx(x) + 0.5, V.h); g.stroke(); }
+    for (let z = z0; z < wz(V.h); z += st) { g.strokeStyle = z % (st * 5) === 0 ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(0, sy(z) + 0.5); g.lineTo(V.w, sy(z) + 0.5); g.stroke(); } }
+  if (!A) { drawPts(); return; }
+  const n = A.n, W = A.W, harb = th === 'harbour', wallC = t.wall === 'concrete' || (t.wall === 'auto' && harb);
+  // the sea
+  const seaS = t.sea === 'auto' ? (th === 'harbour' ? 's' : th === 'coast' ? 'n' : '') : t.sea === 'none' ? '' : t.sea;
+  if (seaS && D.kind === 'circuit') { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of A.c) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+    g.fillStyle = '#3f7fae'; const e = { s: z1 + 70, n: z0 - 70, e: x1 + 70, w: x0 - 70 }[seaS]; if (seaS === 's') g.fillRect(0, sy(e), V.w, V.h); else if (seaS === 'n') g.fillRect(0, 0, V.w, sy(e)); else if (seaS === 'e') g.fillRect(sx(e), 0, V.w, V.h); else g.fillRect(0, 0, sx(e), V.h);
+    g.fillStyle = harb ? '#9a9ea2' : '#dcc897'; const sg = seaS === 's' || seaS === 'e' ? 1 : -1; if (seaS === 's' || seaS === 'n') g.fillRect(0, Math.min(sy(e), sy(e - sg * 22)), V.w, 22 * V.s); else g.fillRect(Math.min(sx(e), sx(e - sg * 22)), 0, 22 * V.s, V.h); }
+  if (A.city) { // city blocks: buildings between the streets
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of D.grid) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+    g.fillStyle = '#4a4f58'; const rw = W + 3; for (let gx = x0 - 1; gx <= x1; gx++) for (let gz = z0 - 1; gz <= z1; gz++) { const X = gx * 100 + rw, Z = gz * 100 + rw, s = 100 - 2 * rw; g.fillRect(sx(X), sy(Z), s * V.s, s * V.s); }
+  }
+  // run-off (to the barriers), gravel traps, the pit lane
+  if (!A.city) { g.fillStyle = 'rgba(255,255,255,.07)'; strip(i => -A.limN[i], i => A.limP[i], 0, n); g.fill(); }
+  g.fillStyle = '#c4b089'; for (const sd of [1, -1]) for (const [st, len] of runs(i => A.gravel[i] === sd)) { strip(() => sd * (W + 1.6), i => sd * ((sd > 0 ? A.limP : A.limN)[i] - 0.9), st, len); g.fill(); }
+  if (A.pit.size) { const sd = A.pitSd; for (const [st, len] of runs(i => A.pit.has(i))) { g.fillStyle = '#4b4d51'; strip(() => sd * (W + 0.1), () => sd * (W + 11), st, len); g.fill(); g.fillStyle = '#d9dce0'; strip(() => sd * (W + 11), () => sd * (W + 18), (st + 14) % n, Math.max(0, len - 28)); g.fill(); g.strokeStyle = '#eee'; g.lineWidth = Math.max(1, 0.6 * V.s); line(() => sd * (W + 2.5), (st + 16) % n, Math.max(0, len - 32)); g.stroke(); } }
+  // barriers: tyre walls at the corners' outsides, armco or concrete elsewhere
+  if (!A.city) { g.lineCap = 'round'; for (const sd of [1, -1]) { const L = sd > 0 ? A.rP : A.rN;
+    for (const [st, len] of runs(i => A.ext[i] === sd && !A.pit.has(i))) { g.strokeStyle = '#1d1e20'; g.lineWidth = Math.max(2, 1.4 * V.s); line(i => sd * L[i], st, len); g.stroke(); }
+    for (const [st, len] of runs(i => !(A.ext[i] === sd && !A.pit.has(i)) && !(A.pit.has(i) && sd === A.pitSd))) { g.strokeStyle = wallC ? '#d0d2d4' : '#b4b9bf'; g.lineWidth = Math.max(1.2, (wallC ? 0.9 : 0.4) * V.s); line(i => sd * L[i], st, len); g.stroke(); } } }
+  // the road, coloured by height if asked
+  if (UI.lay.hgt && A.hgt) { const a = Math.min(...A.hgt), b = Math.max(...A.hgt); for (let i = 0; i < n; i += 2) { g.fillStyle = heatCol(A.hgt[i], a, b); strip(() => -W, () => W, i, 2); g.fill(); } }
+  else { g.fillStyle = A.city ? '#3a3c40' : '#45474b'; strip(() => -W, () => W, 0, n); g.fill(); }
+  // banking: a light edge on the raised side
+  if (A.bank) { g.fillStyle = 'rgba(241,196,15,.55)'; for (const sd of [1, -1]) for (const [st, len] of runs(i => Math.abs(A.bank[i]) > 0.02 && Math.sign(-A.bank[i]) === sd)) { strip(() => sd * W * 0.55, () => sd * W, st, len); g.fill(); } }
+  // kerbs and the white edges
+  if (!A.city && V.s > 0.25) for (const sd of [1, -1]) for (const [st, len] of runs(i => A.kerb[i])) { for (let k = 0; k < len; k += 2) { g.fillStyle = Math.floor((st + k) / 2) % 2 ? '#c9302a' : '#f2f2ee'; strip(() => sd * W, () => sd * (W + 1.3), (st + k) % n, 2); g.fill(); } }
+  if (V.s > 0.35) { g.strokeStyle = 'rgba(242,242,238,.9)'; g.lineWidth = Math.max(1, 0.15 * V.s); for (const sd of [1, -1]) { line(() => sd * (W - 0.38), 0, n); g.stroke(); } }
+  // start line, grid slots, direction
+  const s0 = PQ(A, 0, -W), s1 = PQ(A, 0, W); g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, 1.6 * V.s); g.setLineDash([Math.max(2, 0.8 * V.s), Math.max(2, 0.8 * V.s)]); g.beginPath(); g.moveTo(sx(s0[0]), sy(s0[1])); g.lineTo(sx(s1[0]), sy(s1[1])); g.stroke(); g.setLineDash([]);
+  if (V.s > 0.5) for (let k = 0; k < 6; k++) { const i = n - Math.round((10 + k * 8) / STEP), q = (k % 2 ? 1 : -1) * Math.min(2.6, W - 1.8), p = PQ(A, (i + n) % n, q); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(sx(p[0]) - 2, sy(p[1]) - 2, 4, 4); }
+  g.fillStyle = 'rgba(255,255,255,.55)'; const every = Math.max(40, Math.round(140 / Math.max(0.2, V.s * 2))); for (let i = 20; i < n; i += every) { const p = A.c[i], a = Math.atan2(A.tz[i], A.tx[i]), r = Math.max(4, Math.min(9, W * V.s * 0.6)); g.save(); g.translate(sx(p[0]), sy(p[1])); g.rotate(a); g.beginPath(); g.moveTo(r, 0); g.lineTo(-r * 0.6, -r * 0.6); g.lineTo(-r * 0.2, 0); g.lineTo(-r * 0.6, r * 0.6); g.closePath(); g.fill(); g.restore(); }
+  // the stands the game puts there itself
+  if (D.kind === 'circuit' && !A.oval) { g.fillStyle = 'rgba(198,58,51,.85)';
+    if (t.stand1) { const i = 15, sd = A.outS, rq = (sd > 0 ? A.rP : A.rN)[i] + 3, p = PQ(A, i, sd * rq); rect(p[0], p[1], Math.atan2(A.tz[i], A.tx[i]), -45, 45, 0, sd * 6.3); g.fill(); }
+    if (t.stand2) { let im = 0; for (let i = 0; i < n; i++) if (Math.abs(A.ks[i]) > Math.abs(A.ks[im]) && !A.pit.has(i)) im = i; const so = -Math.sign(A.ks[im]), rq = (so > 0 ? A.limP : A.limN)[im] + 4, p = PQ(A, im, so * rq); g.fillStyle = 'rgba(31,95,168,.85)'; rect(p[0], p[1], Math.atan2(A.tz[im], A.tx[im]), -20, 20, 0, so * 6.3); g.fill(); } }
+  drawObjs(); drawPts();
+  // measuring, box selection
+  if (UI.meas) { const m = UI.meas; g.strokeStyle = '#f1c40f'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx(m.a[0]), sy(m.a[1])); g.lineTo(sx(m.b[0]), sy(m.b[1])); g.stroke(); const L = Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]); g.fillStyle = '#f1c40f'; g.font = 'bold 13px system-ui'; g.fillText(L.toFixed(1) + ' m', sx(m.b[0]) + 8, sy(m.b[1]) - 8); }
+  if (UI.box) { const b = UI.box; g.strokeStyle = '#6fb7ff'; g.setLineDash([4, 3]); g.lineWidth = 1; g.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); g.setLineDash([]); }
+  // a marker where the profile is pointing
+  if (UI.phover != null && A) { const p = A.c[UI.phover]; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(sx(p[0]), sy(p[1]), 7, 0, 7); g.stroke(); }
+  // scale bar
+  const sb = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].find(v => v * V.s > 70) || 5000; g.fillStyle = 'rgba(10,16,26,.8)'; g.fillRect(8, V.h - 30, sb * V.s + 16, 22); g.fillStyle = '#fff'; g.fillRect(16, V.h - 16, sb * V.s, 3); g.font = '11px system-ui'; g.fillText(sb + ' m', 16, V.h - 20);
+}
+function objFoot(o) { // an object's outline in the plan: [length start, end, depth start, end] in its own frame, or a circle
+  const d = OBJ[o.t] ? { ...OBJ[o.t].d, ...o } : o;
+  switch (o.t) { case 'stand': return { r: [-d.len / 2, d.len / 2, 0, d.rows * 0.9] }; case 'tent': return { r: [-d.w / 2, d.w / 2, -d.d / 2, d.d / 2] }; case 'house': return { r: [-d.w / 2, d.w / 2, -d.d / 2, d.d / 2] };
+    case 'board': return { r: [-d.w / 2, d.w / 2, -0.3, 0.3] }; case 'tyres': return { r: [-d.len / 2, d.len / 2, -0.35, 0.35] }; case 'trees': return { c: d.r }; case 'tower': return { c: 1.2 }; default: return { c: 3 }; }
+}
+function objPos(o) { if (o.t === 'bridge' && A) { const i = ((Math.round((+o.f || 0) * A.n) % A.n) + A.n) % A.n; return [A.c[i][0], A.c[i][1], Math.atan2(A.tz[i], A.tx[i]) + Math.PI / 2]; } return [o.x, o.z, o.a || 0]; }
+function drawObjs() {
+  const g = cx2; doc.obj.forEach((o, j) => {
+    const [x, z, a] = objPos(o), f = objFoot(o), on = UI.osel === j, col = o.col != null ? '#' + (o.col >>> 0).toString(16).padStart(6, '0') : null;
+    g.lineWidth = on ? 2.5 : 1.2; g.strokeStyle = on ? '#f1c40f' : 'rgba(255,255,255,.8)';
+    if (o.t === 'bridge') { const W = A.W + (+o.sp || +doc.t.run || 6); rect(x, z, a, -W - 1, W + 1, -1.4, 1.4); g.fillStyle = 'rgba(223,226,230,.85)'; g.fill(); g.stroke(); }
+    else if (f.c) { g.beginPath(); g.arc(sx(x), sy(z), Math.max(4, f.c * V.s), 0, 7); g.fillStyle = o.t === 'trees' ? 'rgba(63,107,53,.6)' : 'rgba(240,240,240,.8)'; g.fill(); g.stroke(); if (o.t === 'trees' && V.s > 0.3) { g.fillStyle = 'rgba(40,80,40,.9)'; for (let k = 0; k < Math.min(30, o.n || 20); k++) { const aa = k * 2.4, dd = Math.sqrt((k + 0.5) / Math.min(30, o.n || 20)) * f.c; g.beginPath(); g.arc(sx(x + Math.cos(aa) * dd), sy(z + Math.sin(aa) * dd), Math.max(1.5, 2.2 * V.s), 0, 7); g.fill(); } } }
+    else { const [l0, l1, d0, d1] = f.r; rect(x, z, a, l0, l1, d0, d1); g.fillStyle = o.t === 'stand' ? (col || '#c63a33') + 'd0' : o.t === 'tent' ? '#f2f2ee' : o.t === 'house' ? (col || '#cccccc') : o.t === 'tyres' ? '#1d1e20' : (col || '#1c5499'); g.fill(); g.stroke();
+      if (o.t === 'stand' || o.t === 'board') { const c = Math.cos(a), s = Math.sin(a), fx = x + s * 4, fz = z - c * 4; g.strokeStyle = on ? '#f1c40f' : 'rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(sx(x), sy(z)); g.lineTo(sx(fx), sy(fz)); g.stroke(); } }
+    if (on && o.t !== 'bridge' && !f.c) { const h = rotHandle(o); g.fillStyle = '#f1c40f'; g.beginPath(); g.arc(h[0], h[1], 6, 0, 7); g.fill(); }
+    if (V.s > 0.4 || on) { g.fillStyle = '#fff'; g.font = '11px system-ui'; g.fillText((OBJ[o.t] || { n: o.t }).n + (o.txt ? ' · ' + o.txt : ''), sx(x) + 8, sy(z) - 8); }
+  });
+}
+function rotHandle(o) { const f = objFoot(o), l = f.r ? f.r[1] : 4, a = o.a || 0; return [sx(o.x + Math.cos(a) * (l + 4)), sy(o.z + Math.sin(a) * (l + 4))]; }
+function ptScreen() { return doc.kind === 'city' ? doc.grid.map(p => [p[0] * 100, p[1] * 100]) : doc.kind === 'circuit' ? doc.P.map(p => [p.x, p.z]) : []; }
+function drawPts() {
+  const g = cx2, P = ptScreen(); if (!P.length) return;
+  if (!A) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); P.forEach((p, j) => j ? g.lineTo(sx(p[0]), sy(p[1])) : g.moveTo(sx(p[0]), sy(p[1]))); g.closePath(); g.stroke(); }
+  if (doc.kind === 'circuit' || doc.kind === 'city') { g.strokeStyle = 'rgba(111,183,255,.45)'; g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); P.forEach((p, j) => j ? g.lineTo(sx(p[0]), sy(p[1])) : g.moveTo(sx(p[0]), sy(p[1]))); g.closePath(); g.stroke(); g.setLineDash([]); }
+  const hs = doc.kind === 'circuit' && doc.P.some(p => p.h) ? [Math.min(...doc.P.map(p => p.h)), Math.max(...doc.P.map(p => p.h))] : null;
+  P.forEach((p, j) => {
+    const X = sx(p[0]), Y = sy(p[1]), on = UI.sel.has(j), hov = UI.hover && UI.hover.p === j;
+    g.beginPath(); g.arc(X, Y, on ? 8 : 6.5, 0, 7); g.fillStyle = j === 0 ? '#f1c40f' : on ? '#2f7de1' : hs ? heatCol(doc.P[j].h, hs[0], hs[1]) : '#e6edf5'; g.fill(); g.lineWidth = hov || on ? 3 : 1.5; g.strokeStyle = on ? '#fff' : '#0f1722'; g.stroke();
+    if (V.s > 0.12 || on) { g.fillStyle = '#fff'; g.font = (on ? 'bold ' : '') + '11px system-ui'; let lab = String(j + 1); if (doc.kind === 'circuit') { const q = doc.P[j]; if (q.h) lab += ' · ' + r1(q.h) + ' m'; if (q.b) lab += ' · ' + r1(q.b) + '°'; } if (j === 0) lab = 'Start · ' + lab; g.fillText(lab, X + 10, Y + 4); }
+  });
+}
+// ---- the profile along the track: height (with the slope coloured), banking, run-off, or the speed of a fast road car ----
+function profGeom() { const W = pc.width / V.dpr, H = pc.height / V.dpr; return { W, H, x0: 46, x1: W - 12, y0: 10, y1: H - 18 }; }
+function profRange() {
+  const m = UI.prof; if (!A) return [0, 1];
+  if (m === 'h') { const v = A.hgt ? [...A.hgt] : [0]; const P = doc.kind === 'circuit' ? doc.P.map(p => p.h) : []; let a = Math.min(...v, ...P), b = Math.max(...v, ...P); if (b - a < 10) { const c = (a + b) / 2; a = c - 5; b = c + 5; } return [a - (b - a) * 0.1, b + (b - a) * 0.12]; }
+  if (m === 'b') return [-36, 36]; if (m === 'r') return [-62, 62]; return [0, Math.max(100, ...(ST ? Array.from(ST.speed, v => v * 3.6) : [100])) * 1.08];
+}
+function drawProf() {
+  if (doc.kind === 'city') UI.prof = 's'; const g = px2, G = profGeom(); g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); g.fillStyle = '#0c141e'; g.fillRect(0, 0, G.W, G.H); if (!A || $('#prof').classList.contains('min')) return;
+  const [a, b] = profRange(), X = i => G.x0 + (A.ll[i] / A.len) * (G.x1 - G.x0), Y = v => G.y1 - (v - a) / (b - a) * (G.y1 - G.y0), n = A.n, m = UI.prof;
+  g.font = '10.5px system-ui'; g.fillStyle = '#93a6bb'; g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+  const stp = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(s => (b - a) / s < 6) || 500; for (let v = Math.ceil(a / stp) * stp; v <= b; v += stp) { g.beginPath(); g.moveTo(G.x0, Y(v) + 0.5); g.lineTo(G.x1, Y(v) + 0.5); g.stroke(); g.fillText(v + (m === 'h' || m === 'r' ? ' m' : m === 'b' ? '°' : ''), 4, Y(v) + 4); }
+  const dst = [100, 200, 500, 1000, 2000].find(s => A.len / s < 12) || 5000; for (let d = 0; d <= A.len; d += dst) { const x = G.x0 + d / A.len * (G.x1 - G.x0); g.beginPath(); g.moveTo(x + 0.5, G.y0); g.lineTo(x + 0.5, G.y1); g.stroke(); g.fillText(fmtL(d), x + 2, G.H - 5); }
+  if (m === 'h') { const h = i => A.hgt ? A.hgt[i] : 0;
+    g.beginPath(); g.moveTo(X(0), Y(a)); for (let i = 0; i < n; i++) g.lineTo(X(i), Y(h(i))); g.lineTo(G.x1, Y(h(0))); g.lineTo(G.x1, Y(a)); g.closePath(); g.fillStyle = 'rgba(79,133,70,.25)'; g.fill();
+    for (let i = 0; i < n; i++) { const gr = A.gr ? Math.abs(A.gr[i]) : 0; g.strokeStyle = gr > 0.12 ? '#ff5a4e' : gr > 0.06 ? '#f1c40f' : '#59d98c'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(i), Y(h(i))); g.lineTo(i + 1 < n ? X(i + 1) : G.x1, Y(h((i + 1) % n))); g.stroke(); }
+    if (A.kv) for (let i = 0; i < n; i += 3) if (A.kv[i] < -1e-4 && Math.sqrt(GRAV / -A.kv[i]) * 3.6 < 130) { g.fillStyle = '#ff9a3c'; g.fillRect(X(i) - 1, Y(h(i)) - 9, 3, 5); } }
+  else if (m === 'b') { g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(G.x0, Y(0)); g.lineTo(G.x1, Y(0)); g.stroke(); g.strokeStyle = '#f1c40f'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < n; i++) { const v = A.bank ? Math.abs(A.bank[i]) * 180 / Math.PI * (doc.kind === 'circuit' && !doc.t.oval ? Math.sign(chE(doc.P.map(p => p.b), A.U[i]) || 1) : 1) : 0; i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); } g.stroke(); g.fillStyle = '#93a6bb'; g.fillText('+ raised on the outside of the bend · − off-camber', G.x0 + 6, G.y0 + 10); }
+  else if (m === 'r') { g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(G.x0, Y(0)); g.lineTo(G.x1, Y(0)); g.stroke(); for (const [arr, sg, col] of [[A.rN, 1, '#6fb7ff'], [A.rP, -1, '#ff9a3c']]) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < n; i++) { const v = sg * (arr[i] - A.W); i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); } g.stroke(); } g.fillStyle = '#93a6bb'; g.fillText('run-off: left above, right below (to the barrier)', G.x0 + 6, G.y0 + 10); }
+  else if (ST) { g.strokeStyle = '#6fb7ff'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < n; i++) { const v = ST.speed[i] * 3.6; i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); } g.stroke(); g.fillStyle = '#93a6bb'; g.fillText(`a fast road car (about 300 hp): lap ≈ ${fmtT(ST.lap)}, top ${Math.round(ST.top)} km/h`, G.x0 + 6, G.y0 + 10); }
+  // handles at the control points
+  if (doc.kind === 'circuit' && m !== 's') doc.P.forEach((p, j) => { const i = A.at[j], x = X(i), vals = m === 'h' ? [p.h] : m === 'b' ? [p.b] : [p.rl, -p.rr];
+    vals.forEach(v => { g.beginPath(); g.arc(x, Y(v), UI.sel.has(j) ? 6 : 4.5, 0, 7); g.fillStyle = j === 0 ? '#f1c40f' : UI.sel.has(j) ? '#2f7de1' : '#e6edf5'; g.fill(); g.strokeStyle = '#0c141e'; g.lineWidth = 1.5; g.stroke(); }); });
+  if (UI.phover != null) { const x = X(UI.phover); g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(x, G.y0); g.lineTo(x, G.y1); g.stroke();
+    const i = UI.phover, txt = `${fmtL(A.ll[i])} · height ${r1(A.hgt ? A.hgt[i] : 0)} m · slope ${A.gr ? (A.gr[i] * 100).toFixed(1) : '0.0'}% · bank ${A.bank ? r1(Math.abs(A.bank[i]) * 180 / Math.PI) : 0}°` + (ST ? ` · ≈${Math.round(ST.speed[i] * 3.6)} km/h` : ''); g.fillStyle = 'rgba(10,16,26,.9)'; const w = g.measureText(txt).width + 12, tx = clamp(x + 8, G.x0, G.x1 - w); g.fillRect(tx, G.y0, w, 18); g.fillStyle = '#fff'; g.fillText(txt, tx + 6, G.y0 + 13); }
+}
+
+// ============ storage, history, changes ============
+const LIB = 'cms-editor-v1', TRTKEY = 'cms-trtest', CLOUD = { url: 'https://dbgixdteqapqkamfzolv.supabase.co/rest/v1/rpc/', key: 'sb_publishable_miG4Vrgct8qy6OgesEuJVQ_gLuIrx75' };
+let lib = (() => { try { const l = JSON.parse(localStorage.getItem(LIB) || 'null'); if (l && l.docs) return l; } catch (e) { } return { cur: null, docs: {}, me: { test: { mode: 'practice', car: 'lift', wx: 'dry', tod: 'noon' }, ups: [], author: '' } }; })();
+lib.me = lib.me || {}; lib.me.test = lib.me.test || { mode: 'practice', car: 'lift', wx: 'dry', tod: 'noon' }; lib.me.ups = lib.me.ups || [];
+let savedTxt = '';
+function libSave() { if (!doc) return; doc.ed.at = Date.now(); lib.docs[doc.uid] = doc; lib.cur = doc.uid; try { localStorage.setItem(LIB, JSON.stringify(lib)); savedTxt = 'Saved in this browser'; } catch (e) { savedTxt = 'NOT saved: this browser’s storage is full. Download the file to keep it.'; } status(); }
+const H = { a: [], i: -1 };
+function snap() { const s = JSON.stringify(doc); if (H.a[H.i] === s) return; H.a = H.a.slice(0, H.i + 1); H.a.push(s); if (H.a.length > 200) H.a.shift(); H.i = H.a.length - 1; }
+function undo() { if (H.i > 0) { H.i--; doc = JSON.parse(H.a[H.i]); fixSel(); changed(true, false); } }
+function redo() { if (H.i < H.a.length - 1) { H.i++; doc = JSON.parse(H.a[H.i]); fixSel(); changed(true, false); } }
+function fixSel() { const N = ptScreen().length; UI.sel = new Set([...UI.sel].filter(j => j < N)); if (UI.osel >= doc.obj.length) UI.osel = -1; }
+let saveT = 0;
+function changed(panel = false, commit = true, live = false) {
+  A = analyse(doc); if (!live) { ST = stats(doc, A); ISS = checks(doc, A); } draw(); renderTabs(); status(); if (panel) renderPanel();
+  if (commit) snap(); clearTimeout(saveT); saveT = setTimeout(libSave, live ? 1200 : 300); $('#tname').value = doc.t.n;
+}
+function openDoc(d, keepView) { doc = d; UI.sel.clear(); UI.osel = -1; UI.meas = null; H.a = []; H.i = -1; BG = null; bgLoad(d.uid); changed(true); if (!keepView) fit(); }
+// ---- the background picture lives in the browser's big store (pictures are too big for the small one) ----
+const BGS = { db: null };
+function bgOpen() { return new Promise(res => { try { const r = indexedDB.open('cms-editor', 1); r.onupgradeneeded = () => r.result.createObjectStore('bg'); r.onsuccess = () => { BGS.db = r.result; res(); }; r.onerror = () => res(); } catch (e) { res(); } }); }
+function bgLoad(id) { if (!BGS.db) return; try { const q = BGS.db.transaction('bg').objectStore('bg').get(id); q.onsuccess = () => { const v = q.result; if (v && v.src && doc && doc.uid === id) { const img = new Image(); img.onload = () => { BG = { ...v, img }; draw(); if (UI.tab === 'track') renderPanel(); }; img.src = v.src; } }; } catch (e) { } }
+function bgSave() { if (!BGS.db) return; try { const t = BGS.db.transaction('bg', 'readwrite').objectStore('bg'); if (BG) { const { img, ...v } = BG; t.put(v, doc.uid); } else t.delete(doc.uid); } catch (e) { } }
+
+// ============ the plan: pointer, wheel, keys ============
+const PT = new Map(), snapV = v => UI.snap ? Math.round(v / 5) * 5 : r1(v), half = v => Math.round(v * 2) / 2;
+function ptXZ(j) { return doc.kind === 'city' ? [doc.grid[j][0] * 100, doc.grid[j][1] * 100] : [doc.P[j].x, doc.P[j].z]; }
+function hitPt(X, Y) { const P = ptScreen(); let best = -1, bd = 12; P.forEach((p, j) => { const d = Math.hypot(sx(p[0]) - X, sy(p[1]) - Y); if (d < bd) { bd = d; best = j; } }); return best; }
+function hitObj(X, Y) {
+  for (let j = doc.obj.length - 1; j >= 0; j--) { const o = doc.obj[j], [x, z, a] = objPos(o), f = objFoot(o);
+    if (o.t === 'bridge') { const W = A ? A.W + (+o.sp || +doc.t.run || 6) : 10, dx = wx(X) - x, dz = wz(Y) - z, c = Math.cos(a), s = Math.sin(a), u = dx * c + dz * s, v = -dx * s + dz * c; if (Math.abs(u) < W + 1 && Math.abs(v) < 1.4 + 6 / V.s) return j; continue; }
+    if (f.c) { if (Math.hypot(sx(x) - X, sy(z) - Y) < Math.max(10, f.c * V.s)) return j; continue; }
+    const dx = wx(X) - x, dz = wz(Y) - z, c = Math.cos(a), s = Math.sin(a), u = dx * c + dz * s, v = -dx * s + dz * c, [l0, l1, d0, d1] = f.r, pad = 6 / V.s;
+    if (u > l0 - pad && u < l1 + pad && v > Math.min(d0, d1) - pad && v < Math.max(d0, d1) + pad) return j; }
+  return -1;
+}
+function nearLine(x, z) { if (!A) return null; let bi = -1, bd = 1e18; for (let i = 0; i < A.n; i++) { const p = A.c[i], d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return { i: bi, d: Math.sqrt(bd) }; }
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); PT.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (PT.size === 2) { const [a, b] = [...PT.values()]; UI.drag = { k: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]), s0: V.s, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], cx: V.cx, cz: V.cz }; return; }
+  down(e); });
+cv.addEventListener('pointermove', e => { if (PT.has(e.pointerId)) PT.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (UI.drag && UI.drag.k === 'pinch' && PT.size >= 2) { const [a, b] = [...PT.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), D = UI.drag; V.s = clamp(D.s0 * d / Math.max(10, D.d0), 0.02, 40); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; V.cx = D.cx - (m[0] - D.m[0]) / V.s; V.cz = D.cz - (m[1] - D.m[1]) / V.s; draw(); return; }
+  move(e); });
+const endPtr = e => { PT.delete(e.pointerId); if (UI.drag && UI.drag.k === 'pinch') { if (PT.size === 0) UI.drag = null; return; } up(e); };
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.offsetX, e.offsetY); }, { passive: false });
+cv.addEventListener('dblclick', e => { const j = hitPt(e.offsetX, e.offsetY); if (j >= 0) { UI.tab = 'point'; renderTabs(); renderPanel(); } });
+function down(e) {
+  const X = e.offsetX, Y = e.offsetY, x = wx(X), z = wz(Y), tool = UI.space || e.button === 1 || e.button === 2 ? 'pan' : UI.tool; UI.drag = null;
+  if (tool === 'pan') { UI.drag = { k: 'pan', X, Y, cx: V.cx, cz: V.cz }; return; }
+  if (tool === 'ruler') { UI.meas = { a: [x, z], b: [x, z] }; UI.drag = { k: 'meas' }; draw(); return; }
+  if (UI.osel >= 0 && doc.obj[UI.osel]) { const o = doc.obj[UI.osel], f = objFoot(o); if (o.t !== 'bridge' && !f.c) { const h = rotHandle(o); if (Math.hypot(h[0] - X, h[1] - Y) < 10) { UI.drag = { k: 'orot', moved: false }; return; } } }
+  const hp = tool === 'sel' || tool === 'draw' ? hitPt(X, Y) : -1;
+  if (hp >= 0) { if (e.shiftKey) { UI.sel.has(hp) ? UI.sel.delete(hp) : UI.sel.add(hp); } else if (!UI.sel.has(hp)) UI.sel = new Set([hp]); UI.osel = -1;
+    UI.drag = { k: 'move', x, z, orig: [...UI.sel].map(j => [j, ...ptXZ(j)]), moved: false }; selChanged(); return; }
+  const ho = tool !== 'draw' ? hitObj(X, Y) : -1;
+  if (ho >= 0) { UI.osel = ho; UI.sel.clear(); const o = doc.obj[ho]; UI.drag = { k: 'omove', x, z, ox: o.x, oz: o.z, moved: false }; selChanged(); return; }
+  if (tool === 'draw') { addPointAt(x, z); return; }
+  if (tool === 'obj') { placeObj(x, z); return; }
+  if (e.shiftKey) { UI.drag = { k: 'box' }; UI.box = { x0: X, y0: Y, x1: X, y1: Y }; return; }
+  UI.drag = { k: 'pan', X, Y, cx: V.cx, cz: V.cz, click: true };
+}
+function move(e) {
+  const X = e.offsetX, Y = e.offsetY, x = wx(X), z = wz(Y), D = UI.drag; $('#st-xy').textContent = `x ${Math.round(x)} · z ${Math.round(z)} m`;
+  if (!D) { const hp = hitPt(X, Y), h = hp >= 0 ? { p: hp } : null; if ((h && h.p) !== (UI.hover && UI.hover.p)) { UI.hover = h; draw(); } cv.style.cursor = UI.space || UI.tool === 'pan' ? 'grab' : hp >= 0 || hitObj(X, Y) >= 0 ? 'move' : 'crosshair'; return; }
+  if (D.k === 'pan') { if (Math.hypot(X - D.X, Y - D.Y) > 3) D.click = false; V.cx = D.cx - (X - D.X) / V.s; V.cz = D.cz - (Y - D.Y) / V.s; draw(); return; }
+  if (D.k === 'meas') { UI.meas.b = [x, z]; draw(); return; }
+  if (D.k === 'box') { UI.box.x1 = X; UI.box.y1 = Y; draw(); return; }
+  if (D.k === 'move') { const dx = x - D.x, dz = z - D.z; if (!D.moved && Math.hypot(dx, dz) * V.s < 3) return; D.moved = true;
+    for (const [j, x0, z0] of D.orig) { if (doc.kind === 'city') doc.grid[j] = [half((x0 + dx) / 100), half((z0 + dz) / 100)]; else { doc.P[j].x = snapV(x0 + dx); doc.P[j].z = snapV(z0 + dz); } }
+    changed(false, false, true); if (UI.tab === 'point') livePoint(); return; }
+  if (D.k === 'omove') { const o = doc.obj[UI.osel], dx = x - D.x, dz = z - D.z; if (!D.moved && Math.hypot(dx, dz) * V.s < 3) return; D.moved = true;
+    if (o.t === 'bridge') { const nl = nearLine(x, z); if (nl) o.f = r2(nl.i / A.n * 1000) / 1000; } else { o.x = snapV(D.ox + dx); o.z = snapV(D.oz + dz); } changed(false, false, true); return; }
+  if (D.k === 'orot') { const o = doc.obj[UI.osel]; let a = Math.atan2(z - o.z, x - o.x); if (e.shiftKey) a = Math.round(a / (Math.PI / 12)) * Math.PI / 12; o.a = Math.round(a * 1000) / 1000; D.moved = true; changed(false, false, true); }
+}
+function up() {
+  const D = UI.drag; UI.drag = null; if (!D) return;
+  if (D.k === 'pan' && D.click) { if (UI.sel.size || UI.osel >= 0) { UI.sel.clear(); UI.osel = -1; selChanged(); } }
+  if (D.k === 'box') { const b = UI.box, x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1); ptScreen().forEach((p, j) => { const X = sx(p[0]), Y = sy(p[1]); if (X >= x0 && X <= x1 && Y >= y0 && Y <= y1) UI.sel.add(j); }); UI.box = null; selChanged(); }
+  if ((D.k === 'move' || D.k === 'omove' || D.k === 'orot') && D.moved) changed(true);
+}
+function selChanged() { if (UI.sel.size && UI.tab !== 'point' && UI.tab !== 'check') UI.tab = 'point'; if (UI.osel >= 0 && UI.tab !== 'obj') UI.tab = 'obj'; renderTabs(); renderPanel(); draw(); }
+function addPointAt(x, z) {
+  if (doc.kind === 'event') { toast('An event runs on a game track’s layout. To change the layout, open that track itself (Open → Edit layout).'); return; }
+  if (doc.kind === 'city') { const G = doc.grid, g = [half(x / 100), half(z / 100)], s = UI.sel.size ? Math.max(...UI.sel) : G.length - 1, prev = G[s] || g, add = [];
+    if (prev[0] !== g[0] && prev[1] !== g[1]) add.push([g[0], prev[1]]); add.push(g); G.splice(s + 1, 0, ...add); UI.sel = new Set([s + add.length]); changed(true); return; }
+  const P = doc.P, nl = nearLine(x, z); let at, p;
+  if (nl && A && nl.d < A.W + 4 && P.length >= 3) { at = Math.floor(A.U[nl.i]) + 1; const i = nl.i; p = newPt(snapV(x), snapV(z), doc.t); p.h = A.hgt ? r1(A.hgt[i]) : 0; p.b = r1(chE(P.map(q => q.b), A.U[i])); p.rl = r1(A.rN[i] - A.W); p.rr = r1(A.rP[i] - A.W); }
+  else { const s = UI.sel.size ? Math.max(...UI.sel) : P.length - 1, q = P[s]; at = s + 1; p = newPt(snapV(x), snapV(z), doc.t); if (q) { p.h = q.h; p.rl = q.rl; p.rr = q.rr; } }
+  P.splice(at, 0, p); UI.sel = new Set([at]); UI.osel = -1; changed(true); selChanged();
+}
+function placeObj(x, z) {
+  const t = UI.objType, o = { t, ...JSON.parse(JSON.stringify(OBJ[t].d)) };
+  if (t === 'bridge') { const nl = nearLine(x, z); if (!nl || nl.d > A.W + 20) { toast('Click on the track to put a bridge across it.'); return; } o.f = Math.round(nl.i / A.n * 1000) / 1000; o.sp = clamp(Math.round(Math.max(A.limP[nl.i], A.limN[nl.i]) - A.W + 2), 2, 30); }
+  else { o.x = snapV(x); o.z = snapV(z); o.a = 0; const nl = nearLine(x, z); if (nl && (t === 'stand' || t === 'board' || t === 'tent' || t === 'house' || t === 'tyres')) { const p = A.c[nl.i], dx = p[0] - x, dz = p[1] - z, l = Math.hypot(dx, dz) || 1; o.a = r2(Math.atan2(dx / l, -dz / l)); } } // it faces the track
+  doc.obj.push(o); UI.osel = doc.obj.length - 1; UI.sel.clear(); UI.tab = 'obj'; changed(true); selChanged();
+}
+function delSel() {
+  if (UI.osel >= 0) { doc.obj.splice(UI.osel, 1); UI.osel = -1; changed(true); selChanged(); return; }
+  if (!UI.sel.size) return; const arr = doc.kind === 'city' ? doc.grid : doc.kind === 'circuit' ? doc.P : null; if (!arr) return;
+  if (arr.length - UI.sel.size < 4) { toast('A track needs at least 4 points.', 'bad'); return; }
+  const keep = arr.filter((_, j) => !UI.sel.has(j)); arr.length = 0; arr.push(...keep); UI.sel.clear(); changed(true); selChanged();
+}
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea' || tag === 'select') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (!$('#drive').hidden) return; if (!$('#modal').hidden) { if (e.key === 'Escape') closeModal(); return; }
+  const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; } if (ctrl && k === 'y') { e.preventDefault(); redo(); return; }
+  if (ctrl && k === 'a') { e.preventDefault(); UI.sel = new Set(ptScreen().map((_, j) => j)); selChanged(); return; }
+  if (ctrl && k === 's') { e.preventDefault(); libSave(); toast('Saved in this browser', 'good'); return; }
+  if (ctrl) return;
+  if (k === ' ') { UI.space = true; cv.style.cursor = 'grab'; e.preventDefault(); return; }
+  const tools = { s: 'sel', d: 'draw', o: 'obj', h: 'pan', m: 'ruler' }; if (tools[k]) { setTool(tools[k]); return; }
+  if (k === 'f') { fit(); return; } if (k === '+' || k === '=') { zoomAt(1.25); return; } if (k === '-' || k === '_') { zoomAt(0.8); return; }
+  if (k === 'delete' || k === 'backspace') { e.preventDefault(); delSel(); return; }
+  if (k === 'escape') { UI.sel.clear(); UI.osel = -1; UI.meas = null; selChanged(); return; }
+  if (k.startsWith('arrow') && (UI.sel.size || UI.osel >= 0)) { e.preventDefault(); const st = e.shiftKey ? 10 : 1, dx = k === 'arrowleft' ? -st : k === 'arrowright' ? st : 0, dz = k === 'arrowup' ? -st : k === 'arrowdown' ? st : 0;
+    if (UI.osel >= 0) { const o = doc.obj[UI.osel]; if (o.t !== 'bridge') { o.x = r1(o.x + dx); o.z = r1(o.z + dz); } }
+    else for (const j of UI.sel) { if (doc.kind === 'city') { doc.grid[j][0] += Math.sign(dx) * 0.5; doc.grid[j][1] += Math.sign(dz) * 0.5; } else if (doc.kind === 'circuit') { doc.P[j].x = r1(doc.P[j].x + dx); doc.P[j].z = r1(doc.P[j].z + dz); } }
+    changed(true); }
+  if ((k === 'q' || k === 'e') && UI.osel >= 0) { const o = doc.obj[UI.osel]; o.a = r2((o.a || 0) + (k === 'q' ? -1 : 1) * Math.PI / 12); changed(true); }
+});
+document.addEventListener('keyup', e => { if (e.key === ' ') { UI.space = false; cv.style.cursor = 'crosshair'; } });
+function setTool(t) { UI.tool = t; $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); if (t !== 'ruler') UI.meas = null; hint(); draw(); }
+function hint() {
+  const H0 = { sel: 'Drag points or objects to move them · Shift-click: several · Shift-drag: a box · drag empty ground: move the view · wheel: zoom · Delete removes',
+    draw: doc.kind === 'city' ? 'Click to add a corner on the street grid after the selected one (straight streets only: an L is added if needed)' : 'Click to add a point after the selected one · click on the track to add a point there',
+    obj: 'Click to place: ' + (OBJ[UI.objType] || {}).n + ' · drag to move · the yellow dot turns it (Shift: 15° steps), or Q / E', pan: 'Drag to move the view', ruler: 'Drag to measure a distance (good for setting a background picture’s scale)' };
+  $('#hint').textContent = H0[UI.tool] || '';
+  $('#legend').innerHTML = doc.kind === 'city' ? '<i style="background:#3a3c40"></i>street <i style="background:#4a4f58"></i>buildings' : '<i style="background:#45474b"></i>road <i style="background:#c4b089"></i>gravel <i style="background:#1d1e20"></i>tyre wall <i style="background:#b4b9bf"></i>barrier <i style="background:#c9302a"></i>kerb <i style="background:#f1c40f"></i>banked side';
+}
+// ---- the profile panel: drag the dots up and down ----
+function profAt(X) { const G = profGeom(); if (!A) return 0; const d = clamp((X - G.x0) / (G.x1 - G.x0), 0, 1) * A.len; let lo = 0, hi = A.n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A.ll[m] <= d) lo = m; else hi = m; } return lo; }
+pc.addEventListener('pointermove', e => { const G = profGeom(); if (UI.pdrag) { const [a, b] = profRange(), v = a + (G.y1 - e.offsetY) / (G.y1 - G.y0) * (b - a), P = doc.P[UI.pdrag.j];
+    if (UI.prof === 'h') P.h = Math.round(v * 2) / 2; else if (UI.prof === 'b') P.b = clamp(Math.round(v), -35, 35); else if (UI.pdrag.side < 0) P.rl = clamp(Math.round(v), 0, 60); else P.rr = clamp(Math.round(-v), 0, 60);
+    for (const j of UI.sel) if (j !== UI.pdrag.j && UI.prof === 'h' && UI.pdrag.dh != null) { /* several selected: they all move by the same amount */ }
+    changed(false, false, true); if (UI.tab === 'point') livePoint(); return; }
+  UI.phover = profAt(e.offsetX); draw(); });
+pc.addEventListener('pointerleave', () => { if (!UI.pdrag) { UI.phover = null; draw(); } });
+pc.addEventListener('pointerdown', e => { if (!A) return; pc.setPointerCapture(e.pointerId); const G = profGeom(), [a, b] = profRange(), X = i => G.x0 + (A.ll[i] / A.len) * (G.x1 - G.x0), Y = v => G.y1 - (v - a) / (b - a) * (G.y1 - G.y0);
+  if (doc.kind === 'circuit' && UI.prof !== 's') { let best = -1, bd = 12, side = 0; doc.P.forEach((p, j) => { const vals = UI.prof === 'h' ? [[p.h, 0]] : UI.prof === 'b' ? [[p.b, 0]] : [[p.rl, -1], [-p.rr, 1]]; for (const [v, sd] of vals) { const d = Math.hypot(X(A.at[j]) - e.offsetX, Y(v) - e.offsetY); if (d < bd) { bd = d; best = j; side = sd; } } });
+    if (best >= 0) { UI.pdrag = { j: best, side }; if (!UI.sel.has(best)) UI.sel = new Set([best]); selChanged(); return; } }
+  const i = profAt(e.offsetX), p = A.c[i]; V.cx = p[0]; V.cz = p[1]; draw(); });
+pc.addEventListener('pointerup', () => { if (UI.pdrag) { UI.pdrag = null; changed(true); } });
+function profBar() { if (doc.kind === 'city' && UI.prof !== 's') UI.prof = 's'; $('#pbar').innerHTML = `<b style="color:var(--tx)">Profile</b> ${[['h', 'Height'], ['b', 'Banking'], ['r', 'Run-off'], ['s', 'Speed']].map(([k, n]) => `<button data-prof="${k}" class="${UI.prof === k ? 'on' : ''}" ${doc.kind === 'city' && k !== 's' ? 'disabled' : ''}>${n}</button>`).join('')}<span class="sp"></span><span>${doc.kind === 'circuit' && UI.prof !== 's' ? 'Drag the dots up and down · click elsewhere to look there' : 'Click to look there'}</span><button data-prof="min">${$('#prof').classList.contains('min') ? '▴ Show' : '▾ Hide'}</button>`; }
+$('#pbar').addEventListener('click', e => { const b = e.target.closest('[data-prof]'); if (!b) return; if (b.dataset.prof === 'min') { $('#prof').classList.toggle('min'); setTimeout(resize, 0); } else UI.prof = b.dataset.prof; profBar(); draw(); });
+
+// ============ the side panel ============
+const TABS = [['track', 'Track'], ['point', 'Points'], ['obj', 'Objects'], ['event', 'Event'], ['check', 'Check']];
+function renderTabs() { const e = ISS.filter(x => x.lv === 'e').length, w = ISS.filter(x => x.lv === 'w').length;
+  $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" class="${UI.tab === k ? 'on' : ''}">${n}${k === 'check' && (e || w) ? `<span class="cnt ${e ? '' : 'w'}">${e || w}</span>` : ''}</button>`).join(''); }
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { UI.tab = b.dataset.tab; renderTabs(); renderPanel(); } });
+const num = (k, v, a, b, st = 1, unit = '') => `<div class="pair"><input type="range" min="${a}" max="${b}" step="${st}" value="${v}" ${k}><input type="number" min="${a}" max="${b}" step="${st}" value="${v}" ${k}>${unit ? `<span class="note">${unit}</span>` : ''}</div>`;
+const row = (l, h, tip) => `<div class="row"${tip ? ` title="${esc(tip)}"` : ''}><label>${l}</label>${h}</div>`;
+const sel = (k, v, opts) => `<select ${k}>${Object.entries(opts).map(([a, b]) => `<option value="${a}" ${String(v) === String(a) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
+const chk = (k, v, l, tip) => `<div class="chk"${tip ? ` title="${esc(tip)}"` : ''}><input type="checkbox" id="c_${k}" data-t="${k}" data-ty="c" ${v ? 'checked' : ''}><label for="c_${k}">${l}</label></div>`;
+function renderPanel() { const b = $('#pbody'), y = b.scrollTop; b.innerHTML = ({ track: pTrack, point: pPoint, obj: pObj, event: pEvent, check: pCheck }[UI.tab] || pTrack)(); b.scrollTop = y; profBar(); hint(); }
+function pTrack() {
+  const t = doc.t, D = doc; let h = '';
+  if (D.kind === 'event') { const L = layDef(D.lay); return `<h3>Event on a game track</h3><p class="note">This is a race on the <b>${esc(L ? L.n : D.lay)}</b> layout: you set the race (Event tab). The road and the scenery are that track’s own. To change the track itself, use <b>Open → Edit layout</b> on it.</p>${pTools(true)}`; }
+  h += `<h3>${D.kind === 'city' ? 'Street track (night city)' : 'Road'}</h3>`;
+  h += row('Width', num('data-t="w" data-ty="n"', t.w, D.kind === 'city' ? 8 : 7, D.kind === 'city' ? 16 : 24, 0.5, 'm'));
+  if (D.kind === 'city') { h += row('Corner radius', num('data-t="rc" data-ty="n"', t.rc, 6, 40, 1, 'm')) + `<p class="note">Streets run along a 100 m grid between the city blocks; the game fills the blocks with buildings, lamps and neon, closes the side streets, and races here at night. City tracks join the <b>night street races</b>.</p>`; return h + pTools(); }
+  h += row('Run-off', num('data-t="run" data-ty="n"', t.run, 0, 40, 1, 'm'), 'From the edge of the road to the barrier, where a point has no run-off of its own (Points tab)');
+  h += chk('oval', t.oval, 'Speedway style (a banked bowl with an inner apron, a SAFER wall and stands on an embankment)', 'Like the game’s Mesa Speedway: every bend must turn the same way');
+  h += `<h3>Scenery</h3>`;
+  h += row('Theme', sel('data-t="theme" data-ty="s"', t.theme, THEMES));
+  h += row('Ground colour', `<div class="pair"><input type="color" data-t="col" data-ty="col" value="#${(t.col >>> 0).toString(16).padStart(6, '0')}"><button data-a="gcol">Theme colour</button></div>`);
+  h += row('Sea', sel('data-t="sea" data-ty="s"', t.sea, { auto: 'By theme', none: 'None', n: 'Top of the map', s: 'Bottom', e: 'Right', w: 'Left' }));
+  h += row('Barriers', sel('data-t="wall" data-ty="s"', t.wall, { auto: 'By theme', armco: 'Armco (steel rails)', concrete: 'Concrete walls and fences' }));
+  h += row('Trees', `<div class="pair"><input type="range" min="0" max="3000" step="50" value="${t.trees ?? THTREES[t.theme] ?? 700}" data-t="trees" data-ty="n"><input type="number" min="0" max="3000" value="${t.trees ?? THTREES[t.theme] ?? 700}" data-t="trees" data-ty="n"><button data-a="treesauto" ${t.trees == null ? 'class="on"' : ''} title="As many as the theme has">Auto</button></div>`);
+  h += row('Pit lane', sel('data-t="pit" data-ty="n"', t.pit, { 1: 'Where the start straight allows', 0: 'None' }) );
+  h += row('Pit side', sel('data-t="pitSd" data-ty="n"', t.pitSd, { 0: 'Auto (away from the grandstand)', '-1': 'Left', 1: 'Right' }));
+  h += chk('stand1', t.stand1, 'Main grandstand at the start') + chk('stand2', t.stand2, 'Stand at the slowest corner') + chk('ads', t.ads, 'Advertising boards along the straights') + chk('marsh', t.marsh, 'Marshal posts') + chk('tall', t.tall, 'Long grass on the outer run-off (with hidden rocks)');
+  return h + pTools();
+}
+function pTools(ev) {
+  let h = '<h3>Whole track</h3><div class="btns">';
+  if (!ev) h += `<button data-a="reverse" title="Drive it the other way round">⇄ Reverse</button><button data-a="mirx">Mirror ⟷</button><button data-a="mirz">Mirror ↕</button><button data-a="rot">Turn 90°</button>`;
+  if (doc.kind === 'circuit') h += `<button data-a="scale">Resize to a length…</button><button data-a="even">Even out the points…</button><button data-a="smoothall">Smooth all heights</button><button data-a="flat">Flatten</button><button data-a="autobank">Bank every bend…</button>`;
+  h += `</div><div class="chk"><input type="checkbox" id="c_snap" ${UI.snap ? 'checked' : ''} data-ui="snap"><label for="c_snap">Snap points to a 5 m grid</label></div>`;
+  if (doc.kind !== 'event') h += `<h3>Background picture</h3><p class="note">Trace a real circuit: load a map or satellite picture, set how many metres one pixel is (measure a known straight with the ruler, M), then draw over it.</p>
+    <div class="btns"><button data-a="bgload">Load a picture…</button>${BG ? '<button data-a="bgcentre">Move it here</button><button data-a="bgdel" class="bad">Remove</button>' : ''}</div>` + (BG ? row('Opacity', num('data-bg="op"', BG.op, 0.05, 1, 0.05)) + row('Metres / pixel', `<input type="number" step="0.01" min="0.01" max="50" value="${BG.mpp}" data-bg="mpp">`) + row('Turn', num('data-bg="rot"', BG.rot, -180, 180, 0.5, '°')) + row('Centre', `<div class="pair"><input type="number" value="${r1(BG.x)}" data-bg="x"><input type="number" value="${r1(BG.z)}" data-bg="z"></div>`) : '');
+  return h;
+}
+function pPoint() {
+  const D = doc, sl = [...UI.sel].sort((a, b) => a - b);
+  if (D.kind === 'event') return '<p class="note">An event uses the layout as it is. Open the track itself (Open → Edit layout) to change its points.</p>';
+  if (!sl.length) { let h = `<p class="note">Click a point on the map to edit it. Shift-click picks several, Shift-drag a box, Ctrl+A all of them. With the <b>Draw</b> tool (D) a click adds points.</p><div class="btns"><button data-a="selall">Select all</button></div>`;
+    if (D.kind === 'circuit') h += `<table class="st"><tr><td><b>#</b></td><td>x · z</td><td>height</td><td>bank</td></tr>${D.P.map((p, j) => `<tr data-pick="${j}" style="cursor:pointer"><td>${j + 1}</td><td>${Math.round(p.x)} · ${Math.round(p.z)}</td><td>${r1(p.h)} m</td><td>${r1(p.b)}°</td></tr>`).join('')}</table>`;
+    return h; }
+  let h = `<h3>${sl.length === 1 ? 'Point ' + (sl[0] + 1) + (sl[0] === 0 ? ' · the start line' : '') : sl.length + ' points'}</h3>`;
+  if (D.kind === 'city') { if (sl.length === 1) { const g = D.grid[sl[0]]; h += row('Across', `<input type="number" step="0.5" value="${g[0]}" data-g="0">`) + row('Down', `<input type="number" step="0.5" value="${g[1]}" data-g="1">`) + '<p class="note">In blocks of 100 m. Half steps put a corner mid-block.</p>'; }
+    return h + `<div class="btns"><button data-a="ptstart" ${sl.length !== 1 ? 'disabled' : ''}>Start line here</button><button data-a="delpts" class="bad">Delete</button></div>`; }
+  const P = sl.map(j => D.P[j]), same = f => P.every(p => p[f] === P[0][f]) ? P[0][f] : '', one = sl.length === 1;
+  if (one) h += row('Position', `<div class="pair"><input type="number" value="${r1(P[0].x)}" data-p="x" title="x (m)"><input type="number" value="${r1(P[0].z)}" data-p="z" title="z (m)"></div>`);
+  h += row('Height', `<div class="pair"><input type="number" step="0.5" value="${same('h')}" placeholder="mixed" data-p="h"><span class="note">m</span><button data-a="hup">+1</button><button data-a="hdn">−1</button></div>`, 'Above the start line. Uphill and downhill follow smoothly between points');
+  h += row('Banking', `<div class="pair"><input type="range" min="-35" max="35" step="1" value="${same('b') || 0}" data-p="b"><input type="number" min="-35" max="35" step="1" value="${same('b')}" placeholder="mixed" data-p="b"><span class="note">°</span></div>`, '+ raises the outside of the bend (faster through it); − tilts it away (off-camber, slower). It has no effect on a straight');
+  h += row('Run-off left', `<div class="pair"><input type="number" min="0" max="60" value="${same('rl')}" placeholder="mixed" data-p="rl"><span class="note">m</span></div>`, 'From the left edge of the road to the barrier, as the driver sees it');
+  h += row('Run-off right', `<div class="pair"><input type="number" min="0" max="60" value="${same('rr')}" placeholder="mixed" data-p="rr"><span class="note">m</span></div>`);
+  h += row('Kerbs', sel('data-p="k"', same('k'), { '': 'mixed', 0: 'Where the bend is tight', 1: 'Never', 2: 'Always' }));
+  h += row('Gravel trap', sel('data-p="g"', same('g'), { '': 'mixed', 0: 'Outside of bends', 1: 'None', 2: 'Left side', 3: 'Right side' }));
+  h += `<div class="btns"><button data-a="ptins" ${!one ? 'disabled' : ''}>Add a point after it</button><button data-a="ptstart" ${!one ? 'disabled' : ''}>Start line here</button><button data-a="smoothh">Smooth heights</button><button data-a="autobank1">Bank by the bend</button><button data-a="delpts" class="bad">Delete</button></div>`;
+  if (one && A) { const i = A.at[sl[0]], r = 1 / Math.max(1e-6, Math.abs(A.ks[i])); h += `<p class="note">Here: ${r > 2000 ? 'straight' : (A.ks[i] > 0 ? 'right' : 'left') + '-hand bend, radius ' + Math.round(r) + ' m'} · ${fmtL(A.ll[i])} from the start${A.gr ? ` · slope ${(A.gr[i] * 100).toFixed(1)}%` : ''}${ST ? ` · ≈${Math.round(ST.speed[i] * 3.6)} km/h in a fast road car` : ''}.</p>`; }
+  return h;
+}
+function livePoint() { const sl = [...UI.sel]; if (sl.length !== 1 || doc.kind !== 'circuit') return; const p = doc.P[sl[0]]; for (const f of ['x', 'z', 'h', 'b', 'rl', 'rr']) $$(`#pbody [data-p="${f}"]`).forEach(el => { if (document.activeElement !== el) el.value = r1(p[f]); }); }
+function pObj() {
+  let h = `<h3>Place</h3><div class="pal">${Object.entries(OBJ).map(([k, o]) => `<button data-ot="${k}" class="${UI.objType === k && UI.tool === 'obj' ? 'on' : ''}"><b>${o.ic}</b>${o.n}</button>`).join('')}</div><p class="note">Pick one, then click the map. Objects are scenery: cars hit only the barriers.</p>`;
+  h += `<h3>On this track (${doc.obj.length})</h3><div class="olist">${doc.obj.map((o, j) => `<div data-osel="${j}" class="${UI.osel === j ? 'on' : ''}"><span>${(OBJ[o.t] || { n: o.t }).n}${o.txt ? ' · ' + esc(o.txt) : ''}</span><span class="note">${o.t === 'bridge' ? Math.round((o.f || 0) * 100) + '% round' : Math.round(o.x) + ', ' + Math.round(o.z)}</span></div>`).join('') || '<div class="note">None yet</div>'}</div>`;
+  const o = doc.obj[UI.osel]; if (!o) return h;
+  h += `<h3>${(OBJ[o.t] || { n: o.t }).n}</h3>`; const f = (k, l, a, b, st = 1, u = 'm') => row(l, num(`data-o="${k}"`, o[k] ?? OBJ[o.t].d[k] ?? 0, a, b, st, u));
+  if (o.t === 'bridge') h += row('Where', num('data-o="f" data-sc="100"', Math.round((o.f || 0) * 1000) / 10, 0, 100, 0.1, '% of a lap')) + f('sp', 'Span past the edge', 2, 30) + row('Banner', `<input type="text" maxlength="24" value="${esc(o.txt || '')}" data-o="txt" placeholder="the track’s name">`);
+  else { h += row('Position', `<div class="pair"><input type="number" value="${r1(o.x)}" data-o="x"><input type="number" value="${r1(o.z)}" data-o="z"></div>`) + row('Turn', num('data-o="a" data-sc="deg"', Math.round((o.a || 0) * 180 / Math.PI), -180, 180, 1, '°'));
+    if (o.t === 'stand') h += f('len', 'Length', 10, 300) + f('rows', 'Rows', 2, 20, 1, '');
+    if (o.t === 'trees') h += f('r', 'Radius', 4, 300) + f('n', 'Trees', 1, 400, 1, '');
+    if (o.t === 'tyres') h += f('len', 'Length', 1, 80);
+    if (o.t === 'tent' || o.t === 'house') h += f('w', 'Width', 3, 120) + f('d', 'Depth', 3, 120) + (o.t === 'house' ? f('h', 'Height', 2, 80) : '');
+    if (o.t === 'tower') h += f('h', 'Height', 6, 60);
+    if (o.t === 'board') h += f('w', 'Width', 2, 40) + row('Text', `<input type="text" maxlength="24" value="${esc(o.txt || '')}" data-o="txt">`);
+    if (OBJ[o.t].d.col != null) h += row('Colour', `<input type="color" value="#${((o.col ?? OBJ[o.t].d.col) >>> 0).toString(16).padStart(6, '0')}" data-o="col" data-ty="col">`); }
+  return h + `<div class="btns"><button data-a="odup">Duplicate</button><button data-a="odel" class="bad">Delete</button></div>`;
+}
+function pEvent() {
+  const t = doc.t, D = doc, base = D.base && GAME.tracks.find(x => x.id === D.base); let h = '<h3>The race</h3>';
+  h += row('Name', `<input type="text" maxlength="40" value="${esc(t.n)}" data-t="n" data-ty="s">`) + row('Description', `<textarea rows="3" maxlength="400" data-t="d" data-ty="s" placeholder="What the race board says about it">${esc(t.d)}</textarea>`);
+  if (D.mode === 'replace' || (D.base && D.kind !== 'event')) h += `<h3>In the game</h3><div class="chk"><input type="radio" name="mode" id="m_rep" data-mode="replace" ${D.mode === 'replace' ? 'checked' : ''}><label for="m_rep">Replace <b>${esc(base ? base.n : D.base)}</b> (its place in the lists stays; lap records start again)</label></div><div class="chk"><input type="radio" name="mode" id="m_new" data-mode="new" ${D.mode === 'new' ? 'checked' : ''}><label for="m_new">Add it as a new track</label></div>`;
+  if (D.mode !== 'replace') h += row('Track id', `<input type="text" maxlength="14" value="${esc(trackId())}" data-t="id" data-ty="s">`, 'Letters only. The game and online races know it by this');
+  h += row('Laps', num('data-t="laps" data-ty="n"', t.laps, 1, 30)) + row('Level needed', num('data-t="lv" data-ty="n"', t.lv, 1, 12)) + row('Entry fee', `<input type="number" min="0" step="10" value="${t.fee}" data-t="fee" data-ty="n">`);
+  h += row('Prizes 1st · 2nd · 3rd', `<div class="pair">${[0, 1, 2].map(i => `<input type="number" min="0" step="10" value="${t.prize[i]}" data-t="prize.${i}" data-ty="n" title="${['1st', '2nd', '3rd'][i]}" style="flex:1 1 0;width:0">`).join('')}</div>`) + row('XP for a win', `<input type="number" min="0" value="${t.xp}" data-t="xp" data-ty="n">`);
+  h += `<p class="note">For comparison: Harbour Ring (level 1) costs €60 and pays €510 / 260 / 120 and 60 XP; the Grand Prix (level 9) costs €6,000 and pays €43,200 / 21,600 / 10,120.</p>`;
+  h += `<h3>Rivals</h3><div class="chips">${t.ai.map((m, i) => `<span class="chip">${esc((CARS.find(c => c.id === m) || { n: m }).n)}<button data-airem="${i}" aria-label="Remove">✕</button></span>`).join('') || '<span class="note">None: pick some below</span>'}</div>`;
+  h += `<div class="pair"><select id="aiadd">${CARS.map(c => `<option value="${c.id}">${esc(c.n)} · level ${c.lv}</option>`).join('')}</select><button data-a="aiadd">Add</button><button data-a="aiauto" title="Cars that suit the level">By level</button></div><p class="note">Three of them race you, picked from this list each time.</p>`;
+  h += row('Rival tuning', num('data-t="up" data-ty="n" data-sc="100"', Math.round(t.up * 100), 0, 100, 5, '%'), 'How likely each rival car is to be upgraded');
+  h += chk('hard', t.hard, 'Elite rivals: every part like new and the best version of it, on racing slicks, driven by the best');
+  h += '<h3>Where it shows up</h3>';
+  if (D.kind === 'city') h += chk('noStreet', !t.noStreet, 'Night street races (cash runs, crew nights)');
+  h += chk('noRace', !t.noRace, 'Career race (on the Drive board, with the entry fee and prizes)') + (D.kind === 'city' ? '' : chk('noTT', !t.noTT, 'Time trial (three flying laps against medal times)')) + chk('noMP', !t.noMP, 'Online races with friends');
+  return h;
+}
+function pCheck() {
+  let h = '<h3>Checks</h3>' + ISS.map((x, j) => `<div class="iss ${x.lv}" data-iss="${j}"><span class="ic">${x.lv === 'e' ? '✕' : x.lv === 'w' ? '!' : 'i'}</span><span>${esc(x.txt)}</span></div>`).join('');
+  if (ST) h += `<h3>Track</h3><table class="st"><tr><td>Length</td><td>${fmtL(ST.len)}</td></tr><tr><td>Corners</td><td>${ST.corners}</td></tr><tr><td>Longest straight</td><td>${fmtL(ST.longS)}</td></tr><tr><td>Tightest corner</td><td>${Math.round(ST.tight)} m radius</td></tr>
+    <tr><td>Height difference</td><td>${r1(ST.hmax - ST.hmin)} m</td></tr><tr><td>Climbing per lap</td><td>${Math.round(ST.climb)} m</td></tr><tr><td>Steepest slope</td><td>${(ST.mg * 100).toFixed(1)}%</td></tr><tr><td>Most banking</td><td>${r1(ST.mb)}°</td></tr><tr><td>Pit lane</td><td>${ST.pit ? 'yes' : 'no'}</td></tr>
+    <tr><td>Lap in a fast road car (estimate)</td><td>${fmtT(ST.lap)}</td></tr><tr><td>Its top speed here</td><td>${Math.round(ST.top)} km/h</td></tr><tr><td>Race (${doc.t.laps} laps)</td><td>≈ ${fmtT(ST.lap * doc.t.laps * 1.03)}</td></tr></table><p class="note">The estimate is rough. A test drive gives the real times for your own car.</p>`;
+  if (lib.me.res && lib.me.res.length) h += `<h3>Test drives</h3><table class="st">${lib.me.res.slice(-8).reverse().map(r => `<tr><td>${esc(r.track)} · ${esc(r.mode)} · ${esc(r.car)}</td><td>${fmtT(r.best)}</td></tr>`).join('')}</table>`;
+  return h;
+}
+// panel inputs
+$('#pbody').addEventListener('input', e => apply(e.target, true));
+$('#pbody').addEventListener('change', e => apply(e.target, false));
+function apply(el, live) {
+  const d = el.dataset, t = doc.t;
+  if (d.ui === 'snap') { UI.snap = el.checked; return; }
+  if (d.mode) { if (live) return; doc.mode = d.mode; if (doc.mode === 'new') t.id = (t.n || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14) + 'x'; changed(true); return; }
+  if (d.t) { let v = d.ty === 'c' ? (el.checked ? 1 : 0) : d.ty === 'n' ? +el.value : d.ty === 'col' ? parseInt(el.value.slice(1), 16) : el.value; if (d.ty === 'n' && !isFinite(v)) return;
+    if (d.sc === '100') v = v / 100; if (/^no/.test(d.t)) v = el.checked ? 0 : 1;
+    const path = d.t.split('.'); if (path[0] === 'run' && doc.kind === 'circuit') { const old = t.run; for (const p of doc.P) { if (p.rl === old) p.rl = v; if (p.rr === old) p.rr = v; } }
+    if (path[0] === 'theme' && !live) { t.col = parseInt((THCOL[v] || '#6f8c46').slice(1), 16); }
+    if (path.length === 2) t[path[0]][+path[1]] = v; else t[path[0]] = v;
+    if (d.t === 'n') $('#tname').value = v;
+    syncTwin(el); changed(!live && (path[0] === 'theme' || path[0] === 'trees' || d.ty === 'c'), !live, live); return; }
+  if (d.p) { const sl = [...UI.sel]; if (!sl.length || el.value === '') return; const v = +el.value; if (!isFinite(v)) return; for (const j of sl) doc.P[j][d.p] = d.p === 'k' || d.p === 'g' ? Math.round(v) : v; syncTwin(el); changed(false, !live, live); return; }
+  if (d.g) { const j = [...UI.sel][0]; if (j == null || !isFinite(+el.value)) return; doc.grid[j][+d.g] = half(+el.value); if (!live) changed(false); return; }
+  if (d.o) { const o = doc.obj[UI.osel]; if (!o) return; let v = d.ty === 'col' ? parseInt(el.value.slice(1), 16) : el.type === 'text' ? el.value : +el.value; if (el.type !== 'text' && d.ty !== 'col' && !isFinite(v)) return;
+    if (d.sc === 'deg') v = v * Math.PI / 180; if (d.sc === '100') v = v / 100; o[d.o] = v; syncTwin(el); changed(false, !live, live); return; }
+  if (d.bg && BG) { const v = +el.value; if (!isFinite(v)) return; BG[d.bg] = v; syncTwin(el); draw(); if (!live) bgSave(); }
+}
+function syncTwin(el) { const a = [...el.attributes].find(x => /^data-(t|p|o|bg)$/.test(x.name)); if (!a) return; $$(`#pbody [${a.name}="${a.value}"]`).forEach(x => { if (x !== el && x.type !== 'checkbox') x.value = el.value; }); }
+$('#pbody').addEventListener('click', e => {
+  const b = e.target.closest('button, [data-pick], [data-osel], [data-iss]'); if (!b) return; const d = b.dataset;
+  if (d.pick != null) { UI.sel = new Set([+d.pick]); const p = ptXZ(+d.pick); V.cx = p[0]; V.cz = p[1]; selChanged(); return; }
+  if (d.osel != null) { UI.osel = +d.osel; const [x, z] = objPos(doc.obj[UI.osel]); V.cx = x; V.cz = z; selChanged(); return; }
+  if (d.iss != null) { const x = ISS[+d.iss]; if (x && x.at) { V.cx = x.at[0]; V.cz = x.at[1]; V.s = Math.max(V.s, 1.5); draw(); } return; }
+  if (d.ot) { UI.objType = d.ot; setTool('obj'); renderPanel(); return; }
+  if (d.airem != null) { doc.t.ai.splice(+d.airem, 1); changed(true); return; }
+  if (d.a) act(d.a, b);
+});
+// ============ actions ============
+function xform(f) { if (doc.kind === 'circuit') for (const p of doc.P) { const [x, z] = f(p.x, p.z); p.x = r1(x); p.z = r1(z); } else if (doc.kind === 'city') doc.grid = doc.grid.map(g => { const [x, z] = f(g[0], g[1]); return [half(x), half(z)]; });
+  for (const o of doc.obj) if (o.t !== 'bridge') { const [x, z] = f(o.x, o.z); const [x2, z2] = f(o.x + Math.cos(o.a || 0), o.z + Math.sin(o.a || 0)); o.x = r1(x); o.z = r1(z); o.a = r2(Math.atan2(z2 - z, x2 - x)); } }
+function reverse() { // the other way round: the start point stays where it is, left and right swap
+  if (doc.kind === 'circuit') { const P = doc.P, r = [P[0], ...P.slice(1).reverse()]; for (const p of r) { const l = p.rl; p.rl = p.rr; p.rr = l; if (p.g === 2) p.g = 3; else if (p.g === 3) p.g = 2; } doc.P = r; }
+  else if (doc.kind === 'city') { const G = doc.grid; doc.grid = [G[0], ...G.slice(1).reverse()]; }
+  for (const o of doc.obj) if (o.t === 'bridge') o.f = r2((1 - (o.f || 0)) % 1 * 1000) / 1000; if (doc.t.pitSd) doc.t.pitSd = -doc.t.pitSd;
+}
+function act(a, el) {
+  const D = doc, sl = [...UI.sel].sort((x, y) => x - y);
+  switch (a) {
+    case 'new': return mNew(); case 'open': return mOpen(); case 'dup': { const c = JSON.parse(JSON.stringify(D)); c.uid = uid(); c.t.n = (c.t.n + ' copy').slice(0, 40); if (c.mode !== 'replace') c.t.id = ''; openDoc(c, true); toast('Copied: you are now editing the copy', 'good'); return; }
+    case 'undo': return undo(); case 'redo': return redo(); case 'test': return mTest(); case 'download': return download(); case 'import': return $('#file').click(); case 'upload': return mUpload(); case 'help': return mHelp(); case 'mclose': return closeModal();
+    case 'ptog': $('#panel').classList.toggle('open'); return;
+    case 'fit': return fit(); case 'zin': return zoomAt(1.25); case 'zout': return zoomAt(0.8);
+    case 'gcol': D.t.col = parseInt((THCOL[D.t.theme] || '#6f8c46').slice(1), 16); return changed(true);
+    case 'treesauto': D.t.trees = D.t.trees == null ? THTREES[D.t.theme] || 700 : null; return changed(true);
+    case 'reverse': reverse(); UI.sel.clear(); return changed(true);
+    case 'mirx': { reverse(); xform((x, z) => [-x, z]); return changed(true); } case 'mirz': { reverse(); xform((x, z) => [x, -z]); return changed(true); }
+    case 'rot': xform(D.kind === 'city' ? (x, z) => [-z, x] : (x, z) => [-z, x]); return changed(true);
+    case 'scale': return mAsk('Resize the track', `<p>Now ${fmtL(A ? A.len : 0)} long. New length:</p><input type="number" id="ask" step="0.1" min="0.3" max="20" value="${A ? (A.len / 1000).toFixed(2) : 2}"> km`, () => { const L = +$('#ask').value * 1000; if (!A || !(L > 200)) return; const f = L / A.len, c0 = D.P[0]; for (const p of D.P) { p.x = r1(c0.x + (p.x - c0.x) * f); p.z = r1(c0.z + (p.z - c0.z) * f); } for (const o of D.obj) if (o.t !== 'bridge') { o.x = r1(c0.x + (o.x - c0.x) * f); o.z = r1(c0.z + (o.z - c0.z) * f); } changed(true); fit(); });
+    case 'even': return mAsk('Even out the points', `<p>Put the points at equal distances along the track (the shape stays close; heights and banking follow). How many points?</p><input type="number" id="ask" min="4" max="200" value="${D.P.length}">`, () => { const N = clamp(Math.round(+$('#ask').value), 4, 200); if (!A) return; const P0 = D.P, out = [];
+      for (let k = 0; k < N; k++) { const i = Math.round(k * A.n / N) % A.n, u = A.U[i], q = P0[Math.round(u) % P0.length], p = newPt(r1(A.c[i][0]), r1(A.c[i][1]), D.t); p.h = A.hgt ? r1(A.hgt[i]) : 0; p.b = r1(chE(P0.map(x => x.b), u)); p.rl = r1(A.rN[i] - A.W); p.rr = r1(A.rP[i] - A.W); p.k = q.k; p.g = q.g; out.push(p); }
+      D.P = out; UI.sel.clear(); changed(true); });
+    case 'smoothall': case 'smoothh': { const js = a === 'smoothall' || !sl.length ? D.P.map((_, j) => j) : sl, N = D.P.length, h0 = D.P.map(p => p.h); for (const j of js) D.P[j].h = r1((h0[(j - 1 + N) % N] + 2 * h0[j] + h0[(j + 1) % N]) / 4); return changed(true); }
+    case 'flat': for (const p of D.P) { p.h = 0; } return changed(true);
+    case 'autobank': return mAsk('Bank every bend', '<p>Banking for the tightest bends (wide sweepers get less, straights none):</p><input type="number" id="ask" min="0" max="35" value="10"> °', () => { autobank(D.P.map((_, j) => j), +$('#ask').value); changed(true); });
+    case 'autobank1': autobank(sl, 10); return changed(true);
+    case 'hup': case 'hdn': for (const j of sl) D.P[j].h = r1(D.P[j].h + (a === 'hup' ? 1 : -1)); changed(false); return renderPanel();
+    case 'ptins': { const j = sl[0], N = D.P.length, p = D.P[j], q = D.P[(j + 1) % N], m = newPt(r1((p.x + q.x) / 2), r1((p.z + q.z) / 2), D.t); if (A) { const i = Math.round((A.at[j] + (j + 1 < N ? A.at[j + 1] : A.n)) / 2) % A.n; m.x = r1(A.c[i][0]); m.z = r1(A.c[i][1]); } m.h = r1((p.h + q.h) / 2); m.b = r1((p.b + q.b) / 2); m.rl = p.rl; m.rr = p.rr; D.P.splice(j + 1, 0, m); UI.sel = new Set([j + 1]); changed(true); return selChanged(); }
+    case 'ptstart': { const j = sl[0]; if (!j) return; const arr = D.kind === 'city' ? D.grid : D.P, n0 = arr.length; const r = [...arr.slice(j), ...arr.slice(0, j)]; arr.length = 0; arr.push(...r); for (const o of D.obj) if (o.t === 'bridge' && A) o.f = r2(((o.f || 0) - A.ll[A.at[j]] / A.len + 1) % 1 * 1000) / 1000; UI.sel = new Set([0]); toast('The start line is there now'); return changed(true); }
+    case 'delpts': return delSel(); case 'selall': UI.sel = new Set(ptScreen().map((_, j) => j)); return selChanged();
+    case 'odel': return delSel(); case 'odup': { const o = JSON.parse(JSON.stringify(D.obj[UI.osel])); if (o.t === 'bridge') o.f = ((o.f || 0) + 0.05) % 1; else { o.x += 12; o.z += 12; } D.obj.push(o); UI.osel = D.obj.length - 1; return changed(true); }
+    case 'aiadd': { const m = $('#aiadd').value; if (m && !D.t.ai.includes(m)) D.t.ai.push(m); return changed(true); }
+    case 'aiauto': { const lv = +D.t.lv, pool = CARS.filter(c => c.lv <= lv && c.lv >= lv - 3).map(c => c.id); D.t.ai = (pool.length ? pool : CARS.slice(0, 6).map(c => c.id)).slice(-8); return changed(true); }
+    case 'bgload': return $('#bgfile').click(); case 'bgdel': BG = null; bgSave(); draw(); return renderPanel();
+    case 'bgcentre': if (BG) { BG.x = V.cx; BG.z = V.cz; bgSave(); draw(); renderPanel(); } return;
+  }
+}
+function autobank(js, deg) { if (!A) return; for (const j of js) { const i = A.at[j]; let km = 0; for (let d = -15; d <= 15; d++) km = Math.max(km, Math.abs(A.ks[(i + d + A.n) % A.n])); doc.P[j].b = Math.round(deg * clamp((km - 1 / 600) / (1 / 60 - 1 / 600), 0, 1)); } }
+$('#tools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tool) setTool(b.dataset.tool); else if (b.dataset.a) act(b.dataset.a, b); else if (b.dataset.lay) { UI.lay[b.dataset.lay] = !UI.lay[b.dataset.lay]; b.classList.toggle('on', UI.lay[b.dataset.lay]); draw(); } });
+$('#top').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) act(b.dataset.a, b); });
+$('#tname').addEventListener('input', e => { doc.t.n = e.target.value; changed(false, false, true); }); $('#tname').addEventListener('change', () => changed(UI.tab === 'event'));
+$('#bgfile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const rd = new FileReader(); rd.onload = () => { const img = new Image(); img.onload = () => { // start at a size that covers the track
+    const span = A ? Math.max(...A.c.map(p => p[0])) - Math.min(...A.c.map(p => p[0])) : 1000; BG = { src: rd.result, img, x: V.cx, z: V.cz, mpp: r2(Math.max(0.05, span * 1.3 / img.width)), rot: 0, op: 0.6 }; bgSave(); draw(); UI.tab = 'track'; renderTabs(); renderPanel(); toast('Picture loaded: set its metres per pixel in the Track tab'); }; img.src = rd.result; }; rd.readAsDataURL(f); });
+function status() { if (!doc) return; const P = ptScreen().length, e = ISS.filter(x => x.lv === 'e').length;
+  $('#status').innerHTML = `<span id="st-xy">—</span><span>${doc.kind === 'city' ? 'Street track' : doc.kind === 'event' ? 'Event' : 'Circuit'} · <b>${A ? fmtL(A.len) : '—'}</b></span><span>${P} points · ${doc.obj.length} objects</span><span>${e ? `<b style="color:var(--bad)">${e} problem${e > 1 ? 's' : ''}</b> (Check tab)` : ST ? 'lap ≈ ' + fmtT(ST.lap) : ''}</span><span>${esc(savedTxt)}</span><span>${GAME.ok ? 'Game tracks loaded' : GAME.err ? esc(GAME.err) : 'Loading the game’s tracks…'}</span>`; }
+let toastT = 0; function toast(txt, cls = '') { const t = $('#toast'); t.textContent = txt; t.className = cls; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3800); }
+
+// ============ windows ============
+let mOk = null;
+function openModal(title, body, foot = [{ t: 'Close' }], cls = '') {
+  $('#mtitle').textContent = title; $('#mbody').innerHTML = body; $('#mbox').className = cls; mOk = foot;
+  $('#mfoot').innerHTML = foot.map((b, i) => `<button data-mb="${i}" class="${b.c || ''}" ${b.dis ? 'disabled' : ''}>${esc(b.t)}</button>`).join(''); $('#modal').hidden = false;
+  const f = $('#mbody input:not([type=checkbox]):not([type=radio]), #mbody select'); if (f) setTimeout(() => f.focus(), 30);
+}
+function closeModal() { $('#modal').hidden = true; mOk = null; }
+$('#mfoot').addEventListener('click', e => { const b = e.target.closest('[data-mb]'); if (!b || !mOk) return; const f = mOk[+b.dataset.mb]; if (f.f && f.f() === false) return; if (!f.keep) closeModal(); });
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); if (e.target.closest('[data-a="mclose"]')) closeModal(); });
+$('#mbody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && mOk) { const i = mOk.findIndex(b => b.c && b.c.includes('pri')); if (i >= 0) $(`#mfoot [data-mb="${i}"]`).click(); } });
+function mAsk(title, html, ok) { openModal(title, html, [{ t: 'Cancel' }, { t: 'OK', c: 'pri', f: ok }]); }
+// ---- new ----
+function mNew() {
+  const T = [['circuit', 'loop', 'Simple loop', 'Six points, flat: start from almost nothing.'], ['circuit', 'club', 'Club circuit', 'A flat 2 km circuit with a bit of everything.'], ['circuit', 'hill', 'Hill circuit', 'Climbs 32 m and comes back down. Good for trying hills.'],
+    ['circuit', 'oval', 'Banked speedway', 'Long straights and banked turns (an oval in speedway style).'], ['city', 'city', 'Night street track', 'Corners on the city’s street grid. Joins the night street races.'], ['circuit', 'blank', 'Empty', 'No points: draw it yourself (D, then click).']];
+  const thumb = tp => { if (tp === 'blank') return '<svg viewBox="0 0 100 60"></svg>'; const T0 = TEMPL[tp], pts = tp === 'city' ? gridLoop(T0.grid, 15) : catmull(T0.pts, 40, 4); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+    const s = Math.min(88 / (x1 - x0 || 1), 50 / (z1 - z0 || 1)), ox = 50 - (x0 + x1) / 2 * s, oz = 30 - (z0 + z1) / 2 * s; return `<svg viewBox="0 0 100 60"><path d="M${pts.map(p => (p[0] * s + ox).toFixed(1) + ' ' + (p[1] * s + oz).toFixed(1)).join('L')}Z" fill="none" stroke="#dfe6ee" stroke-width="2.4" stroke-linejoin="round"/></svg>`; };
+  openModal('New track', `<div class="cards">${T.map(([k, tp, n, d]) => `<button class="card" data-new="${k}:${tp}">${thumb(tp)}<b>${n}</b><span class="note">${d}</span></button>`).join('')}</div>
+    <p class="note">To change one of the game’s tracks, or make a new race on it, use <b>Open</b>.</p>`, [{ t: 'Cancel' }]);
+  $$('#mbody [data-new]').forEach(b => b.onclick = () => { const [k, tp] = b.dataset.new.split(':'), d = newDoc(k, tp === 'blank' ? 'loop' : tp); if (tp === 'blank') d.P = []; if (k === 'circuit' && tp === 'oval') d.t.oval = 1; d.t.n = tp === 'blank' ? 'New track' : d.t.n; closeModal(); openDoc(d); if (tp === 'blank') { setTool('draw'); V.cx = 0; V.cz = 0; V.s = 1; draw(); } });
+}
+// ---- open: my tracks, the game's tracks ----
+function mOpen() {
+  const mine = Object.values(lib.docs).sort((a, b) => (b.ed.at || 0) - (a.ed.at || 0)), g = GAME.tracks.filter(t => !t.lay), ev = GAME.tracks.filter(t => t.lay);
+  const kindN = d => d.kind === 'city' ? 'street' : d.kind === 'event' ? 'event' : 'circuit';
+  let h = `<h3>My tracks (in this browser)</h3><div class="olist">${mine.map(d => `<div><span><b>${esc(d.t.n || 'Track')}</b> <span class="note">${kindN(d)}${d.mode === 'replace' ? ' · replaces ' + esc(d.base) : ''} · ${new Date(d.ed.at || 0).toLocaleString()}</span></span><span class="btns"><button data-op="${d.uid}" class="pri sm">Open</button><button data-del="${d.uid}" class="bad sm" title="Delete it">✕</button></span></div>`).join('') || '<div class="note">None yet</div>'}</div>`;
+  h += `<h3>The game’s tracks</h3>`;
+  if (!GAME.ok) h += `<p class="note">${GAME.err ? esc(GAME.err) : 'Loading them from the game…'}</p>`;
+  else h += `<div class="olist">${g.map(t => `<div><span><b>${esc(t.n)}</b> <span class="note">${t.city ? 'night streets' : t.oval ? 'speedway' : 'circuit'} · ${fmtL(t.len || 0)} · level ${t.lv}</span></span><span class="btns"><button data-ed="${t.id}" class="sm" title="Change the track itself: it replaces the game’s one">Edit layout</button><button data-ev="${t.id}" class="sm pri" title="A new race (laps, prizes, rivals) on this track as it is">New event on it</button></span></div>`).join('')}</div>`
+    + (ev.length ? `<h3>Events in the game</h3><div class="olist">${ev.map(t => `<div><span><b>${esc(t.n)}</b> <span class="note">on ${esc((layDef(t.lay) || { n: t.lay }).n)}</span></span><span class="btns"><button data-ed="${t.id}" class="sm">Edit</button></span></div>`).join('')}</div>` : '');
+  openModal('Open', h, [{ t: 'Close' }], 'wide');
+  $$('#mbody [data-op]').forEach(b => b.onclick = () => { const d = lib.docs[b.dataset.op]; if (d) { closeModal(); openDoc(JSON.parse(JSON.stringify(d))); } });
+  $$('#mbody [data-del]').forEach(b => b.onclick = () => { const d = lib.docs[b.dataset.del]; if (!d) return; if (!confirm(`Delete “${d.t.n}” from this browser? (A downloaded file stays.)`)) return; delete lib.docs[d.uid]; if (doc && doc.uid === d.uid) { doc.uid = uid(); } try { localStorage.setItem(LIB, JSON.stringify(lib)); } catch (e) { } mOpen(); });
+  $$('#mbody [data-ed]').forEach(b => b.onclick = () => { const t = GAME.tracks.find(x => x.id === b.dataset.ed); if (!t) return; const ex = mine.find(d => d.mode === 'replace' && d.base === t.id);
+    if (ex && !confirm(`You already have a version of “${t.n}” (from ${new Date(ex.ed.at).toLocaleString()}). OK: start again from the game’s one. Cancel: open yours.`)) { closeModal(); openDoc(JSON.parse(JSON.stringify(ex))); return; }
+    closeModal(); openDoc(fromDef(t, 'edit')); toast(`Editing ${t.n}: uploaded, it replaces the game’s one`); });
+  $$('#mbody [data-ev]').forEach(b => b.onclick = () => { const t = GAME.tracks.find(x => x.id === b.dataset.ev); if (!t) return; const d = fromDef(t, 'event'); let id = (t.id + 'cup').slice(0, 14), k = 0; while (GAME.tracks.some(x => x.id === id)) id = (t.id + 'cup').slice(0, 13) + 'bcdefghijk'[k++]; d.t.id = id; closeModal(); UI.tab = 'event'; openDoc(d); toast('A new event: set it up in the Event tab'); });
+}
+// ---- files ----
+function fileObj() { return { format: 'cms-track', v: 1, mode: doc.mode, base: doc.base, name: doc.t.n, build: GAME.build, track: toDef(), editor: { doc } }; }
+function download() {
+  const s = JSON.stringify(fileObj(), null, 1), a = document.createElement('a'), name = (trackId() || 'track') + '.track.json';
+  a.href = URL.createObjectURL(new Blob([s], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Saved as ' + name, 'good');
+}
+function readFile(j) { // a track file (or a bare track from the game) → a document
+  if (j && j.format === 'cms-track') { const d = j.editor && j.editor.doc; if (d && d.t && (Array.isArray(d.P) || d.grid)) { const c = JSON.parse(JSON.stringify(d)); c.t = { ...defaults(c.kind), ...c.t }; c.obj = c.obj || []; c.P = c.P || []; c.uid = uid(); c.ed = { at: Date.now() }; return c; } if (j.track) { const c = fromDef(j.track, 'file'); if (j.mode === 'replace' && j.base) { c.mode = 'replace'; c.base = j.base; } return c; } }
+  if (j && (Array.isArray(j.pts) || j.grid || j.lay)) return fromDef(j, 'file');
+  throw new Error('This isn’t a track file.');
+}
+$('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; f.text().then(s => { const d = readFile(JSON.parse(s)); openDoc(d); toast('Opened ' + f.name, 'good'); }).catch(err => toast('Could not open it: ' + err.message, 'bad')); });
+// drop a file on the page
+document.addEventListener('dragover', e => { e.preventDefault(); }); document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return; if (/^image\//.test(f.type)) { const dt = new DataTransfer(); dt.items.add(f); $('#bgfile').files = dt.files; $('#bgfile').dispatchEvent(new Event('change')); return; } f.text().then(s => { openDoc(readFile(JSON.parse(s))); toast('Opened ' + f.name, 'good'); }).catch(err => toast('Could not open it: ' + err.message, 'bad')); });
+// ---- the game's tracks and cars, from the game itself (index.html?trexport in a hidden frame) ----
+function loadGame() { GAME.err = ''; $('#exp').src = 'index.html?trexport&r=' + Date.now(); setTimeout(() => { if (!GAME.ok) { GAME.err = 'The game’s tracks didn’t load (is this page next to the game?)'; status(); } }, 25000); }
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return; const m = e.data;
+  if (m.t === 'cms-tracks') { GAME.tracks = m.tracks || []; GAME.build = m.build || ''; GAME.ok = true; if (m.cars && m.cars.length) CARS = m.cars; $('#exp').src = 'about:blank'; if (doc) changed(true, false); else status(); if (!$('#modal').hidden && $('#mtitle').textContent === 'Open') mOpen(); }
+  if (m.t === 'cms-trt-ready') { $('#drive').dataset.ready = '1'; setTimeout(() => { try { $('#gframe').contentWindow.focus(); } catch (er) { } }, 50); }
+  if (m.t === 'cms-trt-res') { lib.me.res = (lib.me.res || []).concat([{ track: doc ? doc.t.n : '', mode: m.mode, best: m.best, laps: m.laps, car: m.car, pos: m.pos, at: Date.now() }]).slice(-40); libSave(); toast(`${m.mode === 'race' ? (m.pos ? 'Finished P' + m.pos : 'Race over') : m.mode === 'trial' ? 'Time trial' : 'Practice'} · best lap ${fmtT(m.best)}${m.vmax ? ' · top ' + Math.round(m.vmax) + ' km/h' : ''}`, 'good'); }
+  if (m.t === 'cms-trt-close') closeDrive();
+});
+// ---- test drive: the real game, in a frame, with this track as '_test' (it saves nothing) ----
+function mTest() {
+  const e = ISS.filter(x => x.lv === 'e'); const T = lib.me.test, city = doc.kind === 'city' || (doc.kind === 'event' && layDef(doc.lay) && layDef(doc.lay).city);
+  const opt = (o, v) => Object.entries(o).map(([a, b]) => `<option value="${a}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`).join('');
+  openModal('Test drive', `${e.length ? `<div class="iss e"><span class="ic">✕</span><span>${esc(e[0].txt)}${e.length > 1 ? ` (and ${e.length - 1} more)` : ''} The test may not work well.</span></div>` : ''}
+    ${row('Drive', `<select id="tmode">${opt({ practice: 'Practice (alone, no timer pressure)', race: 'Race against the rivals', ...(city ? {} : { trial: 'Time trial (3 flying laps)' }) }, T.mode)}</select>`)}
+    ${row('Car', `<select id="tcar"><option value="lift">My car on the lift (from my saved garage)</option>${CARS.map(c => `<option value="${c.id}" ${T.car === c.id ? 'selected' : ''}>${esc(c.n)} · new</option>`).join('')}</select>`)}
+    ${city ? '<p class="note">Street tracks are always at night, in the dry.</p>' : row('Weather', `<select id="twx">${opt(WX, T.wx)}</select>`) + row('Time', `<select id="ttod">${opt(TOD, T.tod)}</select>`)}
+    <p class="note">The game opens here with your garage, read only: nothing you do in the test is saved, and your progress stays exactly as it was. Esc ends a run; “Back to the editor” comes back.</p>`,
+    [{ t: 'Cancel' }, { t: '▶ Drive', c: 'pri', f: () => { T.mode = $('#tmode').value; T.car = $('#tcar').value; if ($('#twx')) { T.wx = $('#twx').value; T.tod = $('#ttod').value; } libSave(); startDrive(T); } }]);
+}
+function startDrive(T) {
+  const cfg = { track: toDef(), mode: T.mode, car: T.car, wx: T.wx, tod: T.tod, at: Date.now() };
+  try { localStorage.setItem(TRTKEY, JSON.stringify(cfg)); } catch (e) { toast('No room in this browser’s storage for the test track.', 'bad'); return; }
+  const D = $('#drive'); D.dataset.ready = ''; D.hidden = false; $('#gframe').src = 'index.html?trtest=1&r=' + Date.now(); $('#gframe').focus();
+}
+function closeDrive() { $('#drive').hidden = true; $('#gframe').src = 'about:blank'; try { localStorage.removeItem(TRTKEY); } catch (e) { } renderPanel(); window.focus(); }
+// ---- upload: the track goes to the game's online store; its code is what to send ----
+function mUpload() {
+  const e = ISS.filter(x => x.lv === 'e'), w = ISS.filter(x => x.lv === 'w'), base = doc.base && GAME.tracks.find(x => x.id === doc.base);
+  const what = doc.mode === 'replace' ? `It <b>replaces ${esc(base ? base.n : doc.base)}</b> in the game.` : doc.kind === 'event' ? `A new event on <b>${esc((layDef(doc.lay) || { n: doc.lay }).n)}</b>.` : 'A <b>new track</b> in the game.';
+  const where = [doc.t.noRace ? '' : 'career races', doc.kind === 'city' || doc.t.noTT ? '' : 'time trials', doc.kind === 'city' && !doc.t.noStreet ? 'night street races' : '', doc.t.noMP ? '' : 'online races'].filter(Boolean).join(', ') || 'nowhere (turn something on in the Event tab)';
+  let h = `<p><b>${esc(doc.t.n)}</b> · ${A ? fmtL(A.len) : ''} · ${doc.t.laps} laps · level ${doc.t.lv}. ${what}<br><span class="note">Shows up in: ${where}.</span></p>`;
+  if (e.length) h += `<div class="iss e"><span class="ic">✕</span><span>Fix the problems first (Check tab): ${esc(e[0].txt)}</span></div>`;
+  else if (w.length) h += `<div class="iss w"><span class="ic">!</span><span>${w.length} warning${w.length > 1 ? 's' : ''} in the Check tab. You can still send it.</span></div>`;
+  h += row('Your name (optional)', `<input type="text" id="uauth" maxlength="40" value="${esc(lib.me.author || '')}" placeholder="shown as the track’s designer">`);
+  h += `<p class="note">The track is sent to the game’s online store and you get a short code. Send that code in the chat, and the track is put into the game. Nothing else is sent: not your garage, not the background picture.</p>`;
+  if (lib.me.ups.length) h += `<h3>Sent before</h3><table class="st">${lib.me.ups.slice(-8).reverse().map(u => `<tr><td>${esc(u.name)} <span class="note">${new Date(u.at).toLocaleString()}</span></td><td><b class="code">${esc(u.code)}</b></td></tr>`).join('')}</table>`;
+  openModal('Upload to the game', h, [{ t: 'Cancel' }, { t: 'Upload', c: 'pri', dis: e.length > 0, keep: true, f: () => { upload($('#uauth').value.trim()); } }]);
+}
+async function upload(author) {
+  lib.me.author = author; const b = $('#mfoot .pri'); if (b) { b.disabled = true; b.textContent = 'Sending…'; }
+  const body = JSON.stringify({ p_name: doc.t.n.slice(0, 60), p_author: author.slice(0, 40), p_data: fileObj() });
+  try {
+    if (body.length > 590000) throw new Error('The track is too big to send (too many points or objects).');
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000);
+    const r = await fetch(CLOUD.url + 'track_upload', { method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body, cache: 'no-store', signal: ac.signal }); clearTimeout(tm);
+    const j = await r.json().catch(() => null); if (!r.ok) throw new Error((j && j.message) || 'HTTP ' + r.status);
+    if (!j || !j.ok) throw new Error(j && j.wait ? 'Too many uploads right now: try again in a minute.' : j && j.full ? 'The online store is full.' : 'The upload was refused.');
+    lib.me.ups.push({ code: j.code, name: doc.t.n, at: Date.now() }); libSave();
+    openModal('Uploaded', `<p>Your track is uploaded. Its code:</p><p class="code" style="font-size:34px;letter-spacing:6px;text-align:center;margin:10px 0">${esc(j.code)}</p><p>Send this code in the chat (for example: <i>“add track ${esc(j.code)}”</i>), and it will be put into the game.</p><p class="note">If you change the track later, upload it again: you get a new code.</p>`,
+      [{ t: 'Copy the code', c: 'pri', keep: true, f: () => { navigator.clipboard && navigator.clipboard.writeText(j.code).then(() => toast('Copied', 'good'), () => { }); } }, { t: 'Close' }]);
+  } catch (err) { if (b) { b.disabled = false; b.textContent = 'Upload'; } toast('Upload failed: ' + (err.name === 'AbortError' ? 'no answer from the server' : err.message) + '. You can also send the file (⬇ File).', 'bad'); }
+}
+// ---- help ----
+function mHelp() {
+  openModal('How the editor works', `<div class="help">
+  <h3>Making a track</h3><p>A circuit is a smooth line through its <b>points</b>, driven in the order of their numbers. Point 1 (yellow) is the start line. Drag points to change the shape. With <b>Draw</b> (D), a click adds a point after the selected one, and a click on the road puts a new point there.</p>
+  <p>The <b>Points</b> tab sets each point’s <b>height</b>, <b>banking</b>, <b>run-off</b> to the barriers on each side, <b>kerbs</b> and <b>gravel</b>. Pick several points (Shift-click, Shift-drag or Ctrl+A) to change them all at once. The profile at the bottom shows the height, banking, run-off or speed along a lap: drag its dots up and down.</p>
+  <p><b>Banking</b>: + raises the outside of a bend, so cars go faster through it; − tilts it the wrong way (off-camber). On a straight it does nothing. <b>Hills</b>: slopes over about 15% are very steep. On a sharp crest cars get light: less grip and less braking.</p>
+  <h3>Scenery</h3><p>The <b>Track</b> tab picks a theme (countryside, forest, coast, harbour, desert, alpine), the sea, the barrier type, the trees, the pit lane and the stands. The <b>Objects</b> tab places grandstands, trees, tyre stacks, tents, light towers, billboards, buildings and bridges. They are scenery: cars only hit the barriers.</p>
+  <p>To copy a real circuit, load a map picture in the Track tab, set its scale with the ruler (M), and draw over it.</p>
+  <h3>Night street tracks</h3><p>A street track’s corners sit on the city’s 100 m street grid. Streets must run straight across or straight up and down; the editor adds a corner when needed. They join the night street races.</p>
+  <h3>Game tracks and events</h3><p><b>Open → Edit layout</b> changes one of the game’s tracks: uploaded, it replaces it (lap records on it start again). <b>New event on it</b> makes a new race on a track as it is: your own laps, level, prizes and rivals. The <b>Event</b> tab sets all that, and where it shows up: career races, time trials, night street races, online races.</p>
+  <h3>Testing and sending</h3><p><b>▶ Test drive</b> opens the real game with your track, in a practice, a race or a time trial, with your own car or a new one. Your saved game is never changed by a test.</p>
+  <p><b>Upload</b> sends the track and gives you a short code. Send the code in the chat to get it put into the game. <b>⬇ File</b> saves it as a file you can keep, share, or open again here (⬆ Open file, or drop it on the page).</p>
+  <p>Your tracks are kept in this browser as you work. Download a file to be safe.</p>
+  <h3>Keys</h3><table class="st"><tr><td>S · D · O · H · M</td><td>select · draw · objects · move view · measure</td></tr><tr><td>F · + · −</td><td>fit · zoom in · zoom out (or the mouse wheel; pinch on a phone)</td></tr><tr><td>Space + drag, right mouse</td><td>move the view</td></tr><tr><td>Delete</td><td>delete the selected points or object</td></tr><tr><td>Arrows (Shift: ×10)</td><td>nudge by 1 m</td></tr><tr><td>Q · E</td><td>turn the selected object</td></tr><tr><td>Ctrl+Z · Ctrl+Y</td><td>undo · redo</td></tr><tr><td>Ctrl+A · Esc</td><td>select all · select nothing</td></tr></table></div>`, [{ t: 'Close', c: 'pri' }], 'wide');
+}
+// ============ start ============
+(async function start() {
+  await bgOpen();
+  const cur = lib.cur && lib.docs[lib.cur]; openDoc(cur ? JSON.parse(JSON.stringify(cur)) : newDoc('circuit', 'club'));
+  for (const k of Object.keys(UI.lay)) { const b = $(`#tools [data-lay="${k}"]`); if (b) b.classList.toggle('on', UI.lay[k]); }
+  setTool('sel'); resize(); fit(); loadGame();
+  new ResizeObserver(() => resize()).observe($('#stage')); new ResizeObserver(() => resize()).observe($('#prof'));
+  window.addEventListener('beforeunload', () => { clearTimeout(saveT); libSave(); });
+  if (!lib.me.seen) { lib.me.seen = 1; mHelp(); }
+})();
+</script>
+</body>
+</html>
