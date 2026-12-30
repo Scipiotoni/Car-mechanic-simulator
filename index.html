@@ -29,11 +29,14 @@ kbd{font:600 12px/1 "IBM Plex Mono",monospace;border:1px solid currentColor;padd
 #trt{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;max-width:96vw;padding:8px 12px;border-radius:12px;background:rgba(14,22,34,.92);color:#e8eef5;font:14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}
 #trt[hidden]{display:none}#trt b{font-size:15px}#trt select,#trt button{font:inherit;padding:5px 10px;border-radius:8px;border:1px solid #3d5470;background:#1d2c40;color:#e8eef5;cursor:pointer}#trt button.pri{background:#2f7de1;border-color:#2f7de1}#trt .small{opacity:.7;font-size:12px;width:100%;text-align:center}
 #trtbg{position:fixed;inset:0;z-index:5;background:rgba(10,16,26,.55)}#trtbg[hidden]{display:none}
+#trv{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;max-width:96vw;padding:7px 12px;border-radius:12px;background:rgba(14,22,34,.88);color:#e8eef5;font:13px system-ui,sans-serif}#trv[hidden]{display:none}
+#trv button{font:inherit;padding:5px 10px;border-radius:8px;border:1px solid #3d5470;background:#1d2c40;color:#e8eef5;cursor:pointer}#trv button.pri{background:#2f7de1;border-color:#2f7de1}#trv .small{opacity:.75;font-size:12px;width:100%;text-align:center}
+body.trv #dhud,body.trv #rpanel,body.trv #rmap,body.trv #dwet{display:none!important}
 body.trt #side,body.trt #card,body.trt #tools,body.trt #bnav,body.trt #top,body.trt #hovtip,body.trt #dtags{display:none!important}
 </style>
 </head>
 <body>
-<div id="trtbg" hidden></div><div id="trt" hidden></div>
+<div id="trtbg" hidden></div><div id="trt" hidden></div><div id="trv" hidden></div>
 <div id="gl" aria-label="3D view of the workshop. Drag to rotate, scroll to zoom, click a part to select it."></div>
 <div id="dtags" hidden><div id="dleg" class="sheet" aria-live="polite"></div></div>
 <div id="load" class="sheet"><h2>Blueprint Garage</h2><p id="loadmsg">Opening the workshop…</p></div>
@@ -7045,7 +7048,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-29.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-30.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
@@ -9944,6 +9947,7 @@ function endDrive() {
     }
   } else if (D.log.length) toast('Driver’s notes saved under Diagnose');
   refresh();
+  if (TRT && D.free) { trvFog(D, true); closeWin(); $('#trv').hidden = true; document.body.classList.remove('trv'); if (TRT0.viewOnly) { trPost({ t: 'cms-trt-close' }); return; } trtPanel(); return; } // the 3D view: no results
   if (TRT) { const best = D.laps && D.laps.length ? Math.min(...D.laps) : null; TRT0.res = (D.trial ? 'Time trial' : D.race ? 'Race' : 'Practice') + ' in the ' + MB[D.car.m].n + (best ? ': best lap ' + fmtT(best) : ': no full lap') + ' · top ' + Math.round(D.res.vmax || 0) + ' km/h';
     trPost({ t: 'cms-trt-res', mode: D.trial ? 'trial' : D.race ? 'race' : 'practice', laps: D.laps || [], best, vmax: D.res.vmax || 0, car: MB[D.car.m].n, pos: D.myPos || null }); trtPanel();
     const mb = $('#modal .mbody'); if (mb && !$('#modal').hidden) { mb.querySelectorAll('p').forEach(p => { if (/\bXP\b|Prize|prize/.test(p.textContent)) p.remove(); }); mb.insertAdjacentHTML('afterbegin', '<p class="small">Test drive: no prize money, XP, wear or damage is kept.</p>'); } }
@@ -10159,9 +10163,12 @@ const BARR = { // face: how far the barrier's face sits inside its line · top: 
   armco: { off: 0.08, top: 0.82, soak: 0.3, e: 0.12, mu: 0.32, spark: 1, n: 'the barrier', defl: 0.3 },
   tyre: { off: 0.62, top: 0.75, soak: 0.6, e: 0.3, mu: 0.75, spark: 0, n: 'the tyre wall', defl: 0.55 },
   conc: { off: 0.02, top: 1.05, soak: 0, e: 0.1, mu: 0.42, spark: 1, n: 'the wall', defl: 0.02 },
-  safer: { off: 0.02, top: 1.2, soak: 0.35, e: 0.12, mu: 0.38, spark: 1, n: 'the SAFER wall', defl: 0.25 }
+  safer: { off: 0.02, top: 1.2, soak: 0.35, e: 0.12, mu: 0.38, spark: 1, n: 'the SAFER wall', defl: 0.25 },
+  foam: { off: 0.7, top: 0.9, soak: 0.7, e: 0.18, mu: 0.6, spark: 0, n: 'the foam barrier', defl: 0.6 }
 };
-function barrAt(C, i, sd) { if (C.city || C.street) return BARR.conc; if (C.oval) return sd < 0 ? BARR.safer : BARR.conc; return C.gravel[i] === sd && !C.pit.has(i) ? (C.tyreQ != null ? { ...BARR.tyre, off: C.tyreQ } : BARR.tyre) : BARR.armco; }
+function barrAt(C, i, sd) { if (C.city) return BARR.conc;
+  if (C.barT && !C.oval) { const t = C.barT[sd > 0 ? 0 : 1][i]; return t === 2 ? (C.tyreQ != null ? { ...BARR.tyre, off: C.tyreQ } : BARR.tyre) : t === 5 ? BARR.foam : t === 3 || t === 4 ? BARR.conc : BARR.armco; } // as chosen in the track editor
+  if (C.street) return BARR.conc; if (C.oval) return sd < 0 ? BARR.safer : BARR.conc; return C.gravel[i] === sd && !C.pit.has(i) ? (C.tyreQ != null ? { ...BARR.tyre, off: C.tyreQ } : BARR.tyre) : BARR.armco; }
 const yawI = A => { const a = A.wb * (1 - A.fb), b = A.wb * A.fb; return A.kg * a * b * 1.05; };
 const CRN = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 function footprint(x, z, h, g) { const ch = Math.cos(h), sh = Math.sin(h), lx = g.L / 2 - 0.05, lz = g.W / 2 - 0.03; return CRN.map(([a, b]) => ({ x: x + ch * a * lx - sh * b * lz, z: z + sh * a * lx + ch * b * lz, a, b })); }
@@ -10571,8 +10578,8 @@ TRACKS.push(
 // `node tools/add-track.js that-file.json` to put it here; the same tool adds a track file saved with the editor's File button. -----
 const EDTRACKS = [
 ];
-const TR_KEYS = ['id', 'n', 'd', 'w', 'run', 'laps', 'lv', 'fee', 'prize', 'xp', 'ai', 'up', 'col', 'theme', 'pts', 'city', 'rc', 'grid', 'oval', 'lay', 'hard', 'tok', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'tall', 'ads', 'marsh', 'stand1', 'stand2', 'noRace', 'noTT', 'noMP', 'noStreet', 'rev'];
-const LAYKEYS = ['pts', 'w', 'run', 'col', 'theme', 'city', 'rc', 'grid', 'oval', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'tall', 'ads', 'marsh', 'stand1', 'stand2'];
+const TR_KEYS = ['id', 'n', 'd', 'w', 'run', 'laps', 'lv', 'fee', 'prize', 'xp', 'ai', 'up', 'col', 'theme', 'pts', 'city', 'rc', 'grid', 'oval', 'lay', 'hard', 'tok', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'pbl', 'pbr', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'tall', 'ads', 'marsh', 'stand1', 'stand2', 'noRace', 'noTT', 'noMP', 'noStreet', 'rev'];
+const LAYKEYS = ['pts', 'w', 'run', 'col', 'theme', 'city', 'rc', 'grid', 'oval', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'pbl', 'pbr', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'tall', 'ads', 'marsh', 'stand1', 'stand2'];
 function trackDef(d) { // a track from the editor, checked and filled in
   const t = {}, num = (v, a, b, def) => Number.isFinite(+v) ? clamp(+v, a, b) : def; for (const k of TR_KEYS) if (d[k] !== undefined) t[k] = d[k];
   t.id = String(t.id || 'track').toLowerCase().replace(/[^a-z_]/g, '').slice(0, 14) || 'track'; t.n = String(t.n || 'New track').slice(0, 40); t.d = String(t.d || '').slice(0, 400);
@@ -10585,9 +10592,9 @@ function trackDef(d) { // a track from the editor, checked and filled in
     if (L) { for (const k of LAYKEYS) { if (L[k] !== undefined) t[k] = JSON.parse(JSON.stringify(L[k])); else delete t[k]; } if (!L.theme && !L.city) t.theme = thOf(L); } else delete t.lay; }
   if (!Array.isArray(t.pts) || t.pts.length < 4) t.pts = [[0, 0], [300, 0], [300, 200], [0, 200]];
   t.pts = t.pts.map(p => [num(p[0], -5e4, 5e4, 0), num(p[1], -5e4, 5e4, 0)]);
-  for (const k of ['ph', 'pb', 'prl', 'prr', 'pk', 'pg']) if (t[k] && (!Array.isArray(t[k]) || t[k].length !== t.pts.length || t.city)) delete t[k];
+  for (const k of ['ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'pbl', 'pbr']) if (t[k] && (!Array.isArray(t[k]) || t[k].length !== t.pts.length || t.city)) delete t[k];
   if (t.ph) t.ph = t.ph.map(v => num(v, -300, 300, 0)); if (t.pb) t.pb = t.pb.map(v => num(v, -35, 35, 0)); for (const k of ['prl', 'prr']) if (t[k]) t[k] = t[k].map(v => num(v, 0, 60, t.run));
-  for (const k of ['pk', 'pg']) if (t[k]) t[k] = t[k].map(v => Math.round(num(v, 0, k === 'pk' ? 2 : 3, 0)));
+  for (const k of ['pk', 'pg', 'pbl', 'pbr']) if (t[k]) t[k] = t[k].map(v => Math.round(num(v, 0, k === 'pk' ? 2 : k === 'pg' ? 3 : 5, 0)));
   if (t.obj) t.obj = Array.isArray(t.obj) ? t.obj.filter(o => o && typeof o.t === 'string').slice(0, 400) : undefined;
   return t;
 }
@@ -10656,7 +10663,8 @@ function getTrack(id) {
   else if (T0.oval) { const ks = smoothArr(smoothArr(k, 20), 20); bank = new Float32Array(n); for (let i = 0; i < n; i++) bank[i] = 0.087 + (0.419 - 0.087) * sstep(0.2, 0.85, Math.abs(ks[i]) * 240); }
   const runL = arr(T0.prl) ? Float32Array.from(U, u => Math.max(0, chE(T0.prl, u))) : null, runR = arr(T0.prr) ? Float32Array.from(U, u => Math.max(0, chE(T0.prr, u))) : null;
   const kerbF = has(T0.pk) ? Int8Array.from(U, u => [0, -1, 1][chN(T0.pk, u)] || 0) : null, gravF = has(T0.pg) ? Int8Array.from(U, u => chN(T0.pg, u) || 0) : null; // kerbs: 0 where the bend asks · 1 never · 2 always · gravel: 0 auto · 1 none · 2 left · 3 right
-  return TRK[id] = { ...T0, name: T0.n, c, n, len: n * step, step, tx, tz, k, off, line, lk, ll, bank, hgt, gr, kv, runL, runR, kerbF, gravF, u: U, relief: !!(hgt || (bank && !T0.oval)) };
+  const barL = has(T0.pbl) && T0.pbl.some(v => v) ? Int8Array.from(U, u => chN(T0.pbl, u) || 0) : null, barR = has(T0.pbr) && T0.pbr.some(v => v) ? Int8Array.from(U, u => chN(T0.pbr, u) || 0) : null; // barriers: 0 auto · 1 armco · 2 tyre wall · 3 concrete wall · 4 wall + catch fence · 5 foam blocks
+  return TRK[id] = { ...T0, name: T0.n, c, n, len: n * step, step, tx, tz, k, off, line, lk, ll, bank, hgt, gr, kv, runL, runR, kerbF, gravF, barL, barR, u: U, relief: !!(hgt || (bank && !T0.oval)) };
 }
 // nearest centre-line sample, searching around a hint
 function locate(tr, x, z, hint) {
@@ -10825,7 +10833,22 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
   const conc = new THREE.MeshStandardMaterial({ map: concT, roughness: 0.9, side: THREE.DoubleSide });
   const fenceT = canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(70,74,80,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, 0); x.lineTo(w, h); x.moveTo(w, 0); x.lineTo(0, h); x.stroke(); }, [1, 1]);
   fenceT.wrapS = fenceT.wrapT = THREE.RepeatWrapping; fenceT.repeat.set(16, 1); const fence = new THREE.MeshStandardMaterial({ map: fenceT, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.6 });
-  const tyreAt = [], postAt = [];
+  const tyreAt = [], postAt = [], foamAt = [];
+  if (tr.barL || tr.barR) { // chosen in the track editor, point by point, each side; where it says auto, as below
+    const barT = [new Int8Array(n), new Int8Array(n)]; s.userData.trk.barT = barT;
+    for (const sd of [1, -1]) {
+      const f = sd > 0 ? tr.barR : tr.barL, isPit = i => pit.has(i) && sd === pitSd, T = barT[sd > 0 ? 0 : 1];
+      for (let i = 0; i < n; i++) T[i] = isPit(i) ? 0 : (f && f[i]) || (ext[i] === sd && !pit.has(i) ? 2 : street ? 4 : 1);
+      const of = t => side(sd, i => !isPit(i) && T[i] === t);
+      for (const [st, len] of of(2)) for (let k = 0; k < len; k++) for (const fr of [0, 0.33, 0.66]) tyreAt.push([(st + k) % n, fr, sd]);
+      const wr = [...of(3), ...of(4)], fr = of(4), ar = of(1);
+      if (wr.length) s.add(new THREE.Mesh(ribbon(tr, wr, i => [PQ(tr, i, sd * RR(i, sd), 0), PQ(tr, i, sd * RR(i, sd), 1.05)], 4), conc));
+      if (fr.length) s.add(new THREE.Mesh(ribbon(tr, fr, i => [PQ(tr, i, sd * (RR(i, sd) + 0.2), 1.05), PQ(tr, i, sd * (RR(i, sd) + 0.2), 3.4)], 0.15), fence));
+      if (ar.length) { for (const [y0, y1] of [[0.42, 0.6], [0.64, 0.82]]) s.add(new THREE.Mesh(ribbon(tr, ar, i => [PQ(tr, i, sd * RR(i, sd), y0), PQ(tr, i, sd * RR(i, sd), y1)], 4), steel));
+        for (const [st, len] of ar) for (let k = 0; k < len; k += 2) { const i = (st + k) % n; postAt.push(PQ(tr, i, sd * (RR(i, sd) + 0.12), 0.42)); } }
+      for (const [st, len] of of(5)) for (let k = 0; k < len; k++) for (const fr2 of [0, 0.5]) foamAt.push([(st + k) % n, fr2, sd]);
+    }
+  } else
   for (const sd of [1, -1]) {
     const isTyre = i => ext[i] === sd && !pit.has(i), isPit = i => pit.has(i) && sd === pitSd;
     const tyreRuns = side(sd, isTyre), restRuns = side(sd, i => !isTyre(i) && !isPit(i));
@@ -10845,6 +10868,12 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
   let ti = 0;
   for (const [i, f, sd] of tyreAt) { const j = (i + 1) % n; for (const row of rows) { const q = sd * (RR(i, sd) + row), a = PQ(tr, i, q, 0), b = PQ(tr, j, q, 0); for (let h = 0; h < tyreN; h++) { M4.makeTranslation(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.125 + h * 0.25, a[2] + (b[2] - a[2]) * f); ty.setMatrixAt(ti, M4); ty.setColorAt(ti, cc.set(h === tyreN - 1 && Math.floor(i / 3) % 2 ? (Math.floor(i / 6) % 2 ? 0xd8d8d4 : 0xc9302a) : 0x1d1e20)); ti++; } } }
   ty.count = ti; ty.castShadow = true; s.add(ty);
+  if (foamAt.length) { // foam blocks (like Tecpro): red and blue, each a block of foam in a plastic skin
+    const fo = new THREE.InstancedMesh(new THREE.BoxGeometry(0.98, 0.9, 0.7), new THREE.MeshStandardMaterial({ roughness: 0.55 }), foamAt.length), qf = new THREE.Quaternion(), VF = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1);
+    foamAt.forEach(([i, f, sd], k) => { const j = (i + 1) % n, q = sd * (RR(i, sd) - 0.35), a = PQ(tr, i, q, 0), b = PQ(tr, j, q, 0); qf.setFromAxisAngle(YAX, -Math.atan2(b[2] - a[2], b[0] - a[0]));
+      fo.setMatrixAt(k, M4.compose(VF.set(a[0] + (b[0] - a[0]) * (f + 0.25), a[1] + (b[1] - a[1]) * (f + 0.25) + 0.45, a[2] + (b[2] - a[2]) * (f + 0.25)), qf, S1)); fo.setColorAt(k, cc.set(k % 2 ? 0xc9302a : 0x1f5fa8)); });
+    fo.castShadow = true; s.add(fo);
+  }
   if (postAt.length) { const po = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.84, 0.1), steel, postAt.length); postAt.forEach((p, k) => { M4.makeTranslation(p[0], p[1], p[2]); po.setMatrixAt(k, M4); }); s.add(po); }
   // pit lane: lane, wall with a catch fence, garages and a control tower
   if (pit.size) {
@@ -12250,7 +12279,8 @@ function circFrame(dt) {
   D.shake = Math.max(D.shake * Math.exp(-dt * 5), rumble * 0.35 + (v > 55 ? (v - 55) * 0.004 : 0));
   padRumble(D, dt, { kerb: sf === 'kerb' ? rumble : 0, rough: grass ? rumble : 0, spin: s.spin && s.v > 1, abs: D.absT > 0, lock: locked, lim: s.limiter, aqua: D.aqua });
   const sk = D.shake * (D.cam === 3 ? 0.012 : 0.06), jx = (Math.random() - 0.5) * sk, jy = (Math.random() - 0.5) * sk;
-  if (D.cam >= 2) { // fixed to the car: the bumper, or the driver's eyes
+  if (D.free) trvCam(D, cam, dt); // the track editor's 3D view: a camera of its own
+  else if (D.cam >= 2) { // fixed to the car: the bumper, or the driver's eyes
     D.view.root.updateMatrixWorld(true); const e0 = D.cam === 3 ? D.eye : [D.g.xws + 0.4, D.g.yb + 0.2 + (D.g.up || 0), 0], sp = D.view.sprung, M = sp ? sp.matrixWorld : D.view.root.matrixWorld; // the bonnet camera sits just ahead of the windscreen; both ride on the body
     const e = sp ? [e0[0], e0[1] - (D.g.up || 0), e0[2]] : e0;
     cam.position.copy(CV3.set(e[0], e[1], e[2]).applyMatrix4(M)); cam.position.y += jy; cam.up.set(0, 1, 0).applyMatrix3(CM3.setFromMatrix4(M)).normalize();
@@ -12263,7 +12293,7 @@ function circFrame(dt) {
     cam.position.x += jx; cam.position.y += jy;
     cam.lookAt(D.px + cc * cm[2], 0.8 + D.py, D.pz + cs * cm[2]); cam.fov = 60 + Math.min(18, s.v * 0.27); cam.near = 0.1; cam.updateProjectionMatrix();
   }
-  const sd = D.sunDir || [-14, 30, 16]; D.C.sun.position.set(D.px + 4 + sd[0], sd[1] + D.py, D.pz + sd[2]); D.C.sun.target.position.set(D.px + 4, D.py, D.pz); // the sun (or the moon) where the clock puts it
+  const sd = D.sunDir || [-14, 30, 16], fpx = D.free ? D.free.x : D.px, fpy = D.free ? D.free.y : D.py, fpz = D.free ? D.free.z : D.pz; D.C.sun.position.set(fpx + 4 + sd[0], sd[1] + fpy, fpz + sd[2]); D.C.sun.target.position.set(fpx + 4, fpy, fpz); // the sun (or the moon) where the clock puts it
   if (D.C.night) nightStep(D.C.night, D.px, D.pz, cam);
   fxStep(D.C, dt);
   // HUD
@@ -12786,7 +12816,7 @@ function trtPanel() {
   const el = $('#trt'), C = TRT0.cfg || {}, t = TRACKS.find(x => x.id === '_test'); if (!t) return;
   const lc = liftCar(), mine = G.cars.filter(c => !c._trt && !c.job);
   el.innerHTML = `<b>Track test · ${esc(t.n)}</b><select id="trtcar" aria-label="Car for the test">${mine.length ? `<option value="lift">Your car on the lift${lc && !lc._trt ? ': ' + esc(MB[lc.m].n) : ''}</option>` : ''}${MODELS.map(m => `<option value="${m.id}" ${TRT0.car === m.id ? 'selected' : ''}>${esc(m.n)} (new)</option>`).join('')}</select>
-    <button data-trt="practice" class="pri">Practice</button>${t.noRace ? '' : '<button data-trt="race">Race the rivals</button>'}${t.noTT || t.city ? '' : '<button data-trt="trial">Time trial</button>'}<button data-trt="back">Back to the editor</button>
+    <button data-trt="view">3D view</button><button data-trt="practice" class="pri">Practice</button>${t.noRace ? '' : '<button data-trt="race">Race the rivals</button>'}${t.noTT || t.city ? '' : '<button data-trt="trial">Time trial</button>'}<button data-trt="back">Back to the editor</button>
     <span class="small">${TRT0.res ? esc(TRT0.res) + ' · ' : ''}Nothing here is saved: your garage stays exactly as it was. Esc ends a run.</span>`;
   if (TRT0.car === 'lift' || !TRT0.car) { const s = el.querySelector('#trtcar'); if (s && s.querySelector('option[value=lift]')) s.value = 'lift'; }
   el.hidden = false; $('#trtbg').hidden = false;
@@ -12796,15 +12826,65 @@ function trtPanel() {
 function trtGo(mode) {
   if (mode === 'back') { trPost({ t: 'cms-trt-close' }); if (parent === window) location.href = 'editor.html'; return; }
   if (DV) return; closeWin(); const c = trtCar(TRT0.car || 'lift'); if (driveBlock(c)) { toast('Can’t drive it: ' + driveBlock(c), 'bad'); return; }
-  $('#trt').hidden = true; $('#trtbg').hidden = true; startCircuit('_test', mode);
+  $('#trt').hidden = true; $('#trtbg').hidden = true; startCircuit('_test', mode === 'view' ? 'practice' : mode); if (mode === 'view' && DV) { trvOn(TRT0.cfg && TRT0.cfg.cam); return; }
   if (!DV) trtPanel(); else { DV.trtMode = mode; requestAnimationFrame(() => window.focus()); }
 }
+// ---- the 3D view: the real track, from a camera that flies; the car waits on the grid with its engine off ----
+function trvOn(at) {
+  const D = DV, tr = D.circ, h0 = Math.atan2(tr.tz[0], tr.tx[0]);
+  D.free = { x: tr.c[0][0], y: tr.hgt ? tr.hgt[0] : 0, z: tr.c[0][1], yaw: h0 + Math.PI + 0.6, pitch: 0.42, dist: 70, keys: {}, hint: 0, sent: 0 };
+  if (at && typeof at === 'object') for (const k of ['x', 'y', 'z', 'yaw', 'pitch', 'dist']) if (Number.isFinite(at[k])) D.free[k] = at[k];
+  D.s.on = false; D.keys = {}; AU.silence(); document.body.classList.add('trv'); trvBar(); trvPtr();
+}
+function trvBar() {
+  const el = $('#trv'); el.innerHTML = `<b>3D view</b><button data-v="start">Start line</button><button data-v="top">From above</button><button data-v="low">Low</button><button data-v="drive">Drive from the grid</button><button data-v="back" class="pri">${TRT0.viewOnly ? 'Back to the editor' : 'Done'}</button>
+    <span class="small">${touchUI() ? 'One finger: turn · two fingers: move and zoom' : 'Drag: turn · right-drag: move · wheel: zoom · W A S D: fly · Q E: turn · R F: closer, further · Shift: faster'}</span>`; el.hidden = false;
+  el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => trvAct(b.dataset.v));
+}
+function trvAct(v) {
+  const D = DV; if (!D || !D.free) return; const F = D.free, tr = D.circ;
+  if (v === 'back') { driveKey('esc'); return; }
+  if (v === 'drive') { trvFog(D, true); D.free = null; document.body.classList.remove('trv'); $('#trv').hidden = true; const r = D.s.start(); AU.fx(r.snd); D.camInit = 0; dmsg('Practice — ' + (touchUI() ? 'hold Gas' : 'W to drive') + '. Laps are timed', 3); return; }
+  if (v === 'start') Object.assign(F, { x: tr.c[0][0], z: tr.c[0][1], yaw: Math.atan2(tr.tz[0], tr.tx[0]) + Math.PI + 0.6, pitch: 0.42, dist: 70 });
+  if (v === 'top') { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of tr.c) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } Object.assign(F, { x: (x0 + x1) / 2, z: (z0 + z1) / 2, pitch: 1.2, dist: Math.max(x1 - x0, z1 - z0) * 0.95 }); }
+  if (v === 'low') Object.assign(F, { pitch: 0.12, dist: Math.min(F.dist, 25) });
+}
+function trvFog(D, back) { const fg = D.C && D.C.scene.fog, F = D.free; if (!fg || !F) return; if (!F.fog0) F.fog0 = [fg.near, fg.far]; const m = back ? 1 : Math.max(1, F.dist / 110); fg.near = F.fog0[0] * m; fg.far = F.fog0[1] * m; }
+function trvCam(D, cam, dt) {
+  const F = D.free, k = F.keys, tr = D.circ, sp = Math.max(8, F.dist) * (k.fast ? 2.2 : 0.9) * dt, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw);
+  const fw = (k.f ? 1 : 0) - (k.b ? 1 : 0), rt = (k.r ? 1 : 0) - (k.l ? 1 : 0); F.x += (-cy * fw + sy * rt) * sp; F.z += (-sy * fw - cy * rt) * sp;
+  if (k.ql) F.yaw -= dt * 1.3; if (k.qr) F.yaw += dt * 1.3; if (k.up) F.dist *= Math.exp(-dt * 1.4); if (k.dn) F.dist *= Math.exp(dt * 1.4);
+  F.dist = clamp(F.dist, 3, 4000); F.pitch = clamp(F.pitch, 0.03, 1.52);
+  const l = locate(tr, F.x, F.z, F.hint); F.hint = l.i; const gy = elevAt(tr, l.i, clamp(l.q, -tr.w / 2, tr.w / 2)); F.y += (gy - F.y) * Math.min(1, dt * 3); // the target rides on the track's height
+  const cp = Math.cos(F.pitch); cam.position.set(F.x + cy * cp * F.dist, F.y + Math.sin(F.pitch) * F.dist + 1.2, F.z + sy * cp * F.dist); cam.up.set(0, 1, 0); cam.lookAt(F.x, F.y + 1, F.z);
+  cam.fov = 55; cam.near = Math.max(0.1, F.dist / 400); cam.far = Math.max(900, F.dist * 6); cam.updateProjectionMatrix(); trvFog(D);
+  if ((F.sent += dt) > 0.6) { F.sent = 0; trPost({ t: 'cms-trv-cam', cam: { x: F.x, y: F.y, z: F.z, yaw: F.yaw, pitch: F.pitch, dist: F.dist } }); }
+}
+const TRVK = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyQ: 'ql', KeyE: 'qr', KeyR: 'up', KeyF: 'dn', ShiftLeft: 'fast', ShiftRight: 'fast' };
+for (const ty of ['keydown', 'keyup']) document.addEventListener(ty, e => { if (!DV || !DV.free) return; const k = TRVK[e.code];
+  if (k) { DV.free.keys[k] = ty === 'keydown' ? 1 : 0; e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (ty === 'keydown' && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); trvAct('back'); } }, true);
+window.addEventListener('blur', () => { if (DV && DV.free) DV.free.keys = {}; });
+let trvP = null;
+function trvPtr() { // mouse and fingers on the 3D view
+  if (trvP) return; trvP = new Map(); const el = SC.r.domElement; let last = null;
+  const two = () => { const [a, b] = [...trvP.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const pan = (dx, dy) => { const F = DV.free, s2 = F.dist / Math.max(300, el.clientHeight) * 1.6, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw); F.x -= (sy * dx + cy * dy) * s2; F.z -= (-cy * dx + sy * dy) * s2; }; // the ground follows the finger
+  el.addEventListener('pointerdown', e => { if (!DV || !DV.free) return; el.setPointerCapture(e.pointerId); trvP.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); last = trvP.size === 2 ? two() : null; });
+  el.addEventListener('pointermove', e => { if (!DV || !DV.free || !trvP.has(e.pointerId)) return; const p = trvP.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const F = DV.free;
+    if (trvP.size === 2) { const t = two(); if (last) { F.dist = clamp(F.dist * last.d / Math.max(10, t.d), 3, 4000); pan(t.x - last.x, t.y - last.y); } last = t; return; }
+    if (p.b === 2 || p.b === 1 || e.shiftKey) pan(dx, dy); else { F.yaw += dx * 0.006; F.pitch = clamp(F.pitch + dy * 0.005, 0.03, 1.52); } });
+  const up = e => { trvP.delete(e.pointerId); last = trvP.size === 2 ? two() : null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('contextmenu', e => { if (DV && DV.free) e.preventDefault(); });
+  el.addEventListener('wheel', e => { if (!DV || !DV.free) return; e.preventDefault(); DV.free.dist = clamp(DV.free.dist * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)), 3, 4000); }, { passive: false });
+}
+window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.t !== 'cms-trv-go' || !DV || !DV.free) return; const F = DV.free, m = e.data; if (Number.isFinite(m.x) && Number.isFinite(m.z)) { F.x = m.x; F.z = m.z; if (Number.isFinite(m.dist)) F.dist = m.dist; } });
 function trtStart() {
   document.body.classList.add('trt');
   let cfg = null; try { cfg = JSON.parse(localStorage.getItem(TRTKEY) || 'null'); } catch (e) { }
   if (!cfg || !cfg.track) { showWin('Track test', '<p>There is no track to test. Open the track editor and press <b>Test drive</b> there.</p>', [{ t: 'Close' }], 'small'); return; }
   const t = trackDef({ ...cfg.track, id: '_test' }); t.fee = 0; t.id = '_test'; TRACKS.push(t);
-  TRT0.cfg = cfg; TRT0.car = cfg.car || 'lift'; if (cfg.wx) G.wx = cfg.wx; if (cfg.tod) G.tod = cfg.tod;
+  TRT0.cfg = cfg; TRT0.car = cfg.car || 'lift'; TRT0.viewOnly = cfg.mode === 'view'; if (cfg.wx) G.wx = cfg.wx; if (cfg.tod) G.tod = cfg.tod;
   trtCar(TRT0.car); trtPanel(); trPost({ t: 'cms-trt-ready', len: getTrack('_test').len });
   if (cfg.mode && cfg.mode !== 'none') setTimeout(() => trtGo(cfg.mode), 50);
 }
