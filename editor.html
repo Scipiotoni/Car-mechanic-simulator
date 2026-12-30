@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0f1722">
 <meta name="robots" content="noindex,nofollow">
 <title>Track editor · Blueprint Garage</title>
 <style>
@@ -65,6 +65,7 @@ table.st{width:100%;border-collapse:collapse;font-size:13px}table.st td{padding:
 #mbox.wide{max-width:980px}button.card{text-align:left;cursor:pointer;color:var(--tx)}button.card:hover{border-color:var(--acc2)}.st .code{font-size:13px;padding:2px 8px;margin:0;letter-spacing:.12em}
 .code{font:700 28px ui-monospace,monospace;letter-spacing:.2em;background:#0b121b;border:1px dashed var(--acc2);border-radius:10px;padding:10px 16px;display:inline-block;margin:6px 0;color:var(--acc2)}
 @media (max-width:900px){#mid{grid-template-columns:auto 1fr}#panel{position:fixed;right:0;top:46px;bottom:0;width:min(360px,92vw);z-index:40;transform:translateX(100%);transition:transform .2s}#panel.open{transform:none}#ptog{display:inline-block!important}#tname{width:130px}#top .grp .wide{display:none}}
+html.fs body{height:100vh;height:100dvh}
 @media (max-width:600px){#legend{display:none}#pbar .tip{display:none}#hint{font-size:11px;max-width:calc(100% - 20px)}#top .logo small{display:none}#prof{height:120px}}
 #ptog{display:none}
 </style></head>
@@ -77,7 +78,7 @@ table.st{width:100%;border-collapse:collapse;font-size:13px}table.st td{padding:
   <div class="grp"><button data-a="undo" title="Undo (Ctrl+Z)">↶</button><button data-a="redo" title="Redo (Ctrl+Y)">↷</button></div>
   <div class="grp"><button data-a="test" class="pri" title="Drive it in the game. Nothing is saved there">▶ Test drive</button></div>
   <div class="grp"><button data-a="download" title="Save the track as a file" class="wide">⬇ File</button><button data-a="import" title="Open a track file" class="wide">⬆ Open file</button><button data-a="upload" class="pri2" title="Send it to be put into the game">Upload</button></div>
-  <button data-a="help">Help</button><button id="ptog" data-a="ptog">☰</button>
+  <button data-a="help">Help</button><button id="fsb" data-a="full" title="Full screen" hidden>⛶</button><button id="ptog" data-a="ptog">☰</button>
 </header>
 <div id="mid">
   <nav id="tools" aria-label="Tools">
@@ -784,6 +785,7 @@ function act(a, el) {
     case 'new': return mNew(); case 'open': return mOpen(); case 'dup': { const c = JSON.parse(JSON.stringify(D)); c.uid = uid(); c.t.n = (c.t.n + ' copy').slice(0, 40); if (c.mode !== 'replace') c.t.id = ''; openDoc(c, true); toast('Copied: you are now editing the copy', 'good'); return; }
     case 'undo': return undo(); case 'redo': return redo(); case 'test': return mTest(); case 'download': return download(); case 'import': return $('#file').click(); case 'upload': return mUpload(); case 'help': return mHelp(); case 'mclose': return closeModal();
     case 'ptog': $('#panel').classList.toggle('open'); return;
+    case 'full': if (isFull()) { FS.off = true; (document.exitFullscreen || document.webkitExitFullscreen || (() => { })).call(document); } else { FS.off = false; goFull(); } return;
     case 'fit': return fit(); case 'zin': return zoomAt(1.25); case 'zout': return zoomAt(0.8);
     case 'gcol': D.t.col = parseInt((THCOL[D.t.theme] || '#6f8c46').slice(1), 16); return changed(true);
     case 'treesauto': D.t.trees = D.t.trees == null ? THTREES[D.t.theme] || 700 : null; return changed(true);
@@ -940,6 +942,15 @@ function mHelp() {
   <p>Your tracks are kept in this browser as you work. Download a file to be safe.</p>
   <h3>Keys</h3><table class="st"><tr><td>S · D · O · H · M</td><td>select · draw · objects · move view · measure</td></tr><tr><td>F · + · −</td><td>fit · zoom in · zoom out (or the mouse wheel; pinch on a phone)</td></tr><tr><td>Space + drag, right mouse</td><td>move the view</td></tr><tr><td>Delete</td><td>delete the selected points or object</td></tr><tr><td>Arrows (Shift: ×10)</td><td>nudge by 1 m</td></tr><tr><td>Q · E</td><td>turn the selected object</td></tr><tr><td>Ctrl+Z · Ctrl+Y</td><td>undo · redo</td></tr><tr><td>Ctrl+A · Esc</td><td>select all · select nothing</td></tr></table></div>`, [{ t: 'Close', c: 'pri' }], 'wide');
 }
+// ============ full screen on phones: the browser's tabs and address bar go away ============
+// Browsers allow it only right after a tap, so it starts with the first tap, and comes back with the next one if the phone leaves it
+// (unless it was turned off with the ⛶ button). iPhones don't allow it for pages: there, “Add to Home Screen” opens it without the bars.
+const FS = { off: false }, fsEl = document.documentElement, fsReq = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+function goFull() { if (!fsReq || isFull() || FS.off) return; try { const r = fsReq.call(fsEl, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
+if (PHONE && fsReq) { $('#fsb').hidden = false; for (const ev of ['pointerup', 'touchend', 'click']) document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('[data-a="full"]')) goFull(); }, true); }
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { document.documentElement.classList.toggle('fs', isFull()); $('#fsb').classList.toggle('on', isFull()); setTimeout(resize, 120); });
 // ============ start ============
 (async function start() {
   await bgOpen();
