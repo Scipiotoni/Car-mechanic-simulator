@@ -62,7 +62,7 @@ table.st{width:100%;border-collapse:collapse;font-size:13px}table.st td{padding:
 .box{border:1px solid var(--line);border-radius:8px;padding:6px;margin:6px 0;display:flex;flex-direction:column;gap:4px}.box>.pair:first-child{flex-wrap:nowrap;align-items:center;gap:4px}.box>.pair:first-child>*{width:auto}.box input[type=color]{width:34px;flex:0 0 34px;padding:0}.box .bad.sm{flex:0 0 auto}.box.on{border-color:#f1c40f}.box .pair input[type=text]{flex:1;min-width:0}.box .pair input[type=number]{width:70px}.box label{display:inline-flex;gap:3px;align-items:center;margin-right:6px}
 #drive{position:fixed;inset:0;z-index:60;background:#000}#drive.dock{z-index:35;border-right:1px solid var(--line)}#drive[hidden]{display:none}#drive iframe{width:100%;height:100%;border:0;display:block}
 #exp{position:absolute;width:1px;height:1px;left:-9999px;border:0}
-#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#20334b;border:1px solid var(--line);border-radius:10px;padding:8px 14px;z-index:70;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:90vw}#toast[hidden]{display:none}#toast.bad{border-color:var(--bad)}#toast.good{border-color:var(--ok)}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#20334b;border:1px solid var(--line);border-radius:10px;padding:8px 14px;z-index:70;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:90vw}#toast[hidden]{display:none}#toast.bad{border-color:var(--bad)}#toast.good{border-color:var(--ok)}
 .help h3{margin:14px 0 4px;font-size:14px}.help p,.help li{color:#cdd8e4}.help ul{padding-left:18px;margin:4px 0}
 #mbox.wide{max-width:980px}button.card{text-align:left;cursor:pointer;color:var(--tx)}button.card:hover{border-color:var(--acc2)}.st .code{font-size:13px;padding:2px 8px;margin:0;letter-spacing:.12em}
 .code{font:700 28px ui-monospace,monospace;letter-spacing:.2em;background:#0b121b;border:1px dashed var(--acc2);border-radius:10px;padding:10px 16px;display:inline-block;margin:6px 0;color:var(--acc2)}
@@ -93,8 +93,9 @@ html.fs body{height:100vh;height:100dvh}
 #hint,#legend,#status{display:none!important}
 #tabs{flex:none;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}#tabs::-webkit-scrollbar{display:none}#tabs button{flex:none;font-size:12.5px;padding-left:7px;padding-right:7px}
 #prof{height:104px}#prof.min{height:28px}#pbar .tip{display:none}
-#obar{padding:3px}#obar button{min-width:44px;width:44px;padding:2px}#obar button b{font-size:15px;line-height:17px}#obar button small{font-size:9px;max-width:42px}#obar .tog{min-width:40px;width:40px}
+#obar{padding:2px;gap:2px;border-radius:8px}#obar .obi{gap:2px;scrollbar-width:none}#obar .obi::-webkit-scrollbar{display:none}#obar button{min-width:36px;width:36px;padding:1px;gap:0;border-radius:6px;min-height:0}#obar button b{font-size:13px;line-height:15px}#obar button small{font-size:7.5px;line-height:9px;max-width:35px}#obar .tog{min-width:30px;width:30px}
 #ctx .crow button{min-height:30px}
+#toast{top:calc(var(--toph,38px) + 6px);bottom:auto;font-size:12.5px;padding:6px 11px}
 }
 @media (max-width:600px){#panel{top:var(--toph,38px)}}
 @media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
@@ -1235,6 +1236,7 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
   if (!lib.me.seen) { lib.me.seen = 1; mHelp(); }
 })();
 const LANDQ = matchMedia('(orientation:landscape) and (max-height:500px) and (pointer:coarse)');
+const PHQ = matchMedia('(max-width:600px),(orientation:landscape) and (max-height:500px) and (pointer:coarse)');
 // ============ editing straight on the view (map and 3D): handles, the right-click menu, the object bar ============
 // ---- handles: drag them to turn and size objects, and to set a point's run-off, the road width and the height ----
 const OSZ1 = new Set(['board', 'tyres', 'hedge', 'flags', 'cones', 'fence', 'bench']); // these only get longer or shorter
@@ -1408,11 +1410,10 @@ function obarRender() { const b = obarEl(); if (!doc || doc.kind === 'event') { 
   b.innerHTML = `<button data-ob="min" class="tog" title="${OB.min ? 'Show the objects' : 'Hide the objects'}"><b>${OB.min ? '⌂' : '▾'}</b><small>${OB.min ? 'Objects' : 'Hide'}</small></button>` + (OB.min ? '' : `<div class="obi">${items.join('')}<button data-ob="gal" title="Hundreds of free models from Poly Haven"><b>🖼</b><small>Gallery…</small></button></div>`);
   obarFit(); }
 function obarFit() { const b = $('#obar'); if (!b || b.hidden) return; const dk = trvDocked(), r = (dk ? $('#drive') : $('#stage')).getBoundingClientRect(), phone = innerWidth <= 640;
-  b.style.left = (r.left + 8) + 'px'; b.style.maxWidth = Math.max(120, r.width - (dk ? 16 : 150)) + 'px';
-  if (dk && (phone || LANDQ.matches)) { b.style.top = (r.top + 8) + 'px'; b.style.bottom = ''; } else { b.style.top = ''; b.style.bottom = Math.max(4, innerHeight - r.bottom + 8) + 'px'; } }
+  const sm = PHQ.matches ? 4 : 8; b.style.left = (r.left + sm) + 'px'; b.style.maxWidth = Math.max(120, r.width - (dk ? 2 * sm : PHQ.matches ? 60 : 150)) + 'px';
+  if (dk && (phone || LANDQ.matches)) { b.style.top = (r.top + sm) + 'px'; b.style.bottom = ''; } else { b.style.top = ''; b.style.bottom = Math.max(4, innerHeight - r.bottom + sm) + 'px'; } }
 window.addEventListener('resize', () => { obarFit(); ctxClose(); });
 // ---- a phone held sideways: the profile starts folded, so the map gets the height ----
-const PHQ = matchMedia('(max-width:600px),(orientation:landscape) and (max-height:500px) and (pointer:coarse)');
 function landFit() { if (PHQ.matches) $('#prof').classList.add('min'); setTimeout(() => { document.documentElement.style.setProperty('--toph', Math.round($('#top').getBoundingClientRect().bottom) + 'px'); resize(); obarFit(); if (trvDocked()) dockFit(); draw(); }, 60); }
 function panelShow(v) { // the settings panel: beside the map on a computer; on phones it opens with ☰
   const p = $('#panel'), was = p.classList.contains('open'); if (getComputedStyle($('#ptog')).display === 'none') return; p.classList.toggle('open', !!v); $('#mid').classList.toggle('pop', !!v); $('#ptog').textContent = v ? '✕' : '☰'; $('#ptog').title = v ? 'Hide the settings' : 'Settings';
