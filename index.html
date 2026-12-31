@@ -7048,7 +7048,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-31.1', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-31.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
@@ -9928,7 +9928,8 @@ function endDrive() {
   const car = D.car, s = D.s, km = s.x / 1000;
   if (car.parts.bat && Number.isFinite(s.chg)) car.parts.bat.chg = s.chg;
   if (car.parts.hvbat && D.A.el && Number.isFinite(s.soc)) car.parts.hvbat.soc = s.soc;
-  if (D.pitFuel > 0.05) book(-Math.round(D.pitFuel * FUELP), 'service', car, 'Fuel in the pits · ' + D.pitFuel.toFixed(1) + ' L');
+  if (D.pitFuel > 0.05) book(-Math.round(D.pitFuelC ?? D.pitFuel * FUELP), 'service', car, 'Fuel in the pits · ' + D.pitFuel.toFixed(1) + ' L');
+  if (D.pitCost > 0) book(-Math.round(D.pitCost), 'service', car, 'Pit stop · ' + [...new Set(D.pitWhat || [])].join(', '));
   car.meas = car.meas || {};
   if (D.res.t100 && (!car.meas.t100 || D.res.t100 < car.meas.t100)) car.meas.t100 = D.res.t100;
   const q = D.res.qm || D.res.fin; if (q && (!car.meas.qm || q < car.meas.qm)) car.meas.qm = q;
@@ -10578,8 +10579,8 @@ TRACKS.push(
 // `node tools/add-track.js that-file.json` to put it here; the same tool adds a track file saved with the editor's File button. -----
 const EDTRACKS = [
 ];
-const TR_KEYS = ['id', 'n', 'd', 'w', 'run', 'laps', 'lv', 'fee', 'prize', 'xp', 'ai', 'up', 'col', 'theme', 'pts', 'city', 'rc', 'grid', 'oval', 'lay', 'hard', 'tok', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'pbl', 'pbr', 'pwl', 'pwr', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'tall', 'ads', 'marsh', 'stand1', 'stand2', 'noRace', 'noTT', 'noMP', 'noStreet', 'rev'];
-const LAYKEYS = ['pts', 'w', 'run', 'col', 'theme', 'city', 'rc', 'grid', 'oval', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'pbl', 'pbr', 'pwl', 'pwr', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'tall', 'ads', 'marsh', 'stand1', 'stand2'];
+const TR_KEYS = ['id', 'n', 'd', 'w', 'run', 'laps', 'lv', 'fee', 'prize', 'xp', 'ai', 'up', 'col', 'theme', 'pts', 'city', 'rc', 'grid', 'oval', 'lay', 'hard', 'tok', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'pbl', 'pbr', 'pwl', 'pwr', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'pitA', 'pitB', 'pitLim', 'pitPen', 'boxes', 'tall', 'ads', 'marsh', 'stand1', 'stand2', 'noRace', 'noTT', 'noMP', 'noStreet', 'rev'];
+const LAYKEYS = ['pts', 'w', 'run', 'col', 'theme', 'city', 'rc', 'grid', 'oval', 'ph', 'pb', 'prl', 'prr', 'pk', 'pg', 'pbl', 'pbr', 'pwl', 'pwr', 'obj', 'sea', 'trees', 'wall', 'pit', 'pitSd', 'pitA', 'pitB', 'pitLim', 'pitPen', 'boxes', 'tall', 'ads', 'marsh', 'stand1', 'stand2'];
 function trackDef(d) { // a track from the editor, checked and filled in
   const t = {}, num = (v, a, b, def) => Number.isFinite(+v) ? clamp(+v, a, b) : def; for (const k of TR_KEYS) if (d[k] !== undefined) t[k] = d[k];
   t.id = String(t.id || 'track').toLowerCase().replace(/[^a-z_]/g, '').slice(0, 14) || 'track'; t.n = String(t.n || 'New track').slice(0, 40); t.d = String(t.d || '').slice(0, 400);
@@ -10596,6 +10597,9 @@ function trackDef(d) { // a track from the editor, checked and filled in
   if (t.ph) t.ph = t.ph.map(v => num(v, -300, 300, 0)); if (t.pb) t.pb = t.pb.map(v => num(v, -35, 35, 0)); for (const k of ['prl', 'prr']) if (t[k]) t[k] = t[k].map(v => num(v, 0, 60, t.run));
   for (const k of ['pk', 'pg', 'pbl', 'pbr']) if (t[k]) t[k] = t[k].map(v => Math.round(num(v, 0, k === 'pk' ? 2 : k === 'pg' ? 3 : 5, 0)));
   for (const k of ['pwl', 'pwr']) if (t[k] !== undefined) { const N = t.pts.length; t[k] = !t.city && Array.isArray(t[k]) ? t[k].filter(c => Array.isArray(c) && Number.isFinite(+c[0])).slice(0, 400).map(c => [clamp(+c[0], 0, N - 1e-6), Math.round(num(c[1], 0, 5, 0))]).sort((a, b) => a[0] - b[0]) : null; if (!t[k] || !t[k].length) delete t[k]; } // wall pieces: [where (in points), type] each, the type running to the next cut
+  for (const k of ['pitA', 'pitB']) if (t[k] !== undefined) { if (Number.isFinite(+t[k])) t[k] = clamp(+t[k], 30, 5000); else delete t[k]; }
+  if (t.pitLim !== undefined) t.pitLim = Math.round(num(t.pitLim, 0, 200, 60)); if (t.pitPen !== undefined) t.pitPen = Math.round(num(t.pitPen, 0, 60, 5));
+  if (t.boxes !== undefined) { t.boxes = Array.isArray(t.boxes) ? t.boxes.filter(b => b && Number.isFinite(+b.at)).slice(0, 40).map(b => ({ at: clamp(+b.at, -5000, 5000), n: String(b.n || '').slice(0, 16), col: Number.isFinite(+b.col) ? +b.col : 0xffffff, f: b.f === 0 ? 0 : 1, t: b.t ? 1 : 0, r: b.r ? 1 : 0, sp: num(b.sp, 0.3, 3, 1), pr: num(b.pr, 0, 5, 1) })) : []; if (!t.boxes.length) delete t.boxes; }
   if (t.obj) t.obj = Array.isArray(t.obj) ? t.obj.filter(o => o && typeof o.t === 'string').slice(0, 400) : undefined;
   return t;
 }
@@ -10749,15 +10753,90 @@ function terrainOf(tr, s, mat, TK, x0, x1, z0, z1, pad) {
   return (x, z) => { const fx = clamp((x - gx0) / cs, 0, nx - 1.001), fz = clamp((z - gz0) / cs, 0, nz - 1.001), ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, k = ix + iz * nx;
     return lerp(lerp(H[k], H[k + 1], tx), lerp(H[k + nx], H[k + nx + 1], tx), tz); };
 }
+// ----- realistic trees: a trunk with branches, and a crown of leaf cards (an alpha-cut leaf texture); one shape per kind, drawn instanced -----
+const TREEK = { oak: 'Oak', birch: 'Birch', poplar: 'Poplar', pine: 'Pine', spruce: 'Spruce', cypress: 'Cypress', palm: 'Palm', bush: 'Bush' };
+const TREEC = {};
+function leafTex(kind) { // a card of leaves (or needles, or a frond) on a clear background
+  return canvasTex(256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); const R0 = seeded(hashStr(kind)), pal = { oak: ['#3d5f2a', '#4f7434', '#2f4d22', '#5b8040'], birch: ['#6f9a3a', '#86ad48', '#5a8530', '#9cbf5a'], poplar: ['#4d7a2e', '#628f3a', '#3c6326'], bush: ['#3f6a2c', '#55813a', '#2d5220'],
+      pine: ['#2f4a2a', '#3c5a33', '#253d22'], spruce: ['#25402b', '#2f4f34', '#1d3322'], cypress: ['#2c4a2c', '#365a34', '#203a22'], palm: ['#4f7a2c', '#5f8f36', '#3f6624'] }[kind] || ['#3d5f2a', '#4f7434'];
+    if (kind === 'palm') { x.strokeStyle = '#6a5a32'; x.lineWidth = 4; x.beginPath(); x.moveTo(128, 250); x.quadraticCurveTo(140, 120, 128, 6); x.stroke(); for (let k = 0; k < 46; k++) { const t = k / 46, y = 250 - t * 240, cx0 = 128 + Math.sin(t * 3) * 6, L = 110 * Math.sin(Math.PI * (0.15 + t * 0.85)); for (const s of [-1, 1]) { x.strokeStyle = pal[k % pal.length]; x.lineWidth = 5; x.beginPath(); x.moveTo(cx0, y); x.quadraticCurveTo(cx0 + s * L * 0.6, y - 4, cx0 + s * L, y + 18); x.stroke(); } } return; }
+    if (kind === 'pine' || kind === 'spruce' || kind === 'cypress') { for (let k = 0; k < 900; k++) { const a = R0() * 6.283, r = Math.sqrt(R0()) * 118, px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r * 0.9, l = 8 + R0() * 10, b = a + (R0() - 0.5) * 1.4; x.strokeStyle = pal[k % pal.length]; x.lineWidth = 1.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(b) * l, py + Math.sin(b) * l); x.stroke(); } return; }
+    for (let k = 0; k < 520; k++) { const a = R0() * 6.283, r = Math.pow(R0(), 0.6) * 112, px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r, s = kind === 'birch' ? 5 : 7 + R0() * 4; x.fillStyle = pal[(k * 7) % pal.length]; x.save(); x.translate(px, py); x.rotate(R0() * 6.283); x.beginPath(); x.ellipse(0, 0, s, s * 0.55, 0, 0, 6.283); x.fill(); x.restore(); }
+  });
+}
+function treeShape(kind) { // one tree, 1 unit ≈ 1 m, base at 0: trunk geometry and crown (leaf cards, normals pointing out of the crown so it lights softly)
+  if (TREEC[kind]) return TREEC[kind];
+  const R0 = seeded(hashStr('tree:' + kind)), tP = [], tN = [], tI = [], lP = [], lN = [], lU = [], lI = [];
+  const cyl = (x0, y0, z0, x1, y1, z1, r0, r1, seg = 6) => { const b = tP.length / 3, d = new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0), L = d.length(); d.normalize(); const u = Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0), a = new THREE.Vector3().crossVectors(d, u).normalize(), c = new THREE.Vector3().crossVectors(d, a);
+    for (let e = 0; e < 2; e++) for (let k = 0; k < seg; k++) { const t = k / seg * 6.283, r = e ? r1 : r0, nx = a.x * Math.cos(t) + c.x * Math.sin(t), ny = a.y * Math.cos(t) + c.y * Math.sin(t), nz = a.z * Math.cos(t) + c.z * Math.sin(t); tP.push((e ? x1 : x0) + nx * r, (e ? y1 : y0) + ny * r, (e ? z1 : z0) + nz * r); tN.push(nx, ny, nz); }
+    for (let k = 0; k < seg; k++) { const k2 = (k + 1) % seg; tI.push(b + k, b + seg + k, b + k2, b + k2, b + seg + k, b + seg + k2); } void L; };
+  const card = (cx, cy, cz, w, hh, ox, oy, oz, tilt) => { // a leaf card centred at c, facing roughly outward from the crown centre o
+    const b = lP.length / 3, n = new THREE.Vector3(cx - ox, (cy - oy) * 0.7 + 0.25, cz - oz).normalize(), yaw = R0() * 6.283, rx = Math.cos(yaw), rz = Math.sin(yaw), up = new THREE.Vector3(-rz * Math.sin(tilt), Math.cos(tilt), rx * Math.sin(tilt));
+    const right = new THREE.Vector3(rx, 0, rz); for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { lP.push(cx + right.x * s * w / 2 + up.x * t * hh / 2, cy + right.y * s * w / 2 + up.y * t * hh / 2, cz + right.z * s * w / 2 + up.z * t * hh / 2); lN.push(n.x, n.y, n.z); lU.push((s + 1) / 2, (t + 1) / 2); }
+    lI.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  let H = 10;
+  if (kind === 'pine' || kind === 'spruce' || kind === 'cypress') { H = kind === 'cypress' ? 11 : kind === 'spruce' ? 16 : 18; cyl(0, 0, 0, 0, H, 0, kind === 'pine' ? 0.32 : 0.28, 0.05, 7);
+    const crown0 = kind === 'pine' ? H * 0.55 : H * 0.12, rMax = kind === 'cypress' ? 1.3 : kind === 'pine' ? 3.4 : 3.6;
+    for (let k = 0; k < (kind === 'cypress' ? 70 : 90); k++) { const t = R0(), y = crown0 + t * (H - crown0), r = (kind === 'pine' ? Math.sin(Math.PI * (0.25 + 0.75 * (1 - t))) * 0.9 + 0.1 : (1 - t) * 0.95 + 0.05) * rMax * (0.55 + R0() * 0.5), a = R0() * 6.283, w = kind === 'cypress' ? 1.6 : 2.4 + (1 - t) * 1.6;
+      card(Math.cos(a) * r, y, Math.sin(a) * r, w, w * 0.8, 0, y + 0.6, 0, 1.1 + R0() * 0.4); if (kind !== 'cypress' && k % 3 === 0 && t < 0.8) cyl(0, y, 0, Math.cos(a) * r * 0.9, y - 0.3, Math.sin(a) * r * 0.9, 0.06, 0.02, 4); } }
+  else if (kind === 'palm') { H = 12; let px = 0, pz = 0; const lean = R0() * 6.283, segs = 6; for (let k = 0; k < segs; k++) { const y0 = k / segs * H, y1 = (k + 1) / segs * H, b0 = Math.pow(k / segs, 2) * 1.6, b1 = Math.pow((k + 1) / segs, 2) * 1.6; cyl(Math.cos(lean) * b0, y0, Math.sin(lean) * b0, Math.cos(lean) * b1, y1, Math.sin(lean) * b1, 0.26 - k * 0.015, 0.25 - (k + 1) * 0.015, 7); px = Math.cos(lean) * b1; pz = Math.sin(lean) * b1; }
+    for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283 + R0() * 0.3, L = 4.6 + R0() * 1.2, b = lP.length / 3, dx = Math.cos(a), dz = Math.sin(a), droop = 0.55 + R0() * 0.4; // a frond: a long card bending down
+      for (let s = 0; s <= 4; s++) { const t = s / 4, x0 = px + dx * L * t, z0 = pz + dz * L * t, y0 = H + Math.sin(t * Math.PI * 0.8) * 1.0 - t * t * L * droop; for (const e of [-1, 1]) { lP.push(x0 - dz * e * 0.9 * (1 - t * 0.5), y0, z0 + dx * e * 0.9 * (1 - t * 0.5)); lN.push(dx * 0.3, 0.9, dz * 0.3); lU.push((e + 1) / 2, t); } if (s < 4) { const j = b + s * 2; lI.push(j, j + 1, j + 3, j, j + 3, j + 2); } } } }
+  else { // broadleaf: oak, birch, poplar, bush
+    const P = { oak: [9, 0.38, 6.5, 4.3, 3.2, 110], birch: [12, 0.2, 5.2, 2.8, 5.5, 90], poplar: [17, 0.3, 3.0, 1.8, 7.5, 100], bush: [2.2, 0.08, 1.8, 1.4, 0.5, 40] }[kind] || [9, 0.38, 6.5, 4.3, 3.2, 110];
+    const [h, r0, cy0, cr, ch, nc] = P; H = h; const cyC = Math.max(cy0, h - ch * 0.95); cyl(0, 0, 0, 0, Math.min(h * 0.7, cyC + ch * 0.3), 0, r0, r0 * 0.45, 7);
+    for (let k = 0; k < (kind === 'bush' ? 0 : 6); k++) { const a = k / 6 * 6.283 + R0(), y0 = cyC - ch * 0.4 + R0() * ch * 0.4; cyl(0, y0, 0, Math.cos(a) * cr * 0.75, y0 + ch * 0.45, Math.sin(a) * cr * 0.75, r0 * 0.35, r0 * 0.1, 5); }
+    for (let k = 0; k < nc; k++) { const u = R0() * 2 - 1, a = R0() * 6.283, rr = Math.cbrt(0.35 + R0() * 0.65), s = Math.sqrt(1 - u * u), x = Math.cos(a) * s * cr * rr, z = Math.sin(a) * s * cr * rr, y = cyC + u * ch * rr; const w = (kind === 'bush' ? 1.2 : kind === 'birch' ? 1.8 : 2.6) * (0.8 + R0() * 0.5); card(x, y, z, w, w, 0, cyC, 0, (R0() - 0.5) * 1.2); } }
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tP, 3)); tg.setAttribute('normal', new THREE.Float32BufferAttribute(tN, 3)); tg.setIndex(tI);
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lP, 3)); lg.setAttribute('normal', new THREE.Float32BufferAttribute(lN, 3)); lg.setAttribute('uv', new THREE.Float32BufferAttribute(lU, 2)); lg.setIndex(lI);
+  const bark = kind === 'birch' ? 0xd9d6cc : kind === 'palm' ? 0x8a7650 : 0x5a4330;
+  return TREEC[kind] = { tg, lg, H, bark, tex: leafTex(kind) };
+}
+function treesInto(s, list) { // list: [kind, x, y, z, scale, turn]; instanced by kind; every tree a little different in size and colour
+  const by = {}; for (const t of list) (by[t[0]] = by[t[0]] || []).push(t);
+  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(), YA = new THREE.Vector3(0, 1, 0);
+  for (const [kind, L] of Object.entries(by)) { const T = treeShape(kind), trunk = new THREE.InstancedMesh(T.tg, new THREE.MeshStandardMaterial({ color: T.bark, roughness: 0.95 }), L.length),
+      leaves = new THREE.InstancedMesh(T.lg, new THREE.MeshStandardMaterial({ map: T.tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, transparent: false }), L.length);
+    L.forEach(([, x, y, z, k, a], j) => { Q.setFromAxisAngle(YA, a); M4.compose(V.set(x, y - 0.05, z), Q, S.set(k, k, k)); trunk.setMatrixAt(j, M4); leaves.setMatrixAt(j, M4); const v = seeded(hashStr(x.toFixed(1) + z.toFixed(1)))(); leaves.setColorAt(j, C.setRGB(0.82 + v * 0.3, 0.88 + v * 0.22, 0.8 + v * 0.2)); });
+    trunk.castShadow = leaves.castShadow = true; leaves.receiveShadow = true; s.add(trunk); s.add(leaves); }
+}
+// ----- models from the Poly Haven gallery (free, photo-scanned): fetched when a track uses them, each loaded once and copied -----
+const PHM = {};
+function phLoader() { if (THREE.GLTFLoader) return Promise.resolve(); if (phLoader.p) return phLoader.p;
+  return phLoader.p = new Promise((res, rej) => { const urls = ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js', 'https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js'];
+    const go = k => { if (k >= urls.length) { phLoader.p = null; rej(new Error('The 3D model loader didn’t download')); return; } const sc = document.createElement('script'); sc.src = urls[k]; sc.onload = () => THREE.GLTFLoader ? res() : go(k + 1); sc.onerror = () => go(k + 1); document.head.appendChild(sc); }; go(0); }); }
+function phModel(id) { if (!/^[a-z0-9_]{2,60}$/i.test(id)) return Promise.reject(new Error('bad id')); if (PHM[id]) return PHM[id];
+  return PHM[id] = (async () => { await phLoader(); const r = await fetch('https://api.polyhaven.com/files/' + id); if (!r.ok) throw new Error('Poly Haven: ' + r.status); const j = await r.json(), g = j.gltf && (j.gltf['1k'] || Object.values(j.gltf)[0]), f = g && g.gltf; if (!f || !/^https:\/\/dl\.polyhaven\.org\//.test(f.url)) throw new Error('no glTF');
+    const inc = f.include || {}, keys = Object.keys(inc), mgr = new THREE.LoadingManager(); mgr.setURLModifier(u => { const k = keys.find(p => u.endsWith('/' + p) || u === p); return k ? inc[k].url : u; });
+    const gl = await new Promise((ok, no) => new THREE.GLTFLoader(mgr).load(f.url, ok, undefined, no)), root = gl.scene; root.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return root; })()
+    .catch(e => { delete PHM[id]; throw e; }); }
+// ----- the other decorations: hedges, rocks, flags, fences, cones, lamps, benches -----
+function decoObj(s, o, x, y, z, a, steel, mat) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = -a; s.add(g); const col = o.col != null ? +o.col : null;
+  if (o.t === 'hedge') { const L = clamp(+o.len || 20, 2, 200), h = clamp(+o.h || 1.6, 0.5, 4), m = new THREE.MeshStandardMaterial({ map: leafTex('bush'), alphaTest: 0.45, side: THREE.DoubleSide, color: 0xbfd8a8, roughness: 0.9 });
+    gBox(g, mat(0x2f4d22), -L / 2, L / 2, 0, h * 0.85, -0.45, 0.45); for (let k = 0; k < Math.round(L / 0.9); k++) for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.4, h * 1.05), m); p.position.set(-L / 2 + (k + 0.5) * 0.9, h * 0.5, sd * 0.47); g.add(p); } const top = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.2), m); top.rotation.x = -Math.PI / 2; top.position.y = h * 0.86; g.add(top); }
+  else if (o.t === 'rock') { const R = clamp(+o.r || 1.5, 0.3, 12), geo = new THREE.IcosahedronGeometry(1, 1), p = geo.attributes.position, R0 = seeded(hashStr(x + ':' + z)); for (let k = 0; k < p.count; k++) { const f = 0.75 + R0() * 0.5; p.setXYZ(k, p.getX(k) * f, Math.max(-0.2, p.getY(k)) * f * 0.7, p.getZ(k) * f); } geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col ?? 0x8b8577, roughness: 0.95, flatShading: true })); m.scale.setScalar(R); m.castShadow = m.receiveShadow = true; g.add(m); }
+  else if (o.t === 'flags') { const L = clamp(+o.len || 20, 2, 200), N = Math.max(1, Math.round(L / 4)), cs = [0xc9302a, 0x1f5fa8, 0xf2c230, 0x2e8b57, 0xffffff]; for (let k = 0; k < N; k++) { const px = -L / 2 + (k + 0.5) * L / N; gBox(g, steel, px - 0.04, px + 0.04, 0, 6, -0.04, 0.04); const f = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), new THREE.MeshStandardMaterial({ color: col ?? cs[k % cs.length], side: THREE.DoubleSide, roughness: 0.8 })); f.position.set(px + 0.82, 5.4, 0); f.rotation.y = 0.25; g.add(f); } }
+  else if (o.t === 'fence') { const L = clamp(+o.len || 20, 2, 300), wood = (o.k || 'wood') === 'wood', m = wood ? mat(col ?? 0x8a6a45) : steel; for (let px = -L / 2; px <= L / 2 + 0.01; px += 2.5) gBox(g, m, px - 0.06, px + 0.06, 0, 1.2, -0.06, 0.06); for (const yy of wood ? [0.45, 0.95] : [0.3, 0.7, 1.1]) gBox(g, m, -L / 2, L / 2, yy - 0.05, yy + 0.05, -0.03, 0.03); }
+  else if (o.t === 'cones') { const L = clamp(+o.len || 10, 1, 100), N = Math.max(1, Math.round(L / 1.5)), im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.18, 0.7, 10), new THREE.MeshStandardMaterial({ color: 0xff6a13, roughness: 0.6 }), N), M4 = new THREE.Matrix4(); for (let k = 0; k < N; k++) im.setMatrixAt(k, M4.makeTranslation(-L / 2 + (k + 0.5) * L / N, 0.35, 0)); im.castShadow = true; g.add(im); }
+  else if (o.t === 'lamp') { const hh = clamp(+o.h || 8, 3, 20); gBox(g, steel, -0.09, 0.09, 0, hh, -0.09, 0.09); gBox(g, steel, -0.05, 1.4, hh - 0.08, hh, -0.05, 0.05); gBox(g, new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xffe2a0, emissiveIntensity: 0.9 }), 1.0, 1.6, hh - 0.25, hh - 0.08, -0.18, 0.18); }
+  else if (o.t === 'bench') { const L = clamp(+o.len || 2, 1, 20), w = mat(col ?? 0x8a6a45); gBox(g, w, -L / 2, L / 2, 0.42, 0.48, -0.25, 0.25); gBox(g, w, -L / 2, L / 2, 0.55, 0.9, 0.2, 0.26); for (const px of [-L / 2 + 0.1, L / 2 - 0.1]) gBox(g, steel, px - 0.04, px + 0.04, 0, 0.45, -0.22, 0.22); }
+  else if (o.t === 'ph') { const sc = clamp(+o.s || 1, 0.05, 20); g.scale.setScalar(sc); phModel(String(o.id || '')).then(m => { if (g.parent) g.add(m.clone()); }).catch(e => { if (typeof console !== 'undefined') console.warn('gallery model', o.id, e && e.message); }); }
+}
 // things placed in the track editor: stands, trees, tyre stacks, tents, towers, boards, buildings and bridges over the track (to look at: the barriers are what you hit)
 function trackObjs(s, tr, gy, steel) {
   const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), conc = new THREE.MeshStandardMaterial({ color: 0x9a9da2, flatShading: true });
   const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }), signT = (txt, bg, fg, w = 512, h = 128) => canvasTex(w, h, (x, W2, H2) => { x.fillStyle = bg; x.fillRect(0, 0, W2, H2); x.fillStyle = fg; x.font = `bold ${Math.round(H2 * 0.55)}px sans-serif`; x.textAlign = 'center'; x.fillText(String(txt || '').slice(0, 24).toUpperCase(), W2 / 2, H2 * 0.7); });
-  const trees = [];
+  const trees = [], rtrees = [];
   for (const o of tr.obj) {
     const x = +o.x || 0, z = +o.z || 0, a = +o.a || 0, y = gy(x, z), col = o.col != null ? +o.col : 0xc63a33;
     const grp = () => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = -a; s.add(g); return g; };
     if (o.t === 'stand') makeStand(s, new THREE.Vector3(x, y, z), -a, 1, clamp(+o.len || 60, 10, 300), [conc, steel, mat(col)], clamp(Math.round(+o.rows || 8), 2, 20));
+    else if (o.t === 'trees' && TREEK[o.k] || o.t === 'trees' && o.k === 'mix') { const r = clamp(+o.r || 30, 4, 300), N = clamp(Math.round(+o.n || 20), 1, 400), R0 = seeded(hashStr(x + ':' + z)), mix = ['oak', 'birch', 'oak', 'poplar', 'pine', 'bush'];
+      for (let k = 0; k < N; k++) { const ang = R0() * 6.283, d = Math.sqrt(R0()) * r, px = x + Math.cos(ang) * d, pz = z + Math.sin(ang) * d, kd = o.k === 'mix' ? mix[Math.floor(R0() * mix.length)] : o.k; rtrees.push([kd, px, gy(px, pz), pz, (0.75 + R0() * 0.5) * clamp(+o.sc || 1, 0.3, 3), R0() * 6.283]); } }
+    else if (o.t === 'tree') rtrees.push([TREEK[o.k] ? o.k : 'oak', x, y, z, clamp(+o.h || 0, 0, 60) ? clamp(+o.h, 1, 60) / treeShape(TREEK[o.k] ? o.k : 'oak').H : 1, a]);
+    else if (['hedge', 'rock', 'flags', 'fence', 'cones', 'lamp', 'bench', 'ph'].includes(o.t)) decoObj(s, o, x, y, z, a, steel, mat);
     else if (o.t === 'trees') { const r = clamp(+o.r || 30, 4, 300), N = clamp(Math.round(+o.n || 20), 1, 400), R0 = seeded(hashStr(x + ':' + z)); for (let k = 0; k < N; k++) { const ang = R0() * 6.283, d = Math.sqrt(R0()) * r, px = x + Math.cos(ang) * d, pz = z + Math.sin(ang) * d; trees.push([px, gy(px, pz), pz, 0.7 + R0() * 0.9]); } }
     else if (o.t === 'tyres') { const g = grp(), L = clamp(+o.len || 8, 1, 80), tm = new THREE.MeshStandardMaterial({ roughness: 0.85, color: 0x1d1e20 }), N = Math.round(L / 0.66), im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.25, 9), tm, N * 3); let k = 0; for (let i = 0; i < N; i++) for (let h = 0; h < 3; h++) im.setMatrixAt(k++, M4.makeTranslation(-L / 2 + i * 0.66 + 0.33, 0.125 + h * 0.25, 0)); im.castShadow = true; g.add(im); }
     else if (o.t === 'tent') { const g = grp(), w = clamp(+o.w || 10, 3, 60), d = clamp(+o.d || 8, 3, 60); gBox(g, mat(0xf2f2ee), -w / 2, w / 2, 0, 2.6, -d / 2, d / 2); const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) / 2, 2.2, 4, 1, false, Math.PI / 4), mat(col)); roof.scale.set(w / Math.hypot(w, d) * Math.SQRT2, 1, d / Math.hypot(w, d) * Math.SQRT2); roof.position.y = 3.7; g.add(roof); }
@@ -10773,6 +10852,7 @@ function trackObjs(s, tr, gy, steel) {
   }
   if (trees.length) { const fol = new THREE.InstancedMesh(new THREE.ConeGeometry(2.2, 6.5, 7), new THREE.MeshStandardMaterial({ color: 0x3f6b35, flatShading: true }), trees.length), tk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.28, 2, 6), new THREE.MeshStandardMaterial({ color: 0x5a3d26 }), trees.length);
     trees.forEach(([px, py, pz, k], j) => { fol.setMatrixAt(j, M4.compose(V.set(px, py + 3.2 * k + 1.8, pz), Q, S.set(k, k, k))); tk.setMatrixAt(j, M4.compose(V.set(px, py + k, pz), Q, S.set(k, k, k))); }); fol.castShadow = true; s.add(fol); s.add(tk); }
+  if (rtrees.length) treesInto(s, rtrees);
 }
 // ----- dressing a circuit: tyre walls at the corners, armco or concrete and catch fences elsewhere, gravel traps,
 // a rubbered racing line, a pit lane with its wall and garages, marshal posts, braking boards and hoardings -----
@@ -10813,6 +10893,7 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
   // the pit straight: as far as it stays straight either side of the line, on the side away from the grandstand
   let pb = 0; while (pb < 110 && Math.abs(ks[(n - pb - 1) % n]) < 1 / 320) pb++;
   let pf = 0; while (pf < 120 && Math.abs(ks[pf]) < 1 / 320) pf++;
+  if (Number.isFinite(tr.pitA)) pb = clamp(Math.round(tr.pitA / tr.step), 15, Math.floor(n * 0.4)); if (Number.isFinite(tr.pitB)) pf = clamp(Math.round(tr.pitB / tr.step), 15, Math.floor(n * 0.4)); // set in the track editor: where the pit lane leaves the track and where it joins again
   const pitSd = tr.pitSd || -outS, pit = new Set(), wall = new Set(), wallQ = W + 2.5, pitIn = W + 3.2, pitOut = W + 10.4;
   if (tr.pit !== 0 && pb + pf > 60) { for (let k = -pb; k <= pf; k++) pit.add((k + n) % n); for (let k = -pb + 16; k <= pf - 16; k++) wall.add((k + n) % n); }
   const limP = Float32Array.from(rP), limN = Float32Array.from(rN), gravel = new Int8Array(n), kerb = new Uint8Array(n);
@@ -10820,7 +10901,8 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
     if (pit.has(i)) (pitSd > 0 ? limP : limN)[i] = pitOut; if (ext[i] && !(pit.has(i) && ext[i] === pitSd)) gravel[i] = ext[i]; kerb[i] = kerbOn(tr, i) ? 1 : 0;
     const gf = tr.gravF ? tr.gravF[i] : 0; if (gf === 1) gravel[i] = 0; else if (gf > 1) { const sd = gf === 2 ? -1 : 1; gravel[i] = pit.has(i) && sd === pitSd ? 0 : sd; } // set in the editor: none, or on the left or right
   }
-  s.userData.trk = { limP, limN, gravel, kerb, pit, pitSd, wall, wallQ };
+  const pitRun = pit.size ? [(n - pb) % n, pb + pf + 1] : null, boxes = pit.size && Array.isArray(tr.boxes) ? tr.boxes.map(b => ({ ...b, i: ((Math.round(b.at / tr.step) % n) + n) % n })).filter(b => pit.has(b.i)) : [];
+  s.userData.trk = { limP, limN, gravel, kerb, pit, pitSd, wall, wallQ, boxes, pitRun, pitLim: tr.pitLim, pitPen: tr.pitPen };
   const side = (sd, fn) => { const fl = new Uint8Array(n); for (let i = 0; i < n; i++) fl[i] = fn(i) ? 1 : 0; return runsOf(fl, n); };
   const Rq = (i, sd) => sd > 0 ? limP[i] : limN[i];
   // gravel traps
@@ -10888,12 +10970,12 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
     const yel = new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.7, side: THREE.DoubleSide });
     for (const [y0, y1, q0, q1, mt] of [[0, 1.05, wallQ - 0.3, wallQ - 0.3, conc], [0, 1.05, wallQ + 0.3, wallQ + 0.3, conc], [1.05, 1.05, wallQ - 0.3, wallQ + 0.3, conc], [1.05, 3.6, wallQ, wallQ, fence], [0.02, 0.18, wallQ - 0.31, wallQ - 0.31, yel], [0.02, 0.18, wallQ + 0.31, wallQ + 0.31, yel]])
       s.add(new THREE.Mesh(ribbon(tr, wr, i => [PQ(tr, i, sd * q0, y0), PQ(tr, i, sd * q1, y1)], mt === fence ? 0.15 : 4), mt));
-    const bays = []; for (const [st, len] of pr) for (let k = 14; k < len - 14; k += 3) bays.push((st + k) % n);
+    const bays = [], bx = s.userData.trk.boxes; if (bx.length) for (const b of bx) bays.push(b.i); else for (const [st, len] of pr) for (let k = 14; k < len - 14; k += 3) bays.push((st + k) % n);
     const bw = new THREE.InstancedMesh(new THREE.BoxGeometry(5.9, 4.4, 7), new THREE.MeshStandardMaterial({ color: 0xe9ebee, roughness: 0.8 }), bays.length), door = new THREE.InstancedMesh(new THREE.BoxGeometry(4.8, 3.3, 0.2), new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.9 }), bays.length), band = new THREE.InstancedMesh(new THREE.BoxGeometry(5.9, 0.5, 0.25), new THREE.MeshStandardMaterial({ roughness: 0.6 }), bays.length);
     const qu = new THREE.Quaternion(), V = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), teams = [0xc9302a, 0x1f5fa8, 0xf2c230, 0x2e8b57, 0x7a3fa0, 0xe07a1f];
     bays.forEach((i, k) => {
       qu.setFromAxisAngle(YAX, -Math.atan2(tr.tz[i], tr.tx[i])); const P = (q, y) => { const p = PQ(tr, i, sd * q, y); return V.set(p[0], p[1], p[2]); };
-      bw.setMatrixAt(k, M4.compose(P(pitOut + 4.1, 2.2), qu, S1)); door.setMatrixAt(k, M4.compose(P(pitOut + 0.62, 1.65), qu, S1)); band.setMatrixAt(k, M4.compose(P(pitOut + 0.55, 3.75), qu, S1)); band.setColorAt(k, cc.set(teams[Math.floor(k / 2) % teams.length]));
+      bw.setMatrixAt(k, M4.compose(P(pitOut + 4.1, 2.2), qu, S1)); door.setMatrixAt(k, M4.compose(P(pitOut + 0.62, 1.65), qu, S1)); band.setMatrixAt(k, M4.compose(P(pitOut + 0.55, 3.75), qu, S1)); band.setColorAt(k, cc.set(bx.length ? (bx[k].col ?? teams[k % teams.length]) : teams[Math.floor(k / 2) % teams.length]));
     });
     for (const o of [bw, door, band]) { o.castShadow = o === bw; s.add(o); }
     if (bays.length) { const i = bays[Math.floor(bays.length / 2)], tw = new THREE.Group(), p = PQ(tr, i, sd * (pitOut + 5), 0); tw.position.set(p[0], p[1], p[2]); tw.rotation.y = -Math.atan2(tr.tz[i], tr.tx[i]); s.add(tw);
@@ -10901,7 +10983,13 @@ function dressCircuit(id, tr, s, W, R, x0, x1, z0, z1) {
     const sign = (i, txt) => { const t = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.lineWidth = 12; x.strokeStyle = '#c9302a'; x.stroke(); x.fillStyle = '#111'; x.font = 'bold 54px sans-serif'; x.textAlign = 'center'; x.fillText(txt, 64, 82); });
       const b = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide })), p = PQ(tr, i, sd * (pitIn + 0.6), 1.9); b.position.set(p[0], p[1], p[2]); b.rotation.y = Math.PI / 2 - Math.atan2(tr.tz[i], tr.tx[i]); s.add(b);
       const pole = PQ(tr, i, sd * (pitIn + 0.6), 0); gBox(s, steel, pole[0] - 0.04, pole[0] + 0.04, pole[1], pole[1] + 1.3, pole[2] - 0.04, pole[2] + 0.04); };
-    sign((pr[0][0] + 6) % n, '60');
+    if (tr.pitLim !== 0) sign((pr[0][0] + 6) % n, String(tr.pitLim || 60));
+    for (const b of bx) { // each pit box: its painted bay on the lane, and its name over the garage
+      const i = b.i, c = new THREE.Color(b.col ?? 0xffffff), bm = new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, side: THREE.DoubleSide }), b3 = Math.round(3 / tr.step), rr = [[(i - b3 + n) % n, 2 * b3]];
+      for (const [q0, q1] of [[pitIn + 0.4, pitIn + 0.6], [pitOut - 0.6, pitOut - 0.4]]) s.add(new THREE.Mesh(ribbon(tr, rr, j => [PQ(tr, j, sd * q0, 0.035), PQ(tr, j, sd * q1, 0.035)], 4), bm));
+      for (const e of [(i - b3 + n) % n, (i + b3) % n]) s.add(new THREE.Mesh(ribbon(tr, [[e, 1]], j => [PQ(tr, j, sd * (pitIn + 0.4), 0.036), PQ(tr, j, sd * (pitOut - 0.4), 0.036)], 4), bm));
+      if (b.n) { const t = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#' + c.getHexString(); x.fillRect(0, 0, w, h); x.fillStyle = c.getHSL({}).l > 0.6 ? '#111' : '#fff'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.fillText(String(b.n).slice(0, 16).toUpperCase(), w / 2, 44); });
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide })), p = PQ(tr, i, sd * (pitOut + 0.45), 4.45); pl.position.set(p[0], p[1], p[2]); pl.rotation.y = Math.PI / 2 - Math.atan2(tr.tz[i], tr.tx[i]); s.add(pl); } }
   }
   // hoardings along the straights and braking boards before the big stops
   const adM = ADS.map((t, k) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6, map: canvasTex(256, 48, (x, w, h) => { x.fillStyle = ['#1c5499', '#c9302a', '#1d1e20', '#f2c230', '#2e8b57', '#e9ebee'][k]; x.fillRect(0, 0, w, h); x.fillStyle = k === 3 || k === 5 ? '#1d1e20' : '#fff'; x.font = 'bold 30px sans-serif'; x.textAlign = 'center'; x.fillText(t, w / 2, 35); }) }));
@@ -12119,7 +12207,7 @@ function crossLine(D, o, f0, f1, isMe) { // detect the start/finish line and cou
     if (!o.cp) return; o.cp = false;
     if (o.lapStart != null) { const lt = D.t - o.lapStart; o.laps.push(lt); if (isMe) { const best = Math.min(...o.laps); dmsg('Lap ' + o.laps.length + ': ' + fmtT(lt) + (lt <= best && o.laps.length > 1 ? ' · best' : ''), 2.5); } }
     o.lapStart = D.t; o.cross++;
-    if (D.race && o.cross > D.race.laps && !o.fin) { o.fin = D.t - D.t0; if (isMe) D.myPos = 1 + D.ais.filter(a => a.fin).length; }
+    if (D.race && o.cross > D.race.laps && !o.fin) { o.fin = D.t - D.t0; if (isMe) D.myPos = D.pen ? standings(D).findIndex(x => x.me) + 1 : 1 + D.ais.filter(a => a.fin).length; }
     if (isMe && D.race && o.cross === D.race.laps) dmsg('Last lap!', 2);
   }
 }
@@ -12248,8 +12336,18 @@ function circFrame(dt) {
   // what leaks out after a hit: steam from a holed radiator, oil from a cracked sump
   if (D.leak > 0 && car.fl.cool.l > 0.02 && s.temp > 50) { D.steamT = (D.steamT || 0) - dt; if (D.steamT <= 0) { D.steamT = 0.09; fxPuff(D.C, D.px + ch * (D.g.xF - 0.35), (D.py || 0) + D.g.yn * 0.9, D.pz + sh * (D.g.xF - 0.35), ch * v * 0.6, sh * v * 0.6, false, 0xffffff); } }
   if (D.oilLeak > 0 && car.fl.oil.l > 0) { car.fl.oil.l = Math.max(0, car.fl.oil.l - D.oilLeak * dt); D.oilChk = (D.oilChk || 0) - dt; if (D.oilChk <= 0) { D.oilChk = 2; reAnalyze(D); if (car.fl.oil.l < 0.3) dynNote(D, 'oillow', 3, 'Oil pressure light on — the sump has drained out through the crack. Stop before it seizes'); } }
-  // the pit lane: stop in it, off the gas, and the crew fills the tank (charged at the end of the session)
-  if (sf === 'pit' && Math.abs(s.v) < 0.3 && D.inT < 0.1) { const f = fuelL(car), room = A.tank - f, cash = G.money - (D.pitFuel || 0) * FUELP; if (room > 0.1 && cash > 1) { const add = Math.min(room, (A.quickFill ? 4.5 : 1.6) * dt, cash / FUELP); car.fuel = f + add; A.kg += add * FUELD; D.pitFuel = (D.pitFuel || 0) + add; s.fuelW = car.fuel < A.tank * 0.1 ? s.fuelW : 0; s.starveW = 0; if (D.msgT <= 0.1) dmsg('Refuelling — ' + Math.round(car.fuel) + ' of ' + A.tank + ' litres', 0.4); } }
+  // the pit lane: stop in it (in a pit box, if the track has them), off the gas, and the crew does what that box offers: fuel, new tyres, a quick repair (charged at the end of the session)
+  { const PK = D.C, pn = tr.n; if (sf === 'pit') { const lim = PK.pitLim, run = PK.pitRun, rel = run ? (D.hint - run[0] + pn) % pn : 0;
+      if (lim > 0 && run && rel > 20 && rel < run[1] - 15 && Math.abs(s.v) * 3.6 > lim + 3 && !D.pitSpd) { D.pitSpd = 1; const pen = PK.pitPen ?? 5; if (D.race && pen > 0) { D.pen = (D.pen || 0) + pen; dmsg(`Speeding in the pit lane (limit ${lim} km/h): +${pen} s`, 2.6); } else dmsg(`Speeding in the pit lane: the limit is ${lim} km/h`, 2); } }
+    else D.pitSpd = 0;
+    if (Math.abs(s.v) > 2) { D.pitStay = 0; D.pitTy = D.pitFix = 0; }
+    const bx = PK.boxes || [], bb = bx.length && sf === 'pit' ? bx.find(o => Math.min((D.hint - o.i + pn) % pn, (o.i - D.hint + pn) % pn) * tr.step <= 3.5) : null;
+    if (sf === 'pit' && Math.abs(s.v) < 0.3 && D.inT < 0.1) {
+      if (bx.length && !bb) { if (D.msgT <= 0.1) dmsg('Stop in a pit box to be served', 0.5); }
+      else { const sp = bb ? clamp(+bb.sp || 1, 0.3, 3) : 1, pr = bb ? clamp(bb.pr ?? 1, 0, 5) : 1; D.pitStay = (D.pitStay || 0) + dt;
+        if (!bb || bb.f !== 0) { const f = fuelL(car), room = A.tank - f, cash = G.money - (D.pitFuelC || 0) - (D.pitCost || 0); if (room > 0.1 && cash > 1) { const add = Math.min(room, (A.quickFill ? 4.5 : 1.6) * sp * dt, cash / Math.max(0.01, FUELP * pr)); car.fuel = f + add; A.kg += add * FUELD; D.pitFuel = (D.pitFuel || 0) + add; D.pitFuelC = (D.pitFuelC || 0) + add * FUELP * pr; s.fuelW = car.fuel < A.tank * 0.1 ? s.fuelW : 0; s.starveW = 0; if (D.msgT <= 0.1) dmsg('Refuelling — ' + Math.round(car.fuel) + ' of ' + A.tank + ' litres', 0.4); } }
+        if (bb && bb.t && !D.pitTy && D.pitStay > 4 / sp) { D.pitTy = 1; let cost = 0; for (const w of D.w) { const t = car.parts['tire_' + w.k]; if (!t) continue; cost += (tierOf(t).p || 60) * pr; w.wear = w.c0 - 1; w.punct = false; w.T = w.Tc = (DV.tAmb || 20) + 25; } D.pitCost = (D.pitCost || 0) + cost; D.pitWhat = (D.pitWhat || []).concat('new tyres'); dmsg('New tyres fitted', 1.6); }
+        if (bb && bb.r && !D.pitFix && D.pitStay > 7 / sp) { D.pitFix = 1; car.al = 1; D.pullS = 0; D.leak = 0; D.oilLeak = 0; for (const w of D.w) if (w.punct && car.parts['tire_' + w.k]) { w.punct = false; w.wear = Math.min(w.wear, w.c0 - 0.3); } D.pitCost = (D.pitCost || 0) + 180 * pr; D.pitWhat = (D.pitWhat || []).concat('repair'); dmsg('Quick repair done: steering straight, leaks stopped, punctures fixed', 2); } } } }
   // laps
   const l3 = locate(tr, D.px, D.pz, D.hint), f0 = D.f; D.f = l3.f; D.hint = l3.i;
   const nLaps = D.laps.length;
@@ -12318,7 +12416,7 @@ function circFrame(dt) {
   gfxDraw(D.C.scene, SC.dcam); mirDraw(D, D.C.scene);
 }
 function standings(D) { // everyone, leader first
-  const tr = D.circ, all = [{ me: 1, n: 'You', car: D.car, cross: D.cross, f: D.f, fin: D.fin, laps: D.laps }, ...D.ais.map(a => ({ n: a.who, car: a.car, cross: a.cross, f: a.f, fin: a.fin, laps: a.laps, dnf: a.dnf }))];
+  const tr = D.circ, all = [{ me: 1, n: D.pen ? 'You (+' + D.pen + ' s)' : 'You', car: D.car, cross: D.cross, f: D.f, fin: D.fin != null ? D.fin + (D.pen || 0) : D.fin, laps: D.laps }, ...D.ais.map(a => ({ n: a.who, car: a.car, cross: a.cross, f: a.f, fin: a.fin, laps: a.laps, dnf: a.dnf }))];
   return all.sort((a, b) => (a.fin != null && b.fin != null) ? a.fin - b.fin : (a.fin != null) ? -1 : (b.fin != null) ? 1 : raceProg(tr, b) - raceProg(tr, a));
 }
 function circHud(D) {
@@ -12842,9 +12940,11 @@ function trvOn(at) {
 function trvBar() {
   const el = $('#trv'), S = TRVE.sel || {}, ed = TRVE.on, m = TRVE.mode, np = (S.pts || []).length, w = S.w, WT = [['0', 'Auto'], ['1', 'Armco'], ['2', 'Tyres'], ['3', 'Concrete'], ['4', 'Wall + fence'], ['5', 'Foam']];
   let eh = '';
-  if (ed) { eh = `<span class="seg"><button data-e="look" class="${m === 'look' ? 'on' : ''}">👁 Look</button><button data-e="pts" class="${m === 'pts' ? 'on' : ''}">● Points</button><button data-e="walls" class="${m === 'walls' ? 'on' : ''}" ${S.walls ? '' : 'disabled'}>▥ Walls</button></span>`;
+  if (ed) { eh = `<span class="seg"><button data-e="look" class="${m === 'look' ? 'on' : ''}">👁 Look</button><button data-e="pts" class="${m === 'pts' ? 'on' : ''}">● Points</button><button data-e="walls" class="${m === 'walls' ? 'on' : ''}" ${S.walls ? '' : 'disabled'}>▥ Walls</button><button data-e="objs" class="${m === 'objs' ? 'on' : ''}" ${S.ev ? 'disabled' : ''}>⌂ Objects</button><button data-e="pits" class="${m === 'pits' ? 'on' : ''}" ${S.pitsOK ? '' : 'disabled'}>⛽ Pits</button></span>`;
     if (S.ev) eh += '<span class="small">An event uses another track’s layout: open that track in the editor to change it.</span>';
     else if (m === 'pts') eh += `<span class="seg"><button data-e="add" class="${TRVE.arm === 'add' ? 'on' : ''}">＋ Add point</button><button data-e="del" ${np ? '' : 'disabled'}>Delete</button>${S.city ? '' : `<button data-e="hup" ${np ? '' : 'disabled'}>▲ 1 m</button><button data-e="hdn" ${np ? '' : 'disabled'}>▼ 1 m</button>`}<button data-e="undo">↶</button><button data-e="redo">↷</button></span><span class="small">${TRVE.arm === 'add' ? 'Tap the road where the new point goes' : np ? (np === 1 ? 'Point ' + ((S.pts[0] || 0) + 1) : np + ' points') + ' picked: drag a ball to move it · its settings are in the editor’s panel' : 'Tap a ball to pick a point, drag it to move it'}</span>`;
+    else if (m === 'objs') eh += `<span class="seg"><button data-e="oadd" class="${TRVE.arm === 'oadd' ? 'on' : ''}">＋ Add: ${esc(S.oadd || 'object')}</button><button data-e="orl" ${S.osel >= 0 ? '' : 'disabled'}>⟲</button><button data-e="orr" ${S.osel >= 0 ? '' : 'disabled'}>⟳</button><button data-e="odup" ${S.osel >= 0 ? '' : 'disabled'}>Copy</button><button data-e="odel" ${S.osel >= 0 ? '' : 'disabled'}>Delete</button><button data-e="undo">↶</button></span><span class="small">${TRVE.arm === 'oadd' ? 'Tap the ground to place it (again for more) · choose what in the editor’s Objects tab or gallery' : S.osel >= 0 ? esc(S.oname || 'Object') + ' picked: drag the diamond to move it · its settings are in the editor’s panel' : 'Tap a diamond to pick an object, drag it to move it'}</span>`;
+    else if (m === 'pits') eh += `<span class="seg"><button data-e="padd">＋ Add a pit box</button><button data-e="pdel" ${typeof S.psel === 'number' ? '' : 'disabled'}>Delete box</button><button data-e="undo">↶</button></span><span class="small">Drag the green ball (where the pit lane starts) and the red one (where it ends) along the track, and the boxes along the lane · each box’s crew is set in the editor’s Pits tab</span>`;
     else if (m === 'walls') eh += w ? `<span class="seg">${WT.map(([k, n]) => `<button data-wt="${k}" class="${+k === w.t ? 'on' : ''}">${n}</button>`).join('')}</span><span class="seg"><button data-e="wcut">✂ Cut here</button><button data-e="wjoinp" ${w.n < 2 ? 'disabled' : ''}>Join ◀</button><button data-e="wjoinn" ${w.n < 2 ? 'disabled' : ''}>Join ▶</button><button data-e="undo">↶</button></span><span class="small">${w.s === 'l' ? 'Left' : 'Right'} wall · ${w.n < 2 ? 'all the way round' : 'piece ' + (w.k + 1) + ' of ' + w.n} · ${Math.round(w.len || 0)} m (yellow) · tap a wall to pick another</span>` : '<span class="small">Tap a wall (left or right of the road) to pick that piece</span>';
     eh += '<span class="brk"></span>'; }
   el.innerHTML = `<b>3D view</b>${eh}<button data-v="start">Start line</button><button data-v="top">From above</button><button data-v="low">Low</button><button data-v="drive">Drive from the grid</button><button data-v="back" class="pri">${TRT0.viewOnly ? 'Close 3D' : 'Done'}</button>
@@ -12853,9 +12953,9 @@ function trvBar() {
   el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => trvEd(b.dataset.e)); el.querySelectorAll('[data-wt]').forEach(b => b.onclick = () => trvEdPost({ op: 'wset', v: +b.dataset.wt }));
 }
 function trvEd(v) {
-  if (v === 'look' || v === 'pts' || v === 'walls') { TRVE.mode = v; TRVE.arm = ''; trvMarks(); trvBar(); return; }
-  if (v === 'add') { TRVE.arm = TRVE.arm === 'add' ? '' : 'add'; trvBar(); return; }
-  const op = { del: { op: 'del' }, hup: { op: 'h', d: 1 }, hdn: { op: 'h', d: -1 }, undo: { op: 'undo' }, redo: { op: 'redo' }, wcut: { op: 'wcut' }, wjoinp: { op: 'wjoin', d: -1 }, wjoinn: { op: 'wjoin', d: 1 } }[v]; if (op) trvEdPost(op);
+  if (v === 'look' || v === 'pts' || v === 'walls' || v === 'objs' || v === 'pits') { TRVE.mode = v; TRVE.arm = ''; trvMarks(); trvBar(); trvEdPost({ op: 'mode', m: v }); return; }
+  if (v === 'add' || v === 'oadd') { TRVE.arm = TRVE.arm === v ? '' : v; trvBar(); return; }
+  const op = { del: { op: 'del' }, hup: { op: 'h', d: 1 }, hdn: { op: 'h', d: -1 }, undo: { op: 'undo' }, redo: { op: 'redo' }, wcut: { op: 'wcut' }, wjoinp: { op: 'wjoin', d: -1 }, wjoinn: { op: 'wjoin', d: 1 }, orl: { op: 'orot', d: -1 }, orr: { op: 'orot', d: 1 }, odup: { op: 'odup' }, odel: { op: 'odel' }, padd: { op: 'padd' }, pdel: { op: 'pdel' } }[v]; if (op) trvEdPost(op);
 }
 function trvAct(v) {
   const D = DV; if (!D || !D.free) return; const F = D.free, tr = D.circ;
@@ -12880,7 +12980,7 @@ const TRVK = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', Ar
 for (const ty of ['keydown', 'keyup']) document.addEventListener(ty, e => { if (!DV || !DV.free) return; const k = TRVK[e.code];
   if (k) { DV.free.keys[k] = ty === 'keydown' ? 1 : 0; e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (ty === 'keydown' && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (TRVE.arm) { TRVE.arm = ''; trvBar(); } else trvAct('back'); return; }
-  if (ty === 'keydown' && TRVE.on) { const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), op = (e.code === 'Delete' || e.code === 'Backspace') && TRVE.mode === 'pts' ? 'del' : c && k === 'z' ? (e.shiftKey ? 'redo' : 'undo') : c && k === 'y' ? 'redo' : '';
+  if (ty === 'keydown' && TRVE.on) { const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), op = (e.code === 'Delete' || e.code === 'Backspace') && TRVE.mode === 'pts' ? 'del' : (e.code === 'Delete' || e.code === 'Backspace') && TRVE.mode === 'objs' ? 'odel' : c && k === 'z' ? (e.shiftKey ? 'redo' : 'undo') : c && k === 'y' ? 'redo' : '';
     if (op) { e.preventDefault(); e.stopImmediatePropagation(); trvEdPost({ op }); } } }, true);
 window.addEventListener('blur', () => { if (DV && DV.free) DV.free.keys = {}; });
 let trvP = null;
@@ -12890,7 +12990,7 @@ function trvPtr() { // mouse and fingers on the 3D view
   const pan = (dx, dy) => { const F = DV.free, s2 = F.dist / Math.max(300, el.clientHeight) * 1.6, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw); F.x -= (sy * dx + cy * dy) * s2; F.z -= (-cy * dx + sy * dy) * s2; }; // the ground follows the finger
   el.addEventListener('pointerdown', e => { if (!DV || !DV.free) return; el.setPointerCapture(e.pointerId); trvP.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); last = trvP.size === 2 ? two() : null;
     if (trvP.size > 1) { if (TRVE.drag) { const h = TRVE.drag.h; h.m.position.set(h.x, h.y + 0.5, h.z); } TRVE.drag = TRVE.press = null; return; }
-    if (!TRVE.on || TRVE.mode === 'look' || e.button !== 0 || e.shiftKey && TRVE.mode !== 'pts') return; const h = TRVE.mode === 'pts' && !TRVE.arm ? trvHit(e.clientX, e.clientY) : null;
+    if (!TRVE.on || TRVE.mode === 'look' || e.button !== 0 || e.shiftKey && TRVE.mode !== 'pts') return; const h = TRVE.mode !== 'walls' && !TRVE.arm ? trvHit(e.clientX, e.clientY) : null;
     TRVE.press = { x: e.clientX, y: e.clientY, id: e.pointerId }; if (h) TRVE.drag = { h, moved: false, id: e.pointerId, add: e.shiftKey }; });
   el.addEventListener('pointermove', e => { if (!DV || !DV.free || !trvP.has(e.pointerId)) return; const p = trvP.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const F = DV.free;
     const Pr = TRVE.press, moved = Pr && Math.hypot(e.clientX - Pr.x, e.clientY - Pr.y) > (touchUI() ? 9 : 5);
@@ -12900,7 +13000,7 @@ function trvPtr() { // mouse and fingers on the 3D view
     if (p.b === 2 || p.b === 1 || e.shiftKey) pan(dx, dy); else { F.yaw += dx * 0.006; F.pitch = clamp(F.pitch + dy * 0.005, 0.03, 1.52); } });
   const up = e => { trvP.delete(e.pointerId); last = trvP.size === 2 ? two() : null; if (!DV || !DV.free) return;
     const Dg = TRVE.drag, Pr = TRVE.press; TRVE.drag = TRVE.press = null; if (e.type === 'pointercancel') { if (Dg) Dg.h.m.position.set(Dg.h.x, Dg.h.y + 0.5, Dg.h.z); return; }
-    if (Dg && Dg.id === e.pointerId) { if (Dg.moved && Dg.to) trvEdPost({ op: 'move', i: Dg.h.j, x: Math.round(Dg.to.x * 10) / 10, z: Math.round(Dg.to.z * 10) / 10 }); else trvEdPost({ op: 'sel', i: Dg.h.j, add: Dg.add }); return; }
+    if (Dg && Dg.id === e.pointerId) { const K = Dg.h.kind, X = Dg.to && Math.round(Dg.to.x * 10) / 10, Z = Dg.to && Math.round(Dg.to.z * 10) / 10; if (Dg.moved && Dg.to) trvEdPost(K === 'o' ? { op: 'omove', i: Dg.h.j, x: X, z: Z } : K === 'b' ? { op: 'pmove', k: Dg.h.j, x: X, z: Z } : { op: 'move', i: Dg.h.j, x: X, z: Z }); else trvEdPost(K === 'o' ? { op: 'osel', i: Dg.h.j } : K === 'b' ? { op: 'psel', k: Dg.h.j } : { op: 'sel', i: Dg.h.j, add: Dg.add }); return; }
     if (Pr && Pr.id === e.pointerId) trvTap(e); };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('contextmenu', e => { if (DV && DV.free) e.preventDefault(); });
@@ -12922,7 +13022,16 @@ function trvMarks() { // the handles (points) and the wall pieces, drawn over th
     S.hp.forEach((p, j) => { const l = locate(tr, p[0], p[1], 0), y = elevAt(tr, l.i, clamp(l.q, -tr.w / 2, tr.w / 2)), on = sel.has(j);
       const m = top(new THREE.Mesh(TRVM.sph, new THREE.MeshBasicMaterial({ color: j === 0 ? 0xf1c40f : on ? 0x2f7de1 : 0xe6edf5, opacity: 0.92 })), 1001); m.position.set(p[0], y + 0.5, p[1]); g.add(m);
       if (on) { const r = top(new THREE.Mesh(new THREE.RingGeometry(1.35, 1.75, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, opacity: 0.95 })), 1002); r.rotation.x = -Math.PI / 2; m.add(r); }
-      TRVE.hs.push({ j, m, y, x: p[0], z: p[1] }); }); }
+      TRVE.hs.push({ j, m, y, x: p[0], z: p[1], kind: 'p' }); }); }
+  if (!TRVM.oct) TRVM.oct = new THREE.OctahedronGeometry(1, 0);
+  if (TRVE.mode === 'objs' && Array.isArray(S.objs)) S.objs.forEach((p, j) => { const l = locate(tr, p[0], p[1], 0), y = elevAt(tr, l.i, clamp(l.q, -tr.w / 2, tr.w / 2)), on = S.osel === j;
+    const m = top(new THREE.Mesh(TRVM.oct, new THREE.MeshBasicMaterial({ color: on ? 0x2f7de1 : 0xff9f1a, opacity: 0.92 })), 1001); m.position.set(p[0], y + 1.2, p[1]); g.add(m);
+    if (on) { const r = top(new THREE.Mesh(new THREE.RingGeometry(1.35, 1.75, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, opacity: 0.95 })), 1002); r.rotation.x = -Math.PI / 2; m.add(r); }
+    TRVE.hs.push({ j, m, y: y + 0.7, x: p[0], z: p[1], kind: 'o' }); });
+  if (TRVE.mode === 'pits' && Array.isArray(S.pits)) S.pits.forEach(([k, x, z, col]) => { const l = locate(tr, x, z, 0), y = elevAt(tr, l.i, clamp(l.q, -tr.w / 2 - 12, tr.w / 2 + 12)), on = S.psel === k;
+    const m = top(new THREE.Mesh(k === 'in' || k === 'out' ? TRVM.sph : TRVM.oct, new THREE.MeshBasicMaterial({ color: k === 'in' ? 0x2ecc71 : k === 'out' ? 0xe74c3c : (col ?? 0xffffff), opacity: 0.95 })), 1001); m.position.set(x, y + 0.5, z); g.add(m);
+    if (on) { const r = top(new THREE.Mesh(new THREE.RingGeometry(1.35, 1.75, 32), new THREE.MeshBasicMaterial({ color: 0xf1c40f, side: THREE.DoubleSide, opacity: 0.95 })), 1002); r.rotation.x = -Math.PI / 2; m.add(r); }
+    TRVE.hs.push({ j: k, m, y, x, z, kind: 'b' }); });
   if (TRVE.mode === 'walls' && S.cuts && !tr.oval && !tr.city) { const N = S.N || tr.pts.length, edge = (i, sd) => (sd > 0 ? C.limP : C.limN)[i], at = (i, q) => [tr.c[i][0] - tr.tz[i] * q, tr.c[i][1] + tr.tx[i] * q];
     for (const s of ['l', 'r']) { const cuts = S.cuts[s] || [], sd = s === 'r' ? 1 : -1; if (cuts.length < 2) continue;
       for (const c of cuts) { const i = trvSAt(tr, c[0]), q = sd * edge(i, sd), p = at(i, q), m = top(new THREE.Mesh(TRVM.post, new THREE.MeshBasicMaterial({ color: 0xff3b30, opacity: 0.95 })), 1001); m.position.set(p[0], elevAt(tr, i, q), p[1]); g.add(m); TRVE.ps.push(m); } }
@@ -12944,6 +13053,8 @@ function trvHit(cx, cy) { const el = SC.r.domElement, r = el.getBoundingClientRe
 function trvTap(e) { const p = trvGround(e.clientX, e.clientY); if (!p) return;
   if (TRVE.mode === 'walls') { trvEdPost({ op: 'wsel', x: p.x, z: p.z }); return; }
   if (TRVE.arm === 'add') { TRVE.arm = ''; trvEdPost({ op: 'ins', x: p.x, z: p.z }); trvBar(); return; }
+  if (TRVE.arm === 'oadd') { trvEdPost({ op: 'oadd', x: p.x, z: p.z }); return; } // stays armed: tap again for another one
+  if (TRVE.mode === 'objs') { trvEdPost({ op: 'osel', i: -1 }); return; } if (TRVE.mode === 'pits') return;
   trvEdPost({ op: 'sel', i: -1 }); }
 function trvRebuild(def) { // the track changed in the editor: build it again, from the same camera
   const D = DV; if (!D || !D.free) return; const F = D.free, cam = { x: F.x, y: F.y, z: F.z, yaw: F.yaw, pitch: F.pitch, dist: F.dist }, mu = AU.muted; AU.muted = true; TRVE.busy = 1; const t0 = performance.now();

@@ -58,6 +58,8 @@ table.st{width:100%;border-collapse:collapse;font-size:13px}table.st td{padding:
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .card{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg3);display:flex;flex-direction:column;gap:6px}
 .card h4{margin:0;font-size:14px}.card .sm{font-size:12px;color:var(--dim)}.card svg{width:100%;height:90px;background:#0c141e;border-radius:6px}.card .btns{margin:0}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}.gal button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;font-size:11px;line-height:1.15}.gal button.on{outline:2px solid var(--acc,#2f7de1)}.gal img{width:100%;aspect-ratio:1;object-fit:contain;background:#1b2533;border-radius:4px}.gal span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.box{border:1px solid var(--line);border-radius:8px;padding:6px;margin:6px 0;display:flex;flex-direction:column;gap:4px}.box>.pair:first-child{flex-wrap:nowrap;align-items:center;gap:4px}.box>.pair:first-child>*{width:auto}.box input[type=color]{width:34px;flex:0 0 34px;padding:0}.box .bad.sm{flex:0 0 auto}.box.on{border-color:#f1c40f}.box .pair input[type=text]{flex:1;min-width:0}.box .pair input[type=number]{width:70px}.box label{display:inline-flex;gap:3px;align-items:center;margin-right:6px}
 #drive{position:fixed;inset:0;z-index:60;background:#000}#drive.dock{z-index:35;border-right:1px solid var(--line)}#drive[hidden]{display:none}#drive iframe{width:100%;height:100%;border:0;display:block}
 #exp{position:absolute;width:1px;height:1px;left:-9999px;border:0}
 #toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#20334b;border:1px solid var(--line);border-radius:10px;padding:8px 14px;z-index:70;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:90vw}#toast[hidden]{display:none}#toast.bad{border-color:var(--bad)}#toast.good{border-color:var(--ok)}
@@ -173,10 +175,13 @@ const THEMES = { country: 'Countryside', forest: 'Forest', coast: 'Coast (sea, b
 const THCOL = { country: '#6f8c46', forest: '#56743f', coast: '#6f8c46', harbour: '#7e8a91', desert: '#c9ad78', alpine: '#7d8a63' };
 const THTREES = { country: 700, forest: 1400, coast: 700, harbour: 260, desert: 450, alpine: 1600 };
 const OBJ = {
-  stand: { n: 'Grandstand', ic: '▤', d: { len: 60, rows: 8, col: 0xc63a33 } }, trees: { n: 'Trees', ic: '♣', d: { r: 30, n: 25 } }, tyres: { n: 'Tyre stack', ic: '◎', d: { len: 8 } },
+  stand: { n: 'Grandstand', ic: '▤', d: { len: 60, rows: 8, col: 0xc63a33 } }, trees: { n: 'Wood (many trees)', ic: '♣', d: { r: 30, n: 25, k: 'mix', sc: 1 } }, tree: { n: 'Tree', ic: '🌳', d: { k: 'oak', h: 0 } }, tyres: { n: 'Tyre stack', ic: '◎', d: { len: 8 } },
+  hedge: { n: 'Hedge', ic: '▬', d: { len: 20, h: 1.6 } }, rock: { n: 'Rock', ic: '●', d: { r: 1.5, col: 0x8b8577 } }, flags: { n: 'Flags', ic: '⚑', d: { len: 20 } }, fence: { n: 'Fence', ic: '╪', d: { len: 20, k: 'wood', col: 0x8a6a45 } },
+  cones: { n: 'Cones', ic: '▲', d: { len: 10 } }, lamp: { n: 'Lamp post', ic: '⍿', d: { h: 8 } }, bench: { n: 'Bench', ic: '⑁', d: { len: 2, col: 0x8a6a45 } },
   tent: { n: 'Tent', ic: '⛺', d: { w: 10, d: 8, col: 0xf2c230 } }, tower: { n: 'Light tower', ic: '┃', d: { h: 24 } }, board: { n: 'Billboard', ic: '▭', d: { w: 12, txt: 'YOUR AD HERE', col: 0x1c5499 } },
-  house: { n: 'Building', ic: '■', d: { w: 14, d: 10, h: 6, col: 0xcccccc } }, bridge: { n: 'Bridge over the track', ic: '⌒', d: { txt: '' } }
+  house: { n: 'Building', ic: '■', d: { w: 14, d: 10, h: 6, col: 0xcccccc } }, bridge: { n: 'Bridge over the track', ic: '⌒', d: { txt: '' } }, ph: { n: 'Gallery model', ic: '◈', d: { s: 1 }, hide: 1 }
 };
+const TREEK = { mix: 'Mixed', oak: 'Oak', birch: 'Birch', poplar: 'Poplar', pine: 'Pine', spruce: 'Spruce', cypress: 'Cypress', palm: 'Palm', bush: 'Bush' }, TREEH = { oak: 9, birch: 12, poplar: 17, pine: 18, spruce: 16, cypress: 11, palm: 12, bush: 2.2 };
 const BART = { 0: 'Auto (tyres in bends, else by theme)', 1: 'Armco (steel rails)', 2: 'Tyre wall', 3: 'Concrete wall', 4: 'Concrete wall + catch fence', 5: 'Foam blocks' };
 const WX = { auto: 'Changeable', dry: 'Dry', rain: 'Rain', storm: 'Storm', snow: 'Snow', frost: 'Frost' }, TOD = { auto: 'Any time', morning: 'Morning', noon: 'Midday', evening: 'Evening', night: 'Night' };
 let CARS = [{ id: 'lynx', n: 'Fiat 124 Sport Spider', lv: 1 }], GAME = { tracks: [], ok: false, build: '' }; // filled in from the game
@@ -202,7 +207,7 @@ function wRot(d, j, N) { wMap(d, u => (u - j + N) % N); for (const k of ['l', 'r
 function wRev(d, N) { if (!d.W) return; const r = C => C.map((c, k) => [(N - C[(k + 1) % C.length][0]) % N, c[1]]); const l = wFix(r(d.W.l), N); d.W.l = wFix(r(d.W.r), N); d.W.r = l; }
 function defaults(kind) {
   return { n: 'New track', d: '', w: 12, run: 8, rc: 15, laps: 3, lv: 1, fee: 100, prize: [900, 450, 200], xp: 90, ai: ['kosmo', 'moskva', 'lynx', 'taiga', 'zorya'], up: 0.4, hard: 0,
-    col: parseInt(THCOL.country.slice(1), 16), theme: 'country', sea: 'auto', wall: 'auto', trees: null, pit: 1, pitSd: 0, stand1: 1, stand2: 1, ads: 1, marsh: 1, tall: 1, oval: 0,
+    col: parseInt(THCOL.country.slice(1), 16), theme: 'country', sea: 'auto', wall: 'auto', trees: null, pit: 1, pitSd: 0, pitA: null, pitB: null, pitLim: 60, pitPen: 5, boxes: [], stand1: 1, stand2: 1, ads: 1, marsh: 1, tall: 1, oval: 0,
     noRace: 0, noTT: 0, noMP: 0, noStreet: 0, id: '' };
 }
 const TEMPL = {
@@ -248,7 +253,7 @@ function toDef(d = doc) { // what the game reads: index.html's EDTRACKS entries 
   if (P.some(p => p.rl !== t.run || p.rr !== t.run)) { o.prl = P.map(p => r1(p.rl)); o.prr = P.map(p => r1(p.rr)); }
   if (P.some(p => p.k)) o.pk = P.map(p => p.k); if (P.some(p => p.g)) o.pg = P.map(p => p.g); if (d.W && (d.W.l.some(c => c[1]) || d.W.r.some(c => c[1]))) { o.pwl = d.W.l.map(c => [c[0], c[1]]); o.pwr = d.W.r.map(c => [c[0], c[1]]); }
   if (t.sea !== 'auto') o.sea = t.sea === 'none' ? '' : t.sea; if (t.wall !== 'auto') o.wall = t.wall; if (t.trees != null) o.trees = +t.trees;
-  if (!t.pit) o.pit = 0; if (t.pitSd) o.pitSd = +t.pitSd; for (const k of ['stand1', 'stand2', 'ads', 'marsh', 'tall']) if (!t[k]) o[k] = 0; if (t.oval) o.oval = 1;
+  if (!t.pit) o.pit = 0; if (t.pitSd) o.pitSd = +t.pitSd; if (t.pit) { if (t.pitA != null) o.pitA = +t.pitA; if (t.pitB != null) o.pitB = +t.pitB; o.pitLim = +t.pitLim || 0; o.pitPen = +t.pitPen || 0; if (t.boxes && t.boxes.length) o.boxes = t.boxes.map(b => ({ ...b })); } for (const k of ['stand1', 'stand2', 'ads', 'marsh', 'tall']) if (!t[k]) o[k] = 0; if (t.oval) o.oval = 1;
   if (d.obj.length) o.obj = d.obj.map(x => { const c = { ...x }; delete c._id; return c; });
   return o;
 }
@@ -288,6 +293,7 @@ function analyse(d = doc) {
   for (let i = 0; i < n; i++) if (Math.abs(ks2[i]) > 1 / 170) co[i] = -Math.sign(ks2[i]);
   for (let i = 0; i < n; i++) if (co[i]) for (let dd = -6; dd <= 16; dd++) { const j = ((i + dd) % n + n) % n; if (!ext[j]) ext[j] = co[i]; }
   let pb = 0; while (pb < 110 && Math.abs(ks2[((n - pb - 1) % n + n) % n]) < 1 / 320) pb++; let pf = 0; while (pf < 120 && Math.abs(ks2[pf]) < 1 / 320) pf++;
+  if (t.pitA != null && isFinite(+t.pitA)) pb = clamp(Math.round(clamp(+t.pitA, 30, 5000) / STEP), 15, Math.floor(n * 0.4)); if (t.pitB != null && isFinite(+t.pitB)) pf = clamp(Math.round(clamp(+t.pitB, 30, 5000) / STEP), 15, Math.floor(n * 0.4)); const pitAuto = [pb, pf];
   const city = d.kind === 'city', layT = d.kind === 'event' ? layDef(d.lay) : null, ovalS = !!(t.oval || (layT && layT.oval));
   const pitSd = +t.pitSd || -outS, pit = new Set(), pitOut = W + 10.4;
   if (!city && !ovalS && t.pit && pb + pf > 60) for (let q = -pb; q <= pf; q++) pit.add((q + n) % n);
@@ -301,7 +307,7 @@ function analyse(d = doc) {
   const ll = new Float32Array(n + 1); for (let i = 0; i < n; i++) ll[i + 1] = ll[i] + Math.hypot(c[(i + 1) % n][0] - c[i][0], c[(i + 1) % n][1] - c[i][1]);
   // where each control point sits along the line
   const at = new Int32Array(N0); { let j = 0; for (let i = 0; i < n && j < N0; i++) while (j < N0 && U[i] >= j - 1e-6) at[j++] = i; while (j < N0) at[j++] = n - 1; }
-  return { c, n, U, tx, tz, k, ks, W, R, len: n * STEP, ll, hgt, gr, kv, bank, elev, kerb, ext, gravel, pit, pitSd, outS, rP, rN, limP, limN, at, N0, city, oval: ovalS, bar };
+  return { c, n, U, tx, tz, k, ks, W, R, len: n * STEP, ll, hgt, gr, kv, bank, elev, kerb, ext, gravel, pit, pitSd, pitRun: pit.size ? [(n - pb) % n, pb + pf + 1] : null, pitLane: [W + 3.2, pitOut], outS, rP, rN, limP, limN, at, N0, city, oval: ovalS, bar };
 }
 // the plan point at sample i, q metres across (+q: the driver's right, as in the game)
 const PQ = (A, i, q) => [A.c[i][0] - A.tz[i] * q, A.c[i][1] + A.tx[i] * q];
@@ -424,6 +430,10 @@ function drawPlan() {
   if (!A.city) { g.fillStyle = 'rgba(255,255,255,.07)'; strip(i => -A.limN[i], i => A.limP[i], 0, n); g.fill(); }
   g.fillStyle = '#c4b089'; for (const sd of [1, -1]) for (const [st, len] of runs(i => A.gravel[i] === sd)) { strip(() => sd * (W + 1.6), i => sd * ((sd > 0 ? A.limP : A.limN)[i] - 0.9), st, len); g.fill(); }
   if (A.pit.size) { const sd = A.pitSd; for (const [st, len] of runs(i => A.pit.has(i))) { g.fillStyle = '#4b4d51'; strip(() => sd * (W + 0.1), () => sd * (W + 11), st, len); g.fill(); g.fillStyle = '#d9dce0'; strip(() => sd * (W + 11), () => sd * (W + 18), (st + 14) % n, Math.max(0, len - 28)); g.fill(); g.strokeStyle = '#eee'; g.lineWidth = Math.max(1, 0.6 * V.s); line(() => sd * (W + 2.5), (st + 16) % n, Math.max(0, len - 32)); g.stroke(); } }
+  if (A.pitRun && !A.city) { const [st, len] = A.pitRun, sd = A.pitSd, [q0, q1] = A.pitLane, tab = UI.tab === 'pits';
+    (doc.t.boxes || []).forEach((b, k) => { const i = ((Math.round(b.at / STEP) % n) + n) % n; if (!A.pit.has(i)) return; const b3 = Math.round(3 / STEP); strip(() => sd * (q0 + 0.4), () => sd * (q1 - 0.4), (i - b3 + n) % n, 2 * b3); g.fillStyle = '#' + ((b.col ?? 0xffffff) >>> 0).toString(16).padStart(6, '0') + 'cc'; g.fill(); if (UI.psel === k) { g.strokeStyle = '#f1c40f'; g.lineWidth = 2.5; g.stroke(); }
+      if (V.s > 0.5) { const p = PQ(A, i, sd * (q1 + 3)); g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.fillText(String(k + 1), sx(p[0]) - 3, sy(p[1]) + 4); } });
+    if (tab) for (const [k, i, c, lab] of [['in', st, '#2ecc71', 'IN'], ['out', (st + len - 1) % n, '#e74c3c', 'OUT']]) { const p = PQ(A, i, sd * (q0 + q1) / 2); g.beginPath(); g.arc(sx(p[0]), sy(p[1]), tab ? 9 : 6, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = UI.psel === k ? 3 : 1.5; g.strokeStyle = UI.psel === k ? '#f1c40f' : '#0f1722'; g.stroke(); if (tab) { g.fillStyle = '#fff'; g.font = 'bold 9px system-ui'; g.fillText(lab, sx(p[0]) - (lab.length * 3), sy(p[1]) + 3); } } }
   // barriers, by type: armco, tyre walls, concrete walls, walls with a catch fence, foam blocks
   if (!A.city) for (const sd of [1, -1]) { const L = sd > 0 ? A.rP : A.rN, T = A.bar[sd > 0 ? 0 : 1], W1 = v => Math.max(v[0], v[1] * V.s);
     for (const ty of [1, 3, 4, 2, 5]) for (const [st, len] of runs(i => (A.oval ? 3 : T[i]) === ty)) {
@@ -470,7 +480,10 @@ function drawPlan() {
 function objFoot(o) { // an object's outline in the plan: [length start, end, depth start, end] in its own frame, or a circle
   const d = OBJ[o.t] ? { ...OBJ[o.t].d, ...o } : o;
   switch (o.t) { case 'stand': return { r: [-d.len / 2, d.len / 2, 0, d.rows * 0.9] }; case 'tent': return { r: [-d.w / 2, d.w / 2, -d.d / 2, d.d / 2] }; case 'house': return { r: [-d.w / 2, d.w / 2, -d.d / 2, d.d / 2] };
-    case 'board': return { r: [-d.w / 2, d.w / 2, -0.3, 0.3] }; case 'tyres': return { r: [-d.len / 2, d.len / 2, -0.35, 0.35] }; case 'trees': return { c: d.r }; case 'tower': return { c: 1.2 }; default: return { c: 3 }; }
+    case 'board': return { r: [-d.w / 2, d.w / 2, -0.3, 0.3] }; case 'tyres': return { r: [-d.len / 2, d.len / 2, -0.35, 0.35] }; case 'trees': return { c: d.r }; case 'tower': return { c: 1.2 }; case 'tree': return { c: (d.k === 'bush' ? 1.6 : d.k === 'cypress' ? 1.6 : d.k === 'poplar' ? 2.4 : 4) * ((+d.h || TREEH[d.k] || 9) / (TREEH[d.k] || 9)) }; case 'rock': return { c: +d.r || 1.5 }; case 'lamp': return { c: 0.8 };
+    case 'hedge': return { r: [-d.len / 2, d.len / 2, -0.5, 0.5] }; case 'flags': case 'fence': case 'cones': return { r: [-d.len / 2, d.len / 2, -0.3, 0.3] }; case 'bench': return { r: [-d.len / 2, d.len / 2, -0.3, 0.3] };
+    case 'ph': { const s = +d.s || 1, x = (+d.dx || 2) * s / 2, z = (+d.dz || 2) * s / 2; return { r: [-x, x, -z, z] }; }
+    default: return { c: 3 }; }
 }
 function objPos(o) { if (o.t === 'bridge' && A) { const i = ((Math.round((+o.f || 0) * A.n) % A.n) + A.n) % A.n; return [A.c[i][0], A.c[i][1], Math.atan2(A.tz[i], A.tx[i]) + Math.PI / 2]; } return [o.x, o.z, o.a || 0]; }
 function drawObjs() {
@@ -478,13 +491,14 @@ function drawObjs() {
     const [x, z, a] = objPos(o), f = objFoot(o), on = UI.osel === j, col = o.col != null ? '#' + (o.col >>> 0).toString(16).padStart(6, '0') : null;
     g.lineWidth = on ? 2.5 : 1.2; g.strokeStyle = on ? '#f1c40f' : 'rgba(255,255,255,.8)';
     if (o.t === 'bridge') { const W = A.W + (+o.sp || +doc.t.run || 6); rect(x, z, a, -W - 1, W + 1, -1.4, 1.4); g.fillStyle = 'rgba(223,226,230,.85)'; g.fill(); g.stroke(); }
-    else if (f.c) { g.beginPath(); g.arc(sx(x), sy(z), Math.max(4, f.c * V.s), 0, 7); g.fillStyle = o.t === 'trees' ? 'rgba(63,107,53,.6)' : 'rgba(240,240,240,.8)'; g.fill(); g.stroke(); if (o.t === 'trees' && V.s > 0.3) { g.fillStyle = 'rgba(40,80,40,.9)'; for (let k = 0; k < Math.min(30, o.n || 20); k++) { const aa = k * 2.4, dd = Math.sqrt((k + 0.5) / Math.min(30, o.n || 20)) * f.c; g.beginPath(); g.arc(sx(x + Math.cos(aa) * dd), sy(z + Math.sin(aa) * dd), Math.max(1.5, 2.2 * V.s), 0, 7); g.fill(); } } }
-    else { const [l0, l1, d0, d1] = f.r; rect(x, z, a, l0, l1, d0, d1); g.fillStyle = o.t === 'stand' ? (col || '#c63a33') + 'd0' : o.t === 'tent' ? '#f2f2ee' : o.t === 'house' ? (col || '#cccccc') : o.t === 'tyres' ? '#1d1e20' : (col || '#1c5499'); g.fill(); g.stroke();
+    else if (f.c) { g.beginPath(); g.arc(sx(x), sy(z), Math.max(4, f.c * V.s), 0, 7); g.fillStyle = o.t === 'trees' || o.t === 'tree' ? 'rgba(63,107,53,.7)' : o.t === 'rock' ? 'rgba(139,133,119,.9)' : 'rgba(240,240,240,.8)'; g.fill(); g.stroke(); if (o.t === 'trees' && V.s > 0.3) { g.fillStyle = 'rgba(40,80,40,.9)'; for (let k = 0; k < Math.min(30, o.n || 20); k++) { const aa = k * 2.4, dd = Math.sqrt((k + 0.5) / Math.min(30, o.n || 20)) * f.c; g.beginPath(); g.arc(sx(x + Math.cos(aa) * dd), sy(z + Math.sin(aa) * dd), Math.max(1.5, 2.2 * V.s), 0, 7); g.fill(); } } }
+    else { const [l0, l1, d0, d1] = f.r; rect(x, z, a, l0, l1, d0, d1); g.fillStyle = o.t === 'stand' ? (col || '#c63a33') + 'd0' : o.t === 'tent' ? '#f2f2ee' : o.t === 'house' ? (col || '#cccccc') : o.t === 'tyres' ? '#1d1e20' : o.t === 'hedge' ? '#2f4d22' : o.t === 'cones' ? '#ff6a13' : o.t === 'ph' ? 'rgba(155,89,182,.55)' : o.t === 'flags' ? '#d9dce0' : (col || '#1c5499'); g.fill(); g.stroke();
       if (o.t === 'stand' || o.t === 'board') { const c = Math.cos(a), s = Math.sin(a), fx = x + s * 4, fz = z - c * 4; g.strokeStyle = on ? '#f1c40f' : 'rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(sx(x), sy(z)); g.lineTo(sx(fx), sy(fz)); g.stroke(); } }
     if (on && o.t !== 'bridge' && !f.c) { const h = rotHandle(o); g.fillStyle = '#f1c40f'; g.beginPath(); g.arc(h[0], h[1], 6, 0, 7); g.fill(); }
-    if (V.s > 0.4 || on) { g.fillStyle = '#fff'; g.font = '11px system-ui'; g.fillText((OBJ[o.t] || { n: o.t }).n + (o.txt ? ' · ' + o.txt : ''), sx(x) + 8, sy(z) - 8); }
+    if (V.s > 0.4 || on) { g.fillStyle = '#fff'; g.font = '11px system-ui'; g.fillText(objName(o), sx(x) + 8, sy(z) - 8); }
   });
 }
+function objName(o) { return o.t === 'ph' ? (o.nm || o.id || 'Model') : o.t === 'tree' ? (TREEK[o.k] || 'Tree') : (OBJ[o.t] || { n: o.t }).n + (o.txt ? ' · ' + o.txt : ''); }
 function rotHandle(o) { const f = objFoot(o), l = f.r ? f.r[1] : 4, a = o.a || 0; return [sx(o.x + Math.cos(a) * (l + 4)), sy(o.z + Math.sin(a) * (l + 4))]; }
 function ptScreen() { return doc.kind === 'city' ? doc.grid.map(p => [p[0] * 100, p[1] * 100]) : doc.kind === 'circuit' ? doc.P.map(p => [p.x, p.z]) : []; }
 function drawPts() {
@@ -541,7 +555,7 @@ function changed(panel = false, commit = true, live = false) {
   A = analyse(doc); if (!live) { ST = stats(doc, A); ISS = checks(doc, A); } draw(); renderTabs(); status(); if (panel) renderPanel();
   if (commit) snap(); trvQueue(live); clearTimeout(saveT); saveT = setTimeout(libSave, live ? 1200 : 300); $('#tname').value = doc.t.n;
 }
-function openDoc(d, keepView) { doc = wMigrate(d); UI.wsel = null; UI.sel.clear(); UI.osel = -1; UI.meas = null; H.a = []; H.i = -1; BG = null; bgLoad(d.uid); changed(true); if (!keepView) { fit(); requestAnimationFrame(fit); } }
+function openDoc(d, keepView) { d.t = { ...defaults(d.kind), ...d.t }; if (!Array.isArray(d.t.boxes)) d.t.boxes = []; doc = wMigrate(d); UI.psel = null; UI.wsel = null; UI.sel.clear(); UI.osel = -1; UI.meas = null; H.a = []; H.i = -1; BG = null; bgLoad(d.uid); changed(true); if (!keepView) { fit(); requestAnimationFrame(fit); } }
 // ---- the background picture lives in the browser's big store (pictures are too big for the small one) ----
 const BGS = { db: null };
 function bgOpen() { return new Promise(res => { try { const r = indexedDB.open('cms-editor', 1); r.onupgradeneeded = () => r.result.createObjectStore('bg'); r.onsuccess = () => { BGS.db = r.result; res(); }; r.onerror = () => res(); } catch (e) { res(); } }); }
@@ -579,6 +593,7 @@ function down(e) {
   if (tool === 'wall') { const hc = hitCut(X, Y); if (hc) { UI.drag = { k: 'wcut', s: hc.s, c: doc.W[hc.s][hc.k], moved: false }; wSel({ s: hc.s, u: hc.u + 0.0005 }); return; }
     const wp = wPickAt(x, z); if (wp) { wSel(wp); return; } UI.drag = { k: 'pan', X, Y, cx: V.cx, cz: V.cz, click: true }; return; }
   if (UI.osel >= 0 && doc.obj[UI.osel]) { const o = doc.obj[UI.osel], f = objFoot(o); if (o.t !== 'bridge' && !f.c) { const h = rotHandle(o); if (Math.hypot(h[0] - X, h[1] - Y) < 10) { UI.drag = { k: 'orot', moved: false }; return; } } }
+  if (UI.tab === 'pits' && tool === 'sel') { const hk = hitPit(X, Y); if (hk != null) { UI.psel = hk; UI.drag = { k: 'pit', w: hk, moved: false }; draw(); renderPanel(); return; } }
   const hp = tool === 'sel' || tool === 'draw' ? hitPt(X, Y) : -1;
   if (hp >= 0) { if (e.shiftKey) { UI.sel.has(hp) ? UI.sel.delete(hp) : UI.sel.add(hp); } else if (!UI.sel.has(hp)) UI.sel = new Set([hp]); UI.osel = -1;
     UI.drag = { k: 'move', x, z, orig: [...UI.sel].map(j => [j, ...ptXZ(j)]), moved: false }; selChanged(); return; }
@@ -594,6 +609,7 @@ function move(e) {
   if (!D) { const hp = hitPt(X, Y), h = hp >= 0 ? { p: hp } : null; if ((h && h.p) !== (UI.hover && UI.hover.p)) { UI.hover = h; draw(); } cv.style.cursor = UI.space || UI.tool === 'pan' ? 'grab' : hp >= 0 || hitObj(X, Y) >= 0 ? 'move' : 'crosshair'; return; }
   if (D.k === 'pan') { if (Math.hypot(X - D.X, Y - D.Y) > 3) D.click = false; V.cx = D.cx - (X - D.X) / V.s; V.cz = D.cz - (Y - D.Y) / V.s; draw(); return; }
   if (D.k === 'meas') { UI.meas.b = [x, z]; draw(); return; }
+  if (D.k === 'pit') { if (pitDrag(D.w, x, z)) { D.moved = true; changed(false, false, true); } return; }
   if (D.k === 'wcut') { const nl = nearLine(x, z); if (!nl || !A) return; const C = doc.W[D.s], L = C.length, N = doc.P.length, k = C.indexOf(D.c), u = Math.round(A.U[nl.i] * 1000) / 1000; if (k < 0) return;
     if (L > 1) { const pv = C[(k - 1 + L) % L][0], nx = C[(k + 1) % L][0], rel = v => ((v - pv) % N + N) % N, span = rel(nx) || N; if (!(rel(u) > 0.02 && rel(u) < span - 0.02)) return; }
     D.c[0] = u; C.sort((a, b) => a[0] - b[0]); D.moved = true; UI.wsel.u = u + 0.0005; changed(false, false, true); return; }
@@ -609,8 +625,18 @@ function up() {
   const D = UI.drag; UI.drag = null; if (!D) return;
   if (D.k === 'pan' && D.click) { if (UI.sel.size || UI.osel >= 0) { UI.sel.clear(); UI.osel = -1; selChanged(); } }
   if (D.k === 'box') { const b = UI.box, x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1); ptScreen().forEach((p, j) => { const X = sx(p[0]), Y = sy(p[1]); if (X >= x0 && X <= x1 && Y >= y0 && Y <= y1) UI.sel.add(j); }); UI.box = null; selChanged(); }
-  if ((D.k === 'move' || D.k === 'omove' || D.k === 'orot' || D.k === 'wcut') && D.moved) { changed(true); if (D.k === 'wcut') renderPanel(); }
+  if ((D.k === 'move' || D.k === 'omove' || D.k === 'orot' || D.k === 'wcut' || D.k === 'pit') && D.moved) { if (D.k === 'pit') renderPanel(); changed(true); if (D.k === 'wcut') renderPanel(); }
 }
+function pitSpots() { // where the pit lane's ends and boxes are on the map: [what, x, z]
+  if (!A || !A.pitRun || doc.kind !== 'circuit' || doc.t.oval || !doc.t.pit) return []; const [st, len] = A.pitRun, sd = A.pitSd, q = sd * (A.pitLane[0] + A.pitLane[1]) / 2, n = A.n, out = [];
+  for (const [k, i] of [['in', st], ['out', (st + len - 1) % n]]) { const p = PQ(A, i, q); out.push([k, p[0], p[1]]); }
+  doc.t.boxes.forEach((b, k) => { const i = ((Math.round(b.at / STEP) % n) + n) % n, p = PQ(A, i, q); out.push([k, p[0], p[1]]); }); return out; }
+function hitPit(X, Y) { let best = null, bd = 12; for (const [k, x, z] of pitSpots()) { const d = Math.hypot(sx(x) - X, sy(z) - Y); if (d < bd) { bd = d; best = k; } } return best; }
+function pitDrag(w, x, z) { // move an end of the pit lane, or a box, to the spot along the track nearest to (x, z)
+  const nl = nearLine(x, z); if (!nl || !A) return false; const L = A.len, d = A.ll[nl.i], t = doc.t;
+  if (w === 'in') { const v = Math.round(clamp(L - d, 30, L * 0.4)); if (d < L * 0.5 || v === t.pitA) return false; t.pitA = v; if (t.pitB == null && A.pitRun) t.pitB = Math.round(pitM((A.pitRun[0] + A.pitRun[1] - 1) % A.n)); return true; }
+  if (w === 'out') { const v = Math.round(clamp(d, 30, L * 0.4)); if (d > L * 0.5 || v === t.pitB) return false; t.pitB = v; if (t.pitA == null && A.pitRun) t.pitA = Math.round(L - pitM(A.pitRun[0])); return true; }
+  const b = t.boxes[w]; if (!b || !A.pit.has(nl.i)) return false; const v = Math.round(d > L / 2 ? d - L : d); if (v === b.at) return false; b.at = v; return true; }
 function hitCut(X, Y) { if (!A || doc.kind !== 'circuit' || doc.t.oval) return null; for (const s of ['l', 'r']) { const C = doc.W[s], sd = s === 'r' ? 1 : -1; if (C.length < 2) continue; for (let k = 0; k < C.length; k++) { const i = uS(C[k][0]), p = PQ(A, i, sd * (sd > 0 ? A.rP : A.rN)[i]); if (Math.hypot(sx(p[0]) - X, sy(p[1]) - Y) < 9) return { s, k, u: C[k][0] }; } } return null; }
 function selChanged() { trvQueue(); if (UI.sel.size && UI.tab !== 'point' && UI.tab !== 'check') UI.tab = 'point'; if (UI.osel >= 0 && UI.tab !== 'obj') UI.tab = 'obj'; renderTabs(); renderPanel(); draw(); }
 function addPointAt(x, z) {
@@ -625,9 +651,10 @@ function addPointAt(x, z) {
   if (P.length >= 3) wIns(doc, u0, P.length); P.splice(at, 0, p); UI.sel = new Set([at]); UI.osel = -1; changed(true); selChanged();
 }
 function placeObj(x, z) {
-  const t = UI.objType, o = { t, ...JSON.parse(JSON.stringify(OBJ[t].d)) };
+  const t = UI.objType; if (t === 'ph' && !UI.ph) { toast('Pick a model in the gallery first.'); return; } const o = { t, ...JSON.parse(JSON.stringify(OBJ[t].d)) };
+  if (t === 'ph') Object.assign(o, { id: UI.ph.id, nm: UI.ph.nm, dx: r2(UI.ph.d[0]), dz: r2(UI.ph.d[1]), poly: UI.ph.poly });
   if (t === 'bridge') { const nl = nearLine(x, z); if (!nl || nl.d > A.W + 20) { toast('Click on the track to put a bridge across it.'); return; } o.f = Math.round(nl.i / A.n * 1000) / 1000; o.sp = clamp(Math.round(Math.max(A.limP[nl.i], A.limN[nl.i]) - A.W + 2), 2, 30); }
-  else { o.x = snapV(x); o.z = snapV(z); o.a = 0; const nl = nearLine(x, z); if (nl && (t === 'stand' || t === 'board' || t === 'tent' || t === 'house' || t === 'tyres')) { const p = A.c[nl.i], dx = p[0] - x, dz = p[1] - z, l = Math.hypot(dx, dz) || 1; o.a = r2(Math.atan2(dx / l, -dz / l)); } } // it faces the track
+  else { o.x = snapV(x); o.z = snapV(z); o.a = 0; const nl = nearLine(x, z); if (nl && (t === 'stand' || t === 'board' || t === 'tent' || t === 'house' || t === 'tyres' || t === 'hedge' || t === 'fence' || t === 'flags' || t === 'cones' || t === 'bench')) { const p = A.c[nl.i], dx = p[0] - x, dz = p[1] - z, l = Math.hypot(dx, dz) || 1; o.a = r2(Math.atan2(dx / l, -dz / l)); } } // it faces the track
   doc.obj.push(o); UI.osel = doc.obj.length - 1; UI.sel.clear(); UI.tab = 'obj'; changed(true); selChanged();
 }
 function delSel() {
@@ -681,7 +708,7 @@ function profBar() { if (doc.kind === 'city' && UI.prof !== 's') UI.prof = 's'; 
 $('#pbar').addEventListener('click', e => { const b = e.target.closest('[data-prof]'); if (!b) return; if (b.dataset.prof === 'min') { $('#prof').classList.toggle('min'); setTimeout(resize, 0); } else UI.prof = b.dataset.prof; profBar(); draw(); });
 
 // ============ the side panel ============
-const TABS = [['track', 'Track'], ['point', 'Points'], ['walls', 'Walls'], ['obj', 'Objects'], ['event', 'Event'], ['check', 'Check']];
+const TABS = [['track', 'Track'], ['point', 'Points'], ['walls', 'Walls'], ['pits', 'Pits'], ['obj', 'Objects'], ['event', 'Event'], ['check', 'Check']];
 function renderTabs() { const e = ISS.filter(x => x.lv === 'e').length, w = ISS.filter(x => x.lv === 'w').length;
   $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" class="${UI.tab === k ? 'on' : ''}">${n}${k === 'check' && (e || w) ? `<span class="cnt ${e ? '' : 'w'}">${e || w}</span>` : ''}</button>`).join(''); }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { UI.tab = b.dataset.tab; renderTabs(); renderPanel(); } });
@@ -689,7 +716,7 @@ const num = (k, v, a, b, st = 1, unit = '') => `<div class="pair"><input type="r
 const row = (l, h, tip) => `<div class="row"${tip ? ` title="${esc(tip)}"` : ''}><label>${l}</label>${h}</div>`;
 const sel = (k, v, opts) => `<select ${k}>${Object.entries(opts).map(([a, b]) => `<option value="${a}" ${String(v) === String(a) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
 const chk = (k, v, l, tip) => `<div class="chk"${tip ? ` title="${esc(tip)}"` : ''}><input type="checkbox" id="c_${k}" data-t="${k}" data-ty="c" ${v ? 'checked' : ''}><label for="c_${k}">${l}</label></div>`;
-function renderPanel() { const b = $('#pbody'), y = b.scrollTop; b.innerHTML = ({ track: pTrack, point: pPoint, walls: pWalls, obj: pObj, event: pEvent, check: pCheck }[UI.tab] || pTrack)(); b.scrollTop = y; profBar(); hint(); }
+function renderPanel() { const b = $('#pbody'), y = b.scrollTop; b.innerHTML = ({ track: pTrack, point: pPoint, walls: pWalls, pits: pPits, obj: pObj, event: pEvent, check: pCheck }[UI.tab] || pTrack)(); b.scrollTop = y; profBar(); hint(); }
 function pTrack() {
   const t = doc.t, D = doc; let h = '';
   if (D.kind === 'event') { const L = layDef(D.lay); return `<h3>Event on a game track</h3><p class="note">This is a race on the <b>${esc(L ? L.n : D.lay)}</b> layout: you set the race (Event tab). The road and the scenery are that track’s own. To change the track itself, use <b>Open → Edit layout</b> on it.</p>${pTools(true)}`; }
@@ -705,8 +732,7 @@ function pTrack() {
   h += row('Barriers', sel('data-t="wall" data-ty="s"', t.wall, { auto: 'By theme', armco: 'Armco (steel rails)', concrete: 'Concrete walls and fences' }), 'Where a point’s barrier is Auto: tyre walls go on the outside of bends, this everywhere else');
   if (!t.oval) h += row('Set every barrier', `<select data-allbar><option value="">Choose… (all points, both sides)</option>${Object.entries(BART).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>`) + '<p class="note">To give each part of the wall its own type, use the <b>Walls</b> tab (or the Walls tool, W): cut the wall anywhere, on either side.</p>';
   h += row('Trees', `<div class="pair"><input type="range" min="0" max="3000" step="50" value="${t.trees ?? THTREES[t.theme] ?? 700}" data-t="trees" data-ty="n"><input type="number" min="0" max="3000" value="${t.trees ?? THTREES[t.theme] ?? 700}" data-t="trees" data-ty="n"><button data-a="treesauto" ${t.trees == null ? 'class="on"' : ''} title="As many as the theme has">Auto</button></div>`);
-  h += row('Pit lane', sel('data-t="pit" data-ty="n"', t.pit, { 1: 'Where the start straight allows', 0: 'None' }) );
-  h += row('Pit side', sel('data-t="pitSd" data-ty="n"', t.pitSd, { 0: 'Auto (away from the grandstand)', '-1': 'Left', 1: 'Right' }));
+  if (!t.oval) h += row('Pit lane', `<div class="pair"><span class="note">${t.pit ? (A && A.pitRun ? fmtL(A.pitRun[1] * STEP) + ', ' + (t.boxes.length ? t.boxes.length + ' pit boxes' : 'garages all along') : 'no room for it') : 'none'}</span><button class="sm" data-a="tabpits">Pits tab</button></div>`);
   h += chk('stand1', t.stand1, 'Main grandstand at the start') + chk('stand2', t.stand2, 'Stand at the slowest corner') + chk('ads', t.ads, 'Advertising boards along the straights') + chk('marsh', t.marsh, 'Marshal posts') + chk('tall', t.tall, 'Long grass on the outer run-off (with hidden rocks)');
   return h + pTools();
 }
@@ -775,22 +801,72 @@ function pWalls() {
     h += `<h3>${s === 'l' ? 'Left' : 'Right'} side · ${C.length < 2 ? 'one piece' : C.length + ' pieces'}</h3><table class="st">${rows.map((p, k) => { const L = wLen(p), on = w && w.s === s && wPiece(s, w.u).k === p.k; return `<tr data-wpick="${s}:${wMid(p)}" style="cursor:pointer${on ? ';background:rgba(47,125,225,.25)' : ''}"><td>${rows.length > 1 ? k + 1 : '·'}</td><td>${p.n < 2 ? 'all the way round' : fmtL(L.a) + ' → ' + fmtL(L.b)}</td><td><b>${esc(WSHORT[p.t])}</b></td></tr>`; }).join('')}</table>`; }
   return h + '<p class="note"><b>Auto</b> puts tyre walls on the outside of bends and the Track tab’s barrier everywhere else. Tyres and foam soak up more of a crash; concrete hardly gives.</p>';
 }
+function pitM(i) { return A ? A.ll[i] : 0; } // metres from the line, round the lap
+function pPits() {
+  const D = doc, t = D.t; if (D.kind !== 'circuit') return `<p class="note">${D.kind === 'city' ? 'Street tracks have no pit lane.' : 'An event uses its layout’s own pit lane. Open the track itself (Open → Edit layout) to change it.'}</p>`;
+  if (t.oval) return '<p class="note">Speedway style has its own pit road, in the infield.</p>';
+  let h = row('Pit lane', sel('data-t="pit" data-ty="n"', t.pit, { 1: 'Yes', 0: 'None' }));
+  if (!t.pit) return h;
+  h += row('Side', sel('data-t="pitSd" data-ty="n"', t.pitSd, { 0: 'Auto (away from the grandstand)', '-1': 'Left of the road', 1: 'Right of the road' }));
+  const R = A && A.pitRun; if (!R) return h + '<p class="note">There isn’t room: the pit lane needs at least 120 m around the start line. Set the entry and exit below, or move the start line to a straight.</p>' + pitEnds(t, null);
+  h += pitEnds(t, R);
+  h += row('Speed limit', num('data-t="pitLim" data-ty="n"', t.pitLim, 0, 120, 5, 'km/h'), '0: no limit. Over it in the pit lane in a race: a time penalty');
+  h += row('Penalty', num('data-t="pitPen" data-ty="n"', t.pitPen, 0, 30, 1, 's'), 'Added to your race time for speeding in the pit lane');
+  const B = t.boxes; h += `<h3>Pit boxes (${B.length})</h3>`;
+  if (!B.length) h += '<p class="note">No boxes yet: garages run all along the lane, and the crew refuels you wherever you stop. Add boxes to choose where each one is and what its crew does. Then you must stop in a box to be served.</p>';
+  const spd = { 0.5: 'Slow crew', 1: 'Normal crew', 1.6: 'Fast crew', 2.5: 'Very fast crew' };
+  B.forEach((b, k) => { const on = UI.psel === k; h += `<div class="box${on ? ' on' : ''}" data-bpick="${k}"><div class="pair"><b>${k + 1}</b><input type="text" maxlength="16" value="${esc(b.n || '')}" placeholder="Team name" data-b="${k}:n"><input type="color" value="#${((b.col ?? 0xffffff) >>> 0).toString(16).padStart(6, '0')}" data-b="${k}:col"><button class="bad sm" data-bdel="${k}" title="Delete this box">✕</button></div>
+    <div class="pair"><span class="note">Where</span><input type="number" step="1" value="${Math.round(b.at)}" data-b="${k}:at" title="Metres from the start line (− before it)"><span class="note">m from the line</span></div>
+    <div class="pair">${[['f', 'Fuel'], ['t', 'Tyres'], ['r', 'Repairs']].map(([f, l]) => `<label class="note"><input type="checkbox" data-b="${k}:${f}" ${(f === 'f' ? b.f !== 0 : b[f]) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+    <div class="pair">${sel(`data-b="${k}:sp"`, b.sp ?? 1, spd)}<span class="note">price</span><input type="number" min="0" max="500" step="10" value="${Math.round((b.pr ?? 1) * 100)}" data-b="${k}:pr"><span class="note">%</span></div></div>`; });
+  h += `<div class="btns"><button data-a="boxadd">＋ Add a pit box</button>${B.length ? '' : '<button data-a="boxteams">Six team boxes</button>'}${B.length ? '<button data-a="boxclear" class="bad">Remove all boxes</button>' : ''}</div>`;
+  return h + '<p class="note">On the map (and in 3D) the green dot is where the lane leaves the track, the red one where it joins again: drag them. Drag a box along the lane. <b>Fuel</b> fills the tank, <b>Tyres</b> fits new ones (after a few seconds), <b>Repairs</b> straightens the steering, stops leaks and mends punctures. A fast crew is quicker; the price is a share of the normal cost.</p>';
+}
+function pitEnds(t, R) { const inM = R ? Math.round(A.len - pitM(R[0])) : '', outM = R ? Math.round(pitM((R[0] + R[1] - 1) % A.n)) : '';
+  return row('Entry', `<div class="pair"><input type="number" min="30" max="3000" step="5" value="${t.pitA != null ? Math.round(t.pitA) : inM}" data-t="pitA" data-ty="n"><span class="note">m before the line</span></div>`, 'Where the pit lane leaves the track')
+    + row('Exit', `<div class="pair"><input type="number" min="30" max="3000" step="5" value="${t.pitB != null ? Math.round(t.pitB) : outM}" data-t="pitB" data-ty="n"><span class="note">m after the line</span><button class="sm" data-a="pitauto" ${t.pitA == null && t.pitB == null ? 'disabled' : ''}>Auto</button></div>`, 'Where it joins the track again'); }
+function boxAdd(at) { const t = doc.t, R = A && A.pitRun; if (!R) { toast('There’s no pit lane to put a box in.'); return; } const L = A.len, a0 = -(L - pitM(R[0])) + 30, a1 = pitM((R[0] + R[1] - 1) % A.n) - 30, cs = [0xc9302a, 0x1f5fa8, 0xf2c230, 0x2e8b57, 0x7a3fa0, 0xe07a1f];
+  let x = at; if (x == null) { const used = t.boxes.map(b => b.at); x = clamp(0, a0, a1); for (let k = 0; k < 60 && used.some(u => Math.abs(u - x) < 9); k++) x = clamp(a0 + ((k * 9) % Math.max(9, a1 - a0)), a0, a1); }
+  t.boxes.push({ at: Math.round(x), n: '', col: cs[t.boxes.length % cs.length], f: 1, t: 1, r: 1, sp: 1, pr: 1 }); UI.psel = t.boxes.length - 1; changed(true); }
+// ---- the gallery: free, photo-scanned models from Poly Haven (polyhaven.com, CC0). The game downloads one only when a track uses it ----
+const GAL = { list: null, busy: false, err: '', q: '', cat: '', show: 48 };
+function galLoad() { if (GAL.list || GAL.busy) return; GAL.busy = true; GAL.err = '';
+  fetch('https://api.polyhaven.com/assets?t=models').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
+    GAL.list = Object.entries(j).filter(([, v]) => v.polycount && v.polycount <= 300000).map(([id, v]) => ({ id, nm: v.name || id, cat: (v.categories || []).filter(c => !/^collection/.test(c)), poly: v.polycount, dl: v.download_count || 0, th: v.thumbnail_url || `https://cdn.polyhaven.com/asset_img/thumbs/${id}.png?width=128&height=128`, d: (v.dimensions || [2000, 2000, 2000]).map(x => x / 1000) })).sort((a, b) => b.dl - a.dl);
+  }).catch(e => { GAL.err = 'The gallery didn’t load (' + e.message + '). Check the connection and try again.'; }).finally(() => { GAL.busy = false; if (UI.tab === 'obj') renderPanel(); }); }
+function pGallery() {
+  let h = '<h3>Gallery · Poly Haven models</h3>'; if (!GAL.list) { galLoad(); return h + `<p class="note">${GAL.err ? esc(GAL.err) + ' <button data-a="galretry" class="sm">Try again</button>' : 'Loading the gallery…'}</p>`; }
+  const cats = {}; for (const m of GAL.list) for (const c of m.cat) cats[c] = (cats[c] || 0) + 1; const q = GAL.q.toLowerCase();
+  const L = GAL.list.filter(m => (!GAL.cat || m.cat.includes(GAL.cat)) && (!q || m.nm.toLowerCase().includes(q) || m.id.includes(q)));
+  h += `<div class="pair"><input type="search" id="galq" placeholder="Search: bench, rock, barrel…" value="${esc(GAL.q)}"><select id="galcat"><option value="">All (${GAL.list.length})</option>${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, k]) => `<option value="${esc(c)}" ${GAL.cat === c ? 'selected' : ''}>${esc(c)} (${k})</option>`).join('')}</select></div>`;
+  h += `<div class="gal">${L.slice(0, GAL.show).map(m => `<button data-ph="${esc(m.id)}" class="${UI.tool === 'obj' && UI.objType === 'ph' && UI.ph && UI.ph.id === m.id ? 'on' : ''}" title="${esc(m.nm)} · ${Math.round(m.poly / 1000)}k polygons · ${m.d[0].toFixed(1)} × ${m.d[1].toFixed(1)} × ${m.d[2].toFixed(1)} m"><img loading="lazy" src="${esc(m.th)}" alt=""><span>${esc(m.nm)}</span></button>`).join('') || '<p class="note">Nothing found.</p>'}</div>`;
+  if (L.length > GAL.show) h += `<div class="btns"><button data-a="galmore">Show more (${L.length - GAL.show} left)</button></div>`;
+  return h + '<p class="note">Pick one, then click the map (or tap in 3D). Real-world size; change it with Scale. Free models from <b>polyhaven.com</b> (CC0). The game downloads each one when the track is driven, so a track with many different models takes longer to load.</p>';
+}
 function livePoint() { const sl = [...UI.sel]; if (sl.length !== 1 || doc.kind !== 'circuit') return; const p = doc.P[sl[0]]; for (const f of ['x', 'z', 'h', 'b', 'rl', 'rr']) $$(`#pbody [data-p="${f}"]`).forEach(el => { if (document.activeElement !== el) el.value = r1(p[f]); }); }
 function pObj() {
-  let h = `<h3>Place</h3><div class="pal">${Object.entries(OBJ).map(([k, o]) => `<button data-ot="${k}" class="${UI.objType === k && UI.tool === 'obj' ? 'on' : ''}"><b>${o.ic}</b>${o.n}</button>`).join('')}</div><p class="note">Pick one, then click the map. Objects are scenery: cars hit only the barriers.</p>`;
-  h += `<h3>On this track (${doc.obj.length})</h3><div class="olist">${doc.obj.map((o, j) => `<div data-osel="${j}" class="${UI.osel === j ? 'on' : ''}"><span>${(OBJ[o.t] || { n: o.t }).n}${o.txt ? ' · ' + esc(o.txt) : ''}</span><span class="note">${o.t === 'bridge' ? Math.round((o.f || 0) * 100) + '% round' : Math.round(o.x) + ', ' + Math.round(o.z)}</span></div>`).join('') || '<div class="note">None yet</div>'}</div>`;
-  const o = doc.obj[UI.osel]; if (!o) return h;
-  h += `<h3>${(OBJ[o.t] || { n: o.t }).n}</h3>`; const f = (k, l, a, b, st = 1, u = 'm') => row(l, num(`data-o="${k}"`, o[k] ?? OBJ[o.t].d[k] ?? 0, a, b, st, u));
+  let h = `<h3>Place</h3><div class="pal">${Object.entries(OBJ).filter(([, o]) => !o.hide).map(([k, o]) => `<button data-ot="${k}" class="${UI.objType === k && UI.tool === 'obj' ? 'on' : ''}"><b>${o.ic}</b>${o.n}</button>`).join('')}</div><p class="note">Pick one, then click the map. Objects are scenery: cars hit only the barriers.</p>`;
+  h += `<h3>On this track (${doc.obj.length})</h3><div class="olist">${doc.obj.map((o, j) => `<div data-osel="${j}" class="${UI.osel === j ? 'on' : ''}"><span>${esc(objName(o))}</span><span class="note">${o.t === 'bridge' ? Math.round((o.f || 0) * 100) + '% round' : Math.round(o.x) + ', ' + Math.round(o.z)}</span></div>`).join('') || '<div class="note">None yet</div>'}</div>`;
+  const o = doc.obj[UI.osel]; if (!o) return h + pGallery();
+  h += `<h3>${esc(objName(o))}</h3>`; const f = (k, l, a, b, st = 1, u = 'm') => row(l, num(`data-o="${k}"`, o[k] ?? OBJ[o.t].d[k] ?? 0, a, b, st, u));
   if (o.t === 'bridge') h += row('Where', num('data-o="f" data-sc="100"', Math.round((o.f || 0) * 1000) / 10, 0, 100, 0.1, '% of a lap')) + f('sp', 'Span past the edge', 2, 30) + row('Banner', `<input type="text" maxlength="24" value="${esc(o.txt || '')}" data-o="txt" placeholder="the track’s name">`);
   else { h += row('Position', `<div class="pair"><input type="number" value="${r1(o.x)}" data-o="x"><input type="number" value="${r1(o.z)}" data-o="z"></div>`) + row('Turn', num('data-o="a" data-sc="deg"', Math.round((o.a || 0) * 180 / Math.PI), -180, 180, 1, '°'));
     if (o.t === 'stand') h += f('len', 'Length', 10, 300) + f('rows', 'Rows', 2, 20, 1, '');
-    if (o.t === 'trees') h += f('r', 'Radius', 4, 300) + f('n', 'Trees', 1, 400, 1, '');
+    if (o.t === 'trees') h += row('Kind', sel('data-o="k" data-ty="s"', o.k || 'cone', { ...TREEK, cone: 'Simple (old style)' })) + f('r', 'Radius', 4, 300) + f('n', 'Trees', 1, 400, 1, '') + row('Size', num('data-o="sc"', o.sc ?? 1, 0.3, 3, 0.1, '×'));
+    if (o.t === 'tree') { const { mix, ...K } = TREEK; void mix; h += row('Kind', sel('data-o="k" data-ty="s"', o.k || 'oak', K)) + row('Height', num('data-o="h"', +o.h || TREEH[o.k] || 9, 1, 40, 0.5, 'm')); }
+    if (o.t === 'hedge') h += f('len', 'Length', 2, 200) + f('h', 'Height', 0.5, 4, 0.1);
+    if (o.t === 'rock') h += f('r', 'Size', 0.3, 12, 0.1);
+    if (o.t === 'flags' || o.t === 'cones') h += f('len', 'Length', 1, 200);
+    if (o.t === 'fence') h += row('Kind', sel('data-o="k" data-ty="s"', o.k || 'wood', { wood: 'Wooden', steel: 'Steel' })) + f('len', 'Length', 2, 300);
+    if (o.t === 'lamp') h += f('h', 'Height', 3, 20, 0.5);
+    if (o.t === 'bench') h += f('len', 'Length', 1, 20, 0.5);
+    if (o.t === 'ph') h += row('Scale', num('data-o="s"', o.s ?? 1, 0.1, 10, 0.05, '×')) + `<p class="note">${esc(o.nm || o.id)} from Poly Haven · about ${((o.dx || 0) * (o.s || 1)).toFixed(1)} × ${((o.dz || 0) * (o.s || 1)).toFixed(1)} m${o.poly ? ' · ' + Math.round(o.poly / 1000) + 'k polygons' : ''} · <a href="https://polyhaven.com/a/${encodeURIComponent(o.id)}" target="_blank" rel="noopener">see it on polyhaven.com</a></p>`;
     if (o.t === 'tyres') h += f('len', 'Length', 1, 80);
     if (o.t === 'tent' || o.t === 'house') h += f('w', 'Width', 3, 120) + f('d', 'Depth', 3, 120) + (o.t === 'house' ? f('h', 'Height', 2, 80) : '');
     if (o.t === 'tower') h += f('h', 'Height', 6, 60);
     if (o.t === 'board') h += f('w', 'Width', 2, 40) + row('Text', `<input type="text" maxlength="24" value="${esc(o.txt || '')}" data-o="txt">`);
-    if (OBJ[o.t].d.col != null) h += row('Colour', `<input type="color" value="#${((o.col ?? OBJ[o.t].d.col) >>> 0).toString(16).padStart(6, '0')}" data-o="col" data-ty="col">`); }
-  return h + `<div class="btns"><button data-a="odup">Duplicate</button><button data-a="odel" class="bad">Delete</button></div>`;
+    if (OBJ[o.t] && OBJ[o.t].d.col != null) h += row('Colour', `<input type="color" value="#${((o.col ?? OBJ[o.t].d.col) >>> 0).toString(16).padStart(6, '0')}" data-o="col" data-ty="col">`); }
+  return h + `<div class="btns"><button data-a="odup">Duplicate</button><button data-a="odel" class="bad">Delete</button><button data-a="o3d">See it in 3D</button></div>` + pGallery();
 }
 function pEvent() {
   const t = doc.t, D = doc, base = D.base && GAME.tracks.find(x => x.id === D.base); let h = '<h3>The race</h3>';
@@ -835,14 +911,20 @@ function apply(el, live) {
     syncTwin(el); changed(!live && (path[0] === 'theme' || path[0] === 'trees' || d.ty === 'c'), !live, live); return; }
   if (d.p) { const sl = [...UI.sel]; if (!sl.length || el.value === '') return; const v = +el.value; if (!isFinite(v)) return; for (const j of sl) doc.P[j][d.p] = d.p === 'k' || d.p === 'g' ? Math.round(v) : v; syncTwin(el); changed(false, !live, live); return; }
   if (d.g) { const j = [...UI.sel][0]; if (j == null || !isFinite(+el.value)) return; doc.grid[j][+d.g] = half(+el.value); if (!live) changed(false); return; }
-  if (d.o) { const o = doc.obj[UI.osel]; if (!o) return; let v = d.ty === 'col' ? parseInt(el.value.slice(1), 16) : el.type === 'text' ? el.value : +el.value; if (el.type !== 'text' && d.ty !== 'col' && !isFinite(v)) return;
-    if (d.sc === 'deg') v = v * Math.PI / 180; if (d.sc === '100') v = v / 100; o[d.o] = v; syncTwin(el); changed(false, !live, live); return; }
+  if (d.b) { const [k, f] = d.b.split(':'), b = doc.t.boxes[+k]; if (!b) return; let v = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.type === 'color' ? parseInt(el.value.slice(1), 16) : el.type === 'text' ? el.value : +el.value; if (el.type === 'number' && !isFinite(v)) return; if (f === 'pr') v = v / 100; if (f === 'f' && !v) v = 0; b[f] = v; UI.psel = +k; changed(false, !live, live); if (!live && el.type !== 'text') renderPanel(); return; }
+  if (d.o) { const o = doc.obj[UI.osel]; if (!o) return; let v = d.ty === 'col' ? parseInt(el.value.slice(1), 16) : el.type === 'text' || d.ty === 's' ? el.value : +el.value; if (el.type !== 'text' && d.ty !== 'col' && !isFinite(v)) return;
+    if (d.sc === 'deg') v = v * Math.PI / 180; if (d.sc === '100') v = v / 100; o[d.o] = v; if (d.o === 'k' && o.t === 'tree') o.h = TREEH[v] || 9; syncTwin(el); changed(d.ty === 's', !live, live); return; }
   if (d.bg && BG) { const v = +el.value; if (!isFinite(v)) return; BG[d.bg] = v; syncTwin(el); draw(); if (!live) bgSave(); }
 }
+document.addEventListener('input', e => { if (e.target.id === 'galq') { GAL.q = e.target.value; GAL.show = 48; clearTimeout(GAL.t); GAL.t = setTimeout(() => { const c = e.target.selectionStart; renderPanel(); const q = $('#galq'); if (q) { q.focus(); q.setSelectionRange(c, c); } }, 250); } });
+document.addEventListener('change', e => { if (e.target.id === 'galcat') { GAL.cat = e.target.value; GAL.show = 48; renderPanel(); } });
 function syncTwin(el) { const a = [...el.attributes].find(x => /^data-(t|p|o|bg)$/.test(x.name)); if (!a) return; $$(`#pbody [${a.name}="${a.value}"]`).forEach(x => { if (x !== el && x.type !== 'checkbox') x.value = el.value; }); }
 $('#pbody').addEventListener('click', e => {
-  const b = e.target.closest('button, [data-pick], [data-osel], [data-iss]'); if (!b) return; const d = b.dataset;
+  const b = e.target.closest('button, [data-pick], [data-osel], [data-iss], [data-bpick]'); if (!b) return; const d = b.dataset;
   if (d.wt != null) { wSet(+d.wt); return; }
+  if (d.ph != null) { const m = GAL.list && GAL.list.find(x => x.id === d.ph); if (m) { UI.ph = m; UI.objType = 'ph'; UI.osel = -1; setTool('obj'); renderPanel(); toast('Click the map to place: ' + m.nm); } return; }
+  if (d.bdel != null) { doc.t.boxes.splice(+d.bdel, 1); UI.psel = null; changed(true); renderPanel(); return; }
+  if (d.bpick != null && !e.target.closest('input, select, button, label')) { UI.psel = +d.bpick; draw(); renderPanel(); trvQueue(); return; }
   if (d.wpick != null) { const [s, u] = d.wpick.split(':'); wSel({ s, u: +u }); if (A) { const p = A.c[uS(+u)]; V.cx = p[0]; V.cz = p[1]; draw(); } return; }
   if (d.pick != null) { UI.sel = new Set([+d.pick]); const p = ptXZ(+d.pick); V.cx = p[0]; V.cz = p[1]; selChanged(); return; }
   if (d.osel != null) { UI.osel = +d.osel; const [x, z] = objPos(doc.obj[UI.osel]); V.cx = x; V.cz = z; selChanged(); return; }
@@ -857,7 +939,7 @@ function xform(f) { if (doc.kind === 'circuit') for (const p of doc.P) { const [
 function reverse() { // the other way round: the start point stays where it is, left and right swap
   if (doc.kind === 'circuit') { const P = doc.P, r = [P[0], ...P.slice(1).reverse()]; for (const p of r) { const l = p.rl; p.rl = p.rr; p.rr = l; if (p.g === 2) p.g = 3; else if (p.g === 3) p.g = 2; } doc.P = r; wRev(doc, r.length); UI.wsel = null; }
   else if (doc.kind === 'city') { const G = doc.grid; doc.grid = [G[0], ...G.slice(1).reverse()]; }
-  for (const o of doc.obj) if (o.t === 'bridge') o.f = r2((1 - (o.f || 0)) % 1 * 1000) / 1000; if (doc.t.pitSd) doc.t.pitSd = -doc.t.pitSd;
+  for (const o of doc.obj) if (o.t === 'bridge') o.f = r2((1 - (o.f || 0)) % 1 * 1000) / 1000; if (doc.t.pitSd) doc.t.pitSd = -doc.t.pitSd; { const t = doc.t, a = t.pitA; t.pitA = t.pitB; t.pitB = a; for (const b of t.boxes || []) b.at = -b.at; }
 }
 function act(a, el) {
   const D = doc, sl = [...UI.sel].sort((x, y) => x - y);
@@ -888,6 +970,12 @@ function act(a, el) {
     case 'wcut': return wCut(); case 'wjoinp': return wJoin(-1); case 'wjoinn': return wJoin(1);
     case 'wpt': { const j = sl[0]; if (j == null || !A) return; UI.tool !== 'wall' && setTool('wall'); return wSel({ s: 'r', u: j }); }
     case 'w3d': { const w = UI.wsel; if (!w || !A) return; const i = uS(w.u), p = PQ(A, i, (w.s === 'r' ? 1 : -1) * (w.s === 'r' ? A.limP : A.limN)[i]); return start3D({ x: p[0], z: p[1], dist: 40, pitch: 0.5 }, 'walls'); }
+    case 'tabpits': UI.tab = 'pits'; renderTabs(); return renderPanel();
+    case 'pitauto': D.t.pitA = null; D.t.pitB = null; return changed(true);
+    case 'boxadd': boxAdd(); return renderPanel(); case 'boxclear': D.t.boxes = []; UI.psel = null; changed(true); return renderPanel();
+    case 'boxteams': { const N = ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Orange']; for (let k = 0; k < 6; k++) { boxAdd(); D.t.boxes[D.t.boxes.length - 1].n = N[k] + ' team'; } changed(true); return renderPanel(); }
+    case 'galmore': GAL.show += 48; return renderPanel(); case 'galretry': GAL.err = ''; galLoad(); return renderPanel();
+    case 'o3d': { const o = D.obj[UI.osel]; if (!o) return; const [x, z] = objPos(o); return start3D({ x, z, dist: 35, pitch: 0.45 }, 'objs'); }
     case 'delpts': return delSel(); case 'selall': UI.sel = new Set(ptScreen().map((_, j) => j)); return selChanged();
     case 'odel': return delSel(); case 'odup': { const o = JSON.parse(JSON.stringify(D.obj[UI.osel])); if (o.t === 'bridge') o.f = ((o.f || 0) + 0.05) % 1; else { o.x += 12; o.z += 12; } D.obj.push(o); UI.osel = D.obj.length - 1; return changed(true); }
     case 'aiadd': { const m = $('#aiadd').value; if (m && !D.t.ai.includes(m)) D.t.ai.push(m); return changed(true); }
@@ -984,7 +1072,7 @@ function mTest() {
 function start3D(at, edMode) { // the real track, in the game, from a camera that flies; it opens beside the panel, and you can edit it there
   if (trvDocked()) { if (at) try { $('#gframe').contentWindow.postMessage({ t: 'cms-trv-go', ...at }, location.origin); } catch (e) { } return; }
   const T = lib.me.test, keep = lib.me.cam3d && lib.me.cam3d.uid === doc.uid ? lib.me.cam3d.cam : null;
-  startDrive({ ...T, mode: 'view' }, at ? { ...(keep || {}), ...at } : keep, { sel: selInfo(), edMode: edMode || (UI.tab === 'walls' ? 'walls' : 'pts') });
+  startDrive({ ...T, mode: 'view' }, at ? { ...(keep || {}), ...at } : keep, { sel: selInfo(), edMode: edMode || ({ walls: 'walls', obj: 'objs', pits: 'pits' }[UI.tab] || 'pts') });
 }
 function startDrive(T, cam, ex) {
   const cfg = { track: toDef(), mode: T.mode, car: T.car, wx: T.wx, tod: T.tod, cam: cam || null, at: Date.now(), ...(ex || {}) };
@@ -999,7 +1087,9 @@ function dockFit() { const D = $('#drive'); if (!D.classList.contains('dock')) {
 window.addEventListener('resize', () => { if (trvDocked()) dockFit(); });
 function selInfo() { const w = UI.wsel && doc.kind === 'circuit' ? UI.wsel : null, p = w ? wPiece(w.s, w.u) : null, L = p ? wLen(p) : null;
   return { pts: [...UI.sel], hp: doc.kind === 'event' ? [] : ptScreen(), ev: doc.kind === 'event', city: doc.kind === 'city', walls: doc.kind === 'circuit' && !doc.t.oval, N: doc.kind === 'circuit' ? doc.P.length : 0,
-    cuts: doc.W ? { l: doc.W.l, r: doc.W.r } : null, w: p ? { s: w.s, u: w.u, u0: p.u0, u1: p.u1, t: p.t, k: p.k, n: p.n, len: L.len } : null }; }
+    cuts: doc.W ? { l: doc.W.l, r: doc.W.r } : null, w: p ? { s: w.s, u: w.u, u0: p.u0, u1: p.u1, t: p.t, k: p.k, n: p.n, len: L.len } : null,
+    objs: doc.kind === 'event' ? [] : doc.obj.map(o => objPos(o).slice(0, 2).map(v => r1(v))), osel: UI.osel, oname: UI.osel >= 0 && doc.obj[UI.osel] ? objName(doc.obj[UI.osel]) : '', oadd: UI.objType === 'ph' ? (UI.ph ? UI.ph.nm : 'gallery model') : (OBJ[UI.objType] || { n: '' }).n,
+    pits: pitSpots().map(([k, x, z]) => [k, r1(x), r1(z), typeof k === 'number' ? doc.t.boxes[k].col : null]), psel: UI.psel, pitsOK: doc.kind === 'circuit' && !doc.t.oval && !!doc.t.pit && !!(A && A.pitRun) }; }
 let trvT = 0;
 function trvQueue(live) { if (!trvDocked()) return; clearTimeout(trvT); trvT = setTimeout(trvSend, live ? 650 : 30); }
 function trvSend() { if (!trvDocked() || !doc) return; try { $('#gframe').contentWindow.postMessage({ t: 'cms-trv-track', track: toDef(), sel: selInfo() }, location.origin); } catch (e) { } }
@@ -1015,6 +1105,16 @@ function trvEdMsg(m) { // an edit made in the 3D view
     case 'undo': undo(); break; case 'redo': redo(); break;
     case 'wsel': { const w = wPickAt(m.x, m.z); if (w) wSel(w); else toast('Tap nearer to a wall'); break; }
     case 'wset': wSet(+m.v); break; case 'wcut': wCut(); break; case 'wjoin': wJoin(m.d); break;
+    case 'mode': { const t = { pts: 'point', walls: 'walls', objs: 'obj', pits: 'pits' }[m.m]; if (t && UI.tab !== t) { UI.tab = t; renderTabs(); renderPanel(); draw(); } break; }
+    case 'osel': UI.sel.clear(); UI.wsel = null; UI.osel = m.i >= 0 && doc.obj[m.i] ? m.i : -1; UI.tab = 'obj'; selChanged(); break;
+    case 'omove': { const o = doc.obj[m.i]; if (!o || !Number.isFinite(m.x) || !Number.isFinite(m.z)) return; if (o.t === 'bridge') { const nl = nearLine(m.x, m.z); if (nl) o.f = r2(nl.i / A.n * 1000) / 1000; } else { o.x = snapV(m.x); o.z = snapV(m.z); } UI.osel = m.i; UI.sel.clear(); UI.tab = 'obj'; changed(true); selChanged(); break; }
+    case 'oadd': if (Number.isFinite(m.x) && Number.isFinite(m.z)) { if (UI.objType === 'ph' && !UI.ph) { toast('Pick a model in the gallery (Objects tab) first.'); break; } placeObj(m.x, m.z); } break;
+    case 'orot': { const o = doc.obj[UI.osel]; if (!o || o.t === 'bridge') return; o.a = r2((o.a || 0) + (+m.d || 0) * Math.PI / 12); changed(true); renderPanel(); break; }
+    case 'odel': if (UI.osel >= 0) delSel(); break; case 'odup': if (UI.osel >= 0) act('odup'); break;
+    case 'psel': UI.psel = m.k; UI.tab = 'pits'; renderTabs(); renderPanel(); draw(); break;
+    case 'pmove': if (Number.isFinite(m.x) && Number.isFinite(m.z) && pitDrag(m.k, m.x, m.z)) { UI.psel = m.k; UI.tab = 'pits'; changed(true); renderPanel(); } break;
+    case 'padd': boxAdd(); UI.tab = 'pits'; renderTabs(); renderPanel(); break;
+    case 'pdel': if (typeof UI.psel === 'number' && doc.t.boxes[UI.psel]) { doc.t.boxes.splice(UI.psel, 1); UI.psel = null; changed(true); renderPanel(); } break;
   }
   trvQueue();
 }
@@ -1056,7 +1156,9 @@ function mHelp() {
   <h3>Night street tracks</h3><p>A street track’s corners sit on the city’s 100 m street grid. Streets must run straight across or straight up and down; the editor adds a corner when needed. They join the night street races.</p>
   <h3>Game tracks and events</h3><p><b>Open → Edit layout</b> changes one of the game’s tracks: uploaded, it replaces it (lap records on it start again). <b>New event on it</b> makes a new race on a track as it is: your own laps, level, prizes and rivals. The <b>Event</b> tab sets all that, and where it shows up: career races, time trials, night street races, online races.</p>
   <h3>Walls</h3><p>Each side of the road has its own wall, in <b>pieces</b>. With the <b>Walls</b> tool (W), click a wall to pick a piece; in the <b>Walls</b> tab pick its type (armco, a tyre wall, a concrete wall, a wall with a catch fence, foam blocks, or <b>Auto</b>: tyre walls on the outside of bends, the theme’s barrier elsewhere). <b>✂ Cut here</b> cuts the wall where you clicked, so each part can have its own type; <b>Join</b> puts two pieces back together. Drag a red cut mark to move it along the track. In a crash they work differently too: tyres and foam soak up more of a hit, concrete hardly gives.</p>
-  <h3>3D view and editing in 3D</h3><p><b>3D</b> opens your track in the game itself, beside the panel, and lets you fly round it: drag to turn, right-drag (or two fingers) to move, the wheel (or a pinch) to zoom, W A S D to fly. <b>See it in 3D</b> goes straight to the selected point or wall.</p><p>You edit in 3D as on the map. <b>● Points</b>: tap a ball to pick a point (its settings are in the panel), drag it to move it, <b>＋ Add point</b> then tap the road, <b>Delete</b>, <b>▲ ▼</b> for its height. <b>▥ Walls</b>: tap a wall to pick that piece (it glows yellow), choose its type, cut it or join it. After each change the game builds the track again (it takes a moment). <b>↶</b> undoes. <b>👁 Look</b> only moves the camera.</p>
+  <h3>Pits</h3><p>The <b>Pits</b> tab sets the pit lane: its side, where it leaves the track (entry) and joins it again (exit): drag the green and red dots on the map, or type the metres. The <b>speed limit</b> in the lane, and the <b>penalty</b> (seconds added to your race time) for going over it. <b>Pit boxes</b>: add as many as you want, drag each along the lane, and give each a name, a colour and its crew: fuel, new tyres, repairs, how fast they work and what they charge. With boxes, you must stop in one to be served.</p>
+  <h3>Decorations and the gallery</h3><p>The <b>Objects</b> tab has trees (oak, birch, poplar, pine, spruce, cypress, palm, bush), woods, hedges, rocks, flags, fences, cones, lamp posts and benches, besides stands, tents and buildings. Below it, the <b>Gallery</b> has hundreds of free, photo-scanned models from Poly Haven (polyhaven.com): pick one, then click the map. The game downloads each model the first time the track is driven.</p>
+  <h3>3D view and editing in 3D</h3><p><b>3D</b> opens your track in the game itself, beside the panel, and lets you fly round it: drag to turn, right-drag (or two fingers) to move, the wheel (or a pinch) to zoom, W A S D to fly. <b>See it in 3D</b> goes straight to the selected point or wall.</p><p>You edit in 3D as on the map. <b>● Points</b>: tap a ball to pick a point (its settings are in the panel), drag it to move it, <b>＋ Add point</b> then tap the road, <b>Delete</b>, <b>▲ ▼</b> for its height. <b>▥ Walls</b>: tap a wall to pick that piece (it glows yellow), choose its type, cut it or join it. After each change the game builds the track again (it takes a moment). <b>↶</b> undoes. <b>⌂ Objects</b>: tap a diamond to pick an object, drag it, turn it (⟲ ⟳), copy or delete it; <b>＋ Add</b> then tap the ground places what is picked in the Objects tab or the gallery. <b>⛽ Pits</b>: drag the pit lane’s entry, exit and boxes. <b>👁 Look</b> only moves the camera.</p>
   <h3>Testing and sending</h3><p><b>▶ Test drive</b> opens the real game with your track, in a practice, a race or a time trial, with your own car or a new one. Your saved game is never changed by a test.</p>
   <p><b>Upload</b> sends the track and gives you a short code. Send the code in the chat to get it put into the game. <b>⬇ File</b> saves it as a file you can keep, share, or open again here (⬆ Open file, or drop it on the page).</p>
   <p>Your tracks are kept in this browser as you work. Download a file to be safe.</p>
