@@ -539,6 +539,56 @@ ul.riv{margin:0;padding-left:18px}ul.riv li{margin:2px 0}
   <canvas class="lap" id="dlap" hidden aria-label="Telemetry laptop"></canvas>
   <svg id="rmap" class="sheet" hidden aria-label="Track map"></svg>
 </div>
+<style>
+/* a phone held sideways: the menu is a column on the left, the top bar one thin row, the panels side by side, windows fill the rest */
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+:root{--rail:calc(68px + env(safe-area-inset-left));--toph:36px;--sidew:262px}
+html body #bnav{position:fixed;display:flex;flex-direction:column;top:0;bottom:0;left:0;right:auto;width:var(--rail);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);border-top:0;border-right:1.5px solid var(--line);z-index:45}
+html body #bnav button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;font-family:"Architects Daughter",cursive;line-height:1;color:inherit;-webkit-tap-highlight-color:transparent;border-left:0;border-top:1px solid rgba(255,255,255,.35);min-height:0;font-size:13px;padding:2px;gap:1px}html body #bnav button:first-child{border-top:0}
+html body #bnav button.on{background:#fff;color:var(--deep)}html body #bnav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}html body #bnav .badge{position:absolute;top:3px;left:calc(50% + 5px);font:600 10px "IBM Plex Mono",monospace;background:var(--warn);color:var(--deep);padding:1px 4px;border-radius:8px}
+html body .filt button{font-size:11px;padding:5px 0;min-height:32px}html body .cats button{font-size:15px;padding:5px 3px;min-height:36px}
+html body.editing #bnav{display:none}
+html body #top,html body.editing #top{left:var(--rail);flex-wrap:nowrap;padding-right:env(safe-area-inset-right)}
+html body #top .brand,html body #menu,html body.editing #menu{display:none}
+html body .stat{flex:1;padding:1px 10px;min-height:var(--toph);justify-content:center}html body .stat span{font-size:10px;line-height:1.1}html body .stat b{font-size:14px;line-height:1.1}html body .stat.hon b{font-size:12px}html body .xp,html body .hmeter{width:100%;height:3px}
+html body.editing #edbar{position:fixed;left:0;top:0;bottom:0;width:var(--rail);flex-direction:column;flex-wrap:nowrap;flex-basis:auto;margin:0;border-top:0;border-right:1.5px solid var(--line);background:var(--sheet);z-index:45;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html body.editing #edbar button{flex:1;min-height:0;border-left:0;border-top:1px solid rgba(255,255,255,.35);padding:2px;font-size:13px;gap:0;flex-direction:column;justify-content:center}html body.editing #edbar button:first-child{border-top:0}
+html body.editing #edbar button small{font-size:9.5px}html body.editing #edbar svg{width:20px;height:20px}html body.editing #edbar .task,html body.editing #edbar kbd{display:none}
+html body #side,html body.editing #side,html body:not(.editing) #side{left:var(--rail);right:auto;top:var(--toph);bottom:0;width:var(--sidew);height:auto;max-height:none;transform:none;visibility:visible;transition:none;border-left:0;border-bottom:0;padding:6px 10px max(8px,env(safe-area-inset-bottom));z-index:22}
+html body:not(.editing) #side{overflow-y:auto}html body #side::before,html body #card::before{display:none}html body .sideclose,html body.editing #tList{display:none}
+html body #side h2{font-size:19px}html body #side .meta{font-size:12px;margin:0 0 4px}
+html body .layrows{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:4px 0}html body .layrow{grid-template-columns:1fr;justify-items:center;text-align:center;padding:4px;gap:1px;min-height:50px}html body .layrow i{display:none}html body .layrow b{font-size:15px}html body .layrow small{font-size:10.5px}html body .layrow svg{width:20px;height:20px}
+html body #card,html body.editing #card{left:auto;right:0;top:var(--toph);bottom:0;width:min(330px,42vw);max-height:none;border-right:0;border-bottom:0;padding:6px 12px 10px;padding-right:max(12px,env(safe-area-inset-right));overflow-y:auto;z-index:26}
+html body #card h3{font-size:19px}
+html body #tools,html body.editing #tools{left:auto;right:calc(6px + env(safe-area-inset-right));top:calc(var(--toph) + 6px);bottom:auto;margin:0;width:56px;flex-direction:column;gap:3px;padding:3px;overflow-x:hidden;overflow-y:auto;max-height:calc(100% - var(--toph) - 12px);z-index:14}
+html body #tools .btn{width:48px;min-height:44px;flex-direction:column;padding:3px 2px;font-size:10px;font-weight:600;line-height:1.1;gap:1px}html body #tools .tico{margin:0}html body #tools .tico svg{width:19px;height:19px}html body #tools .lg,html body #tools .hint,html body #hovtip{display:none!important}
+html body.editing #hotbar{left:calc(var(--rail) + var(--sidew));right:calc(66px + env(safe-area-inset-right));bottom:0;border-right:0;border-bottom:0;padding:3px 8px max(3px,env(safe-area-inset-bottom));z-index:24}
+html body .hbhead{margin-bottom:2px}html body .hbhead h4{font-size:14px}html body .hbhead .btn{min-height:30px}html body .hbmain{min-height:54px;padding:3px 6px}html body .hbt{width:100px}
+html body #modal,html body.editing #modal{left:var(--rail);top:0;right:0;bottom:0;padding:0;place-items:stretch;z-index:40}
+html body .mbox,html body .mbox.small,html body .mbox.mid{width:100%;max-height:none;height:100%;border:0}
+html body .mhead{padding:3px 8px 3px 14px;padding-top:max(3px,env(safe-area-inset-top));padding-right:max(8px,env(safe-area-inset-right))}html body .mhead h2{font-size:20px}html body .mhead .btn{min-width:42px;min-height:36px}
+html body .mbody{padding:8px 12px 14px;padding-right:max(12px,env(safe-area-inset-right))}html body .mfoot{padding:5px 12px}html body .mfoot .btn{min-height:40px}
+html body .tiles{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}html body .tile{min-height:66px;padding:6px 8px;align-items:center;text-align:center;gap:2px}html body .tile b{font-size:15px}html body .tile small{font-size:10.5px}html body .tile svg{width:22px;height:22px}
+html body #toasts,html body.editing #toasts{top:calc(var(--toph) + 6px);bottom:auto;left:auto;right:calc(68px + env(safe-area-inset-right));max-width:min(360px,46vw);flex-direction:column-reverse}
+/* driving: steering on the left, pedals and gears on the right, a small speed box between them, the other buttons in a row at the top */
+html body #dhud .tch{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));transform:none;gap:6px}
+html body #dhud .tch .btn{min-width:58px;min-height:54px;padding:4px 6px;font-size:14px}
+html body #dhud .tch .btn[data-hold=left],html body #dhud .tch .btn[data-hold=right]{min-width:72px;min-height:64px;font-size:20px}html body #dhud .tch .btn[data-hold=right]{margin-right:auto}
+html body #dhud .tch .btn[data-hold=thr],html body #dhud .tch .btn[data-hold=brk]{min-width:76px;min-height:64px}
+html body #dhud .gauge{right:auto;left:calc(168px + env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));min-width:0;width:min(200px,23vw);padding:4px 10px}
+html body #dhud .spd{font-size:30px}html body #dhud .spd small{font-size:12px}html body #dhud .gear{font-size:26px;top:4px;right:8px}html body #dhud .rpm{height:8px;margin:4px 0 2px}html body #dhud .info{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html body #dhud .dash .bars{margin-top:2px;font-size:10px}
+html body #dhud .tch2{right:calc(8px + env(safe-area-inset-right));left:auto;top:max(8px,env(safe-area-inset-top))!important;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:50vw}
+html body #dhud .tch2 .btn{min-height:36px;min-width:0;padding:3px 10px;font-size:12px}
+html body #dhud #rmap{left:calc(8px + env(safe-area-inset-left));right:auto;top:8px!important;width:132px;height:100px}
+html body #dhud .rpanel{right:auto;left:calc(150px + env(safe-area-inset-left));top:8px;min-width:0;max-width:30vw;padding:5px 10px;font-size:11px}html body #dhud .rpanel .big{font-size:18px;gap:10px;margin:2px 0}html body #dhud .rpanel .big small{font-size:11px}html body #dhud .rpanel ol{max-height:92px;overflow:hidden;margin:2px 0}html body #dhud .rpanel .wx{font-size:10px;margin:2px 0 0}
+html body #dhud .tel{right:calc(8px + env(safe-area-inset-right));top:54px;bottom:auto;min-width:0;padding:4px 8px;font-size:10px;line-height:1.3}html body #dhud .tel .tyres{gap:2px 8px;margin-bottom:3px}html body #dhud .tel .ty{padding:0 4px;gap:4px}
+html body #dhud .msg,html body #dhud.mir .msg{top:118px!important;font-size:20px;white-space:normal;width:min(56vw,520px);text-align:center}
+html body #dhud .lights,html body #dhud.mir .lights{top:54px;padding:6px 10px;gap:6px}html body #dhud .lights i{width:24px;height:24px}
+html body #dhud .log{left:calc(8px + env(safe-area-inset-left));bottom:84px;max-width:44vw;padding:5px 9px;font-size:12px}html body #dhud .log ul{font-size:12px}
+html body #dhud .lap{left:auto;right:calc(8px + env(safe-area-inset-right));transform:none;bottom:84px;width:min(250px,30vw)}
+html body #dleg,html body.editing #dleg{top:calc(var(--toph) + 6px);bottom:auto;left:calc(var(--rail) + var(--sidew) + 8px);right:auto;transform:none;font-size:12px;white-space:normal;max-width:calc(100vw - var(--rail) - var(--sidew) - 90px)}
+}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 "use strict";{
@@ -6313,7 +6363,7 @@ function initScene() {
 function resizeGL() { const w = $('#gl').clientWidth || 800, h = $('#gl').clientHeight || 500; SC.r.setSize(w, h, false); for (const c of [SC.cam, SC.dcam]) if (c) { c.aspect = w / h; c.updateProjectionMatrix(); } applyShift(); SC.dirty = true; }
 function applyShift() { // move the rendered picture up by SC.vs pixels (used when a bottom sheet covers the lower screen)
   const c = SC.cam; if (!c) return; const w = $('#gl').clientWidth || 800, h = $('#gl').clientHeight || 500;
-  if ((SC.vs || 0) > 0.5) c.setViewOffset(w, h, 0, SC.vs, w, h); else c.clearViewOffset();
+  if ((SC.vs || 0) > 0.5 || Math.abs(SC.hs || 0) > 0.5) c.setViewOffset(w, h, SC.hs || 0, SC.vs || 0, w, h); else c.clearViewOffset();
 }
 function buildGarage(scene) {
   const S = (spec) => mk(spec);
@@ -6865,6 +6915,7 @@ function frame(t) {
   }
   SC.liftArms.position.y = SC.lift + (SC.view ? SC.view.g.ys - 0.06 : 0.14);
   if (SC.anims.length) { stepAnims(dt); SC.dirty = true; }
+  if (Math.abs((SC.hs || 0) - (SC.hsT || 0)) > 0.5) { SC.hs = (SC.hs || 0) + ((SC.hsT || 0) - (SC.hs || 0)) * Math.min(1, dt * 9); if (Math.abs(SC.hs - SC.hsT) <= 0.5) SC.hs = SC.hsT; applyShift(); SC.dirty = true; }
   if (Math.abs((SC.vs || 0) - (SC.vsT || 0)) > 0.5) { SC.vs = (SC.vs || 0) + ((SC.vsT || 0) - (SC.vs || 0)) * Math.min(1, dt * 9); if (Math.abs(SC.vs - SC.vsT) <= 0.5) SC.vs = SC.vsT; applyShift(); SC.dirty = true; }
   updOrbit();
   if (SC.wantHover && SC.mouse) { SC.wantHover = false; const k = pickAt(SC.mouse[0], SC.mouse[1], false); if (k !== SC.hover) { SC.hover = k; applyLook(); const el = $('#hovtip'); if (el) { el.textContent = k ? hoverText(k) : ''; el.hidden = !k; } } }
@@ -7048,7 +7099,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-31.3', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-31.4', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
@@ -7876,7 +7927,8 @@ function rowState(car, s) {
   if (p.k) { const c = condOf(p); return c < 0.3 ? 'bad' : c < 0.6 ? 'warn' : 'in'; }
   return 'in';
 }
-const isPhone = () => innerWidth <= 860;
+const LANDQ = matchMedia('(orientation:landscape) and (max-height:500px) and (pointer:coarse)'), isLand = () => LANDQ.matches; // a phone held sideways: panels side by side, as on a computer
+const isPhone = () => innerWidth <= 860 && !isLand();
 const sheetOpen = () => $('#side').classList.contains('open');
 function pullList(car) { // the whole engine, in an order it can come off
   const need = new Set();
@@ -8146,7 +8198,7 @@ function enterEdit(layer, k) {
   document.body.classList.add('editing'); $('#hovtip').hidden = true;
   syncView(); layerCam(); renderSide(); renderCard(); renderTools(); renderEdbar(); renderNav(); layoutShift();
   if (k) select(k);
-  if (!G.seenEdit) { G.seenEdit = 1; toast((isPhone() ? 'Tap' : 'Click') + ' a part to work on it · switch Body, Chassis, Engine and Interior at the top'); }
+  if (!G.seenEdit) { G.seenEdit = 1; toast((isPhone() || isLand() ? 'Tap' : 'Click') + ' a part to work on it · switch Body, Chassis, Engine and Interior ' + (isLand() ? 'on the left' : 'at the top')); }
 }
 function exitEdit() {
   if (!SC.edit) return;
@@ -8180,7 +8232,9 @@ function layoutShift() { // keep the car centred in the part of the screen a bot
     if (!SC.edit) bot = 61 + $('#side').offsetHeight;
     else { let o = 0; if (sheetOpen()) o = $('#side').offsetHeight; if (!$('#card').hidden) o = Math.max(o, $('#card').offsetHeight); bot += o; }
   }
-  SC.vsT = Math.max(0, (bot - top) * 0.5); SC.dirty = true;
+  SC.vsT = Math.max(0, (bot - top) * 0.5);
+  SC.hsT = 0; if (isLand()) { const L = $('#side').getBoundingClientRect().right, R = !$('#card').hidden ? innerWidth - $('#card').getBoundingClientRect().left : 66; SC.hsT = -Math.round((L - R) / 2); } // sideways: centre the car between the panels
+  SC.dirty = true;
 }
 function select(k) {
   const car = liftCar(); if (!car) return;
@@ -12885,6 +12939,7 @@ document.addEventListener('keydown', e => {
   }
 });
 document.addEventListener('keyup', e => { if (DV) { const h = DKEY[e.code]; if (h) DV.keys[h] = 0; } });
+LANDQ.addEventListener && LANDQ.addEventListener('change', () => dispatchEvent(new Event('resize'))); // turning the phone
 window.addEventListener('resize', () => { if (!G || SC.mode !== 'garage') return; if (!isPhone()) $('#side').classList.remove('open'); renderCard(); renderNav(); layoutShift(); });
 window.addEventListener('blur', () => { if (DV) { DV.keys = {}; DV.hold = {}; } });
 // boot
