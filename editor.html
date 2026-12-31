@@ -84,6 +84,18 @@ html.fs body{height:100vh;height:100dvh}
 #obar button.on{background:#2f7de1;border-color:#2f7de1}#obar button.on small{color:#fff}#obar .tog{cursor:pointer;min-width:46px;width:46px;flex:0 0 auto}
 #obghost{position:fixed;z-index:90;pointer-events:none;transform:translate(-50%,-50%);font-size:26px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:rgba(20,32,51,.85);border:2px dashed #ff6b6b;border-radius:50%}#obghost.ok{border-color:#2ecc71}
 @media (max-width:600px){#obar button{min-width:46px;width:46px}#obar button small{max-width:44px}}
+/* a phone held sideways: one thin top row, the panel always beside the map, the profile folded, no status line */
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+#top{flex-wrap:nowrap;overflow-x:auto;padding:3px 6px;gap:5px;scrollbar-width:none}#top::-webkit-scrollbar{display:none}
+#top .logo{display:none}#tname{width:120px;flex:none}#top button{padding:4px 8px;font-size:13px;white-space:nowrap;flex:none;min-height:30px}#top .grp{flex:none}#top .grp .wide{display:inline-block}
+#mid{grid-template-columns:auto 1fr 270px}
+#panel{position:static;transform:none;width:auto;top:auto;z-index:auto}#ptog{display:none!important}
+#tools{padding:3px;gap:2px}#tools button{width:38px;height:32px;font-size:15px}#tools hr{margin:2px 0}
+#hint,#legend,#status{display:none}
+#tabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}#tabs::-webkit-scrollbar{display:none}#tabs button{flex:none;font-size:12.5px;padding-left:6px;padding-right:6px}
+#prof{height:104px}#prof.min{height:28px}#pbar .tip{display:none}
+#obar{padding:3px}#obar button{min-width:44px;width:44px;padding:2px}#obar button b{font-size:15px;line-height:17px}#obar button small{font-size:9px;max-width:42px}#obar .tog{min-width:40px;width:40px}
+}
 </style></head>
 <body>
 <div id="app">
@@ -1210,6 +1222,7 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
   window.addEventListener('beforeunload', () => { clearTimeout(saveT); libSave(); });
   if (!lib.me.seen) { lib.me.seen = 1; mHelp(); }
 })();
+const LANDQ = matchMedia('(orientation:landscape) and (max-height:500px) and (pointer:coarse)');
 // ============ editing straight on the view (map and 3D): handles, the right-click menu, the object bar ============
 // ---- handles: drag them to turn and size objects, and to set a point's run-off, the road width and the height ----
 const OSZ1 = new Set(['board', 'tyres', 'hedge', 'flags', 'cones', 'fence', 'bench']); // these only get longer or shorter
@@ -1383,8 +1396,11 @@ function obarRender() { const b = obarEl(); if (!doc || doc.kind === 'event') { 
   obarFit(); }
 function obarFit() { const b = $('#obar'); if (!b || b.hidden) return; const dk = trvDocked(), r = (dk ? $('#drive') : $('#stage')).getBoundingClientRect(), phone = innerWidth <= 640;
   b.style.left = (r.left + 8) + 'px'; b.style.maxWidth = Math.max(120, r.width - (dk ? 16 : 150)) + 'px';
-  if (dk && phone) { b.style.top = (r.top + 8) + 'px'; b.style.bottom = ''; } else { b.style.top = ''; b.style.bottom = Math.max(4, innerHeight - r.bottom + 8) + 'px'; } }
+  if (dk && (phone || LANDQ.matches)) { b.style.top = (r.top + 8) + 'px'; b.style.bottom = ''; } else { b.style.top = ''; b.style.bottom = Math.max(4, innerHeight - r.bottom + 8) + 'px'; } }
 window.addEventListener('resize', () => { obarFit(); ctxClose(); });
+// ---- a phone held sideways: the profile starts folded, so the map gets the height ----
+function landFit() { if (LANDQ.matches) $('#prof').classList.add('min'); setTimeout(() => { resize(); obarFit(); if (trvDocked()) dockFit(); draw(); }, 60); }
+if (LANDQ.addEventListener) LANDQ.addEventListener('change', landFit); landFit();
 </script>
 </body>
 </html>
