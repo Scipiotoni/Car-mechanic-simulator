@@ -7104,7 +7104,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-31.5', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-31.6', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
@@ -13008,19 +13008,21 @@ function trvBar() {
   let eh = '';
   if (ed) { eh = `<span class="seg"><button data-e="look" class="${m === 'look' ? 'on' : ''}">👁 Look</button><button data-e="pts" class="${m === 'pts' ? 'on' : ''}">● Points</button><button data-e="walls" class="${m === 'walls' ? 'on' : ''}" ${S.walls ? '' : 'disabled'}>▥ Walls</button><button data-e="objs" class="${m === 'objs' ? 'on' : ''}" ${S.ev ? 'disabled' : ''}>⌂ Objects</button><button data-e="pits" class="${m === 'pits' ? 'on' : ''}" ${S.pitsOK ? '' : 'disabled'}>⛽ Pits</button></span>`;
     if (S.ev) eh += '<span class="small">An event uses another track’s layout: open that track in the editor to change it.</span>';
+    else if (m === 'pts' && TRVE.arm === 'draw') eh += `<span class="seg"><button data-e="del" ${np ? '' : 'disabled'}>Delete</button><button data-e="undo">↶</button><button data-e="redo">↷</button></span><span class="small">✎ Draw: tap the ground to add a point after the picked one · tap the road to add one there · drag a ball to move it</span>`;
+    else if (m === 'ruler') eh += `<span class="small">📏 Measure: drag from one place to another${TRVE.meas ? ' · <b>' + trvMeasTxt() + '</b>' : ''}</span>`;
     else if (m === 'pts') eh += `<span class="seg"><button data-e="add" class="${TRVE.arm === 'add' ? 'on' : ''}">＋ Add point</button><button data-e="del" ${np ? '' : 'disabled'}>Delete</button>${S.city ? '' : `<button data-e="hup" ${np ? '' : 'disabled'}>▲ 1 m</button><button data-e="hdn" ${np ? '' : 'disabled'}>▼ 1 m</button>`}<button data-e="undo">↶</button><button data-e="redo">↷</button></span><span class="small">${TRVE.arm === 'add' ? 'Tap the road where the new point goes' : np ? (np === 1 ? 'Point ' + ((S.pts[0] || 0) + 1) : np + ' points') + ' picked: drag a ball to move it · its settings are in the editor’s panel' : 'Tap a ball to pick a point, drag it to move it'}</span>`;
     else if (m === 'objs') eh += `<span class="seg"><button data-e="oadd" class="${TRVE.arm === 'oadd' ? 'on' : ''}">＋ Add: ${esc(S.oadd || 'object')}</button><button data-e="orl" ${S.osel >= 0 ? '' : 'disabled'}>⟲</button><button data-e="orr" ${S.osel >= 0 ? '' : 'disabled'}>⟳</button><button data-e="odup" ${S.osel >= 0 ? '' : 'disabled'}>Copy</button><button data-e="odel" ${S.osel >= 0 ? '' : 'disabled'}>Delete</button><button data-e="undo">↶</button></span><span class="small">${TRVE.arm === 'oadd' ? 'Tap the ground to place it (again for more) · choose what in the editor’s Objects tab or gallery' : S.osel >= 0 ? esc(S.oname || 'Object') + ' picked: drag the diamond to move it · its settings are in the editor’s panel' : 'Tap a diamond to pick an object, drag it to move it'}</span>`;
     else if (m === 'pits') eh += `<span class="seg"><button data-e="padd">＋ Add a pit box</button><button data-e="pdel" ${typeof S.psel === 'number' ? '' : 'disabled'}>Delete box</button><button data-e="undo">↶</button></span><span class="small">Drag the green ball (where the pit lane starts) and the red one (where it ends) along the track, and the boxes along the lane · each box’s crew is set in the editor’s Pits tab</span>`;
     else if (m === 'walls') eh += w ? `<span class="seg">${WT.map(([k, n]) => `<button data-wt="${k}" class="${+k === w.t ? 'on' : ''}">${n}</button>`).join('')}</span><span class="seg"><button data-e="wcut">✂ Cut here</button><button data-e="wjoinp" ${w.n < 2 ? 'disabled' : ''}>Join ◀</button><button data-e="wjoinn" ${w.n < 2 ? 'disabled' : ''}>Join ▶</button><button data-e="undo">↶</button></span><span class="small">${w.s === 'l' ? 'Left' : 'Right'} wall · ${w.n < 2 ? 'all the way round' : 'piece ' + (w.k + 1) + ' of ' + w.n} · ${Math.round(w.len || 0)} m (yellow) · tap a wall to pick another</span>` : '<span class="small">Tap a wall (left or right of the road) to pick that piece</span>';
     eh += '<span class="brk"></span>'; }
   el.innerHTML = `<b>3D view</b>${eh}<button data-v="start">Start line</button><button data-v="top">From above</button><button data-v="low">Low</button><button data-v="drive">Drive from the grid</button><button data-v="back" class="pri">${TRT0.viewOnly ? 'Close 3D' : 'Done'}</button>
-    <span class="small">${TRVE.busy ? 'Updating… ' : ''}${touchUI() ? 'One finger: turn · two fingers: move and zoom' : 'Drag: turn · right-drag: move · right-click (long-press): menu · wheel: zoom · W A S D: fly · Q E: turn · R F: closer, further · Shift: faster'}</span>`; el.hidden = false;
+    <span class="small">${TRVE.busy ? 'Updating… ' : ''}${touchUI() ? 'One finger: move · two fingers: turn (twist or slide) and zoom (pinch) · long-press: menu' : 'Drag: move · right-drag: turn · right-click: menu · wheel: zoom · W A S D: fly · Q E: turn · R F: closer, further · Shift: faster'}</span>`; el.hidden = false;
   el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => trvAct(b.dataset.v));
   el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => trvEd(b.dataset.e)); el.querySelectorAll('[data-wt]').forEach(b => b.onclick = () => trvEdPost({ op: 'wset', v: +b.dataset.wt }));
 }
 function trvEd(v) {
-  if (v === 'look' || v === 'pts' || v === 'walls' || v === 'objs' || v === 'pits') { TRVE.mode = v; TRVE.arm = ''; trvMarks(); trvBar(); trvEdPost({ op: 'mode', m: v }); return; }
-  if (v === 'add' || v === 'oadd') { TRVE.arm = TRVE.arm === v ? '' : v; trvBar(); return; }
+  if (v === 'look' || v === 'pts' || v === 'walls' || v === 'objs' || v === 'pits') { TRVE.mode = v; TRVE.arm = ''; TRVE.meas = null; trvMarks(); trvBar(); trvEdPost({ op: 'mode', m: v }); return; }
+  if (v === 'add' || v === 'oadd') { TRVE.arm = TRVE.arm === v ? '' : v; trvBar(); if (v === 'oadd') trvEdPost({ op: 'mode', m: TRVE.mode, arm: TRVE.arm }); return; }
   const op = { del: { op: 'del' }, hup: { op: 'h', d: 1 }, hdn: { op: 'h', d: -1 }, undo: { op: 'undo' }, redo: { op: 'redo' }, wcut: { op: 'wcut' }, wjoinp: { op: 'wjoin', d: -1 }, wjoinn: { op: 'wjoin', d: 1 }, orl: { op: 'orot', d: -1 }, orr: { op: 'orot', d: 1 }, odup: { op: 'odup' }, odel: { op: 'odel' }, padd: { op: 'padd' }, pdel: { op: 'pdel' } }[v]; if (op) trvEdPost(op);
 }
 function trvAct(v) {
@@ -13050,28 +13052,34 @@ for (const ty of ['keydown', 'keyup']) document.addEventListener(ty, e => { if (
     if (op) { e.preventDefault(); e.stopImmediatePropagation(); trvEdPost({ op }); } } }, true);
 window.addEventListener('blur', () => { if (DV && DV.free) DV.free.keys = {}; });
 let trvP = null;
-function trvPtr() { // mouse and fingers on the 3D view
+function trvPtr() { // mouse and fingers on the 3D view: like the editor's map, one finger (or the mouse) moves, two fingers turn and zoom
   if (trvP) return; trvP = new Map(); const el = SC.r.domElement; let last = null;
-  const two = () => { const [a, b] = [...trvP.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
-  const pan = (dx, dy) => { const F = DV.free, s2 = F.dist / Math.max(300, el.clientHeight) * 1.6, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw); F.x -= (sy * dx + cy * dy) * s2; F.z -= (-cy * dx + sy * dy) * s2; }; // the ground follows the finger
+  const two = () => { const [a, b] = [...trvP.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const pan = (dx, dy) => { const F = DV.free, s2 = F.dist / Math.max(300, el.clientHeight) * 1.6, k = 1 / Math.max(0.35, Math.sin(F.pitch)), cy = Math.cos(F.yaw), sy = Math.sin(F.yaw); F.x -= (sy * dx + cy * dy * k) * s2; F.z -= (-cy * dx + sy * dy * k) * s2; }; // the ground follows the finger
+  const turn = (dx, dy) => { const F = DV.free; F.yaw += dx * 0.006; F.pitch = clamp(F.pitch + dy * 0.005, 0.03, 1.52); };
+  const cancel = () => { if (TRVE.drag) { const h = TRVE.drag.h; h.m.position.set(h.x, h.y + (h.dy0 ?? 0.5), h.z); } TRVE.drag = TRVE.press = TRVE.lp = TRVE.rp = null; if (TRVE.mq) { TRVE.meas = TRVE.mq.old; TRVE.mq = null; trvMeasDraw(); } };
   el.addEventListener('pointerdown', e => { if (!DV || !DV.free) return; el.setPointerCapture(e.pointerId); trvP.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); last = trvP.size === 2 ? two() : null;
-    if (trvP.size > 1) { if (TRVE.drag) { const h = TRVE.drag.h; h.m.position.set(h.x, h.y + 0.5, h.z); } TRVE.drag = TRVE.press = TRVE.lp = TRVE.rp = null; return; }
+    if (trvP.size > 1) { cancel(); return; }
     if (TRVE.on) trvEdPost({ op: 'pdown' });
     if (TRVE.on && e.button === 2) TRVE.rp = { x: e.clientX, y: e.clientY, id: e.pointerId }; // a right-click: the menu
     if (TRVE.on && e.pointerType === 'touch') { clearTimeout(TRVE.lpT); const cx = e.clientX, cy = e.clientY, id = e.pointerId; TRVE.lp = { x: cx, y: cy, id }; // a long press: the menu
-      TRVE.lpT = setTimeout(() => { if (!TRVE.lp || TRVE.lp.id !== id) return; TRVE.lp = null; const Dg = TRVE.drag; if (Dg && Dg.moved) return; if (Dg) Dg.h.m.position.set(Dg.h.x, Dg.h.y + 0.5, Dg.h.z); TRVE.drag = TRVE.press = null; trvP.delete(id); trvCtx(cx, cy); }, 550); }
-    if (!TRVE.on || TRVE.mode === 'look' || e.button !== 0 || e.shiftKey && TRVE.mode !== 'pts') return; const h = TRVE.mode !== 'walls' && !TRVE.arm ? trvHit(e.clientX, e.clientY) : null;
+      TRVE.lpT = setTimeout(() => { if (!TRVE.lp || TRVE.lp.id !== id) return; TRVE.lp = null; const Dg = TRVE.drag; if (Dg && Dg.moved) return; cancel(); trvP.delete(id); trvCtx(cx, cy); }, 550); }
+    if (!TRVE.on || TRVE.mode === 'look' || e.button !== 0) return;
+    if (TRVE.mode === 'ruler') { const g = trvGround(e.clientX, e.clientY); if (g) { TRVE.mq = { id: e.pointerId, old: TRVE.meas }; TRVE.meas = { a: g, b: g }; trvMeasDraw(); } return; }
+    const h = TRVE.mode !== 'walls' && TRVE.arm !== 'add' ? trvHit(e.clientX, e.clientY) : null;
     TRVE.press = { x: e.clientX, y: e.clientY, id: e.pointerId }; if (h) TRVE.drag = { h, moved: false, id: e.pointerId, add: e.shiftKey }; });
   el.addEventListener('pointermove', e => { if (!DV || !DV.free || !trvP.has(e.pointerId)) return; const p = trvP.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const F = DV.free;
     const Pr = TRVE.press, moved = Pr && Math.hypot(e.clientX - Pr.x, e.clientY - Pr.y) > (touchUI() ? 9 : 5);
     if (TRVE.rp && TRVE.rp.id === e.pointerId && Math.hypot(e.clientX - TRVE.rp.x, e.clientY - TRVE.rp.y) > 5) TRVE.rp = null; if (TRVE.lp && TRVE.lp.id === e.pointerId && Math.hypot(e.clientX - TRVE.lp.x, e.clientY - TRVE.lp.y) > 9) TRVE.lp = null;
-    if (TRVE.drag && TRVE.drag.id === e.pointerId) { const Dg = TRVE.drag; if (moved) Dg.moved = true; Dg.dy = (Dg.dy || 0) + dy; if (Dg.moved) { if (Dg.h.j === 'hgt') { Dg.mpp = F.dist / Math.max(300, el.clientHeight) * 1.2; Dg.h.m.position.y = Dg.h.y + 0.5 - Dg.dy * Dg.mpp; } else { const g = trvGround(e.clientX, e.clientY, Dg.h.y); if (g) { Dg.h.m.position.set(g.x, Dg.h.y + 0.5, g.z); Dg.to = g; } } } return; }
+    if (trvP.size === 2) { const t = two(); if (last) { F.dist = clamp(F.dist * last.d / Math.max(10, t.d), 3, 4000); let da = t.a - last.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; turn(t.x - last.x, t.y - last.y); F.yaw -= da; } last = t; return; }
+    if (TRVE.mq && TRVE.mq.id === e.pointerId) { const g = trvGround(e.clientX, e.clientY); if (g) { TRVE.meas.b = g; trvMeasDraw(); } return; }
+    if (TRVE.drag && TRVE.drag.id === e.pointerId) { const Dg = TRVE.drag; if (moved) Dg.moved = true; Dg.dy = (Dg.dy || 0) + dy; if (Dg.moved) { if (Dg.h.j === 'hgt') { Dg.mpp = F.dist / Math.max(300, el.clientHeight) * 1.2; Dg.h.m.position.y = Dg.h.y + (Dg.h.dy0 ?? 0.5) - Dg.dy * Dg.mpp; } else { const g = trvGround(e.clientX, e.clientY, Dg.h.y); if (g) { Dg.h.m.position.set(g.x, Dg.h.y + (Dg.h.dy0 ?? 0.5), g.z); Dg.to = g; } } } return; }
     if (Pr && Pr.id === e.pointerId) { if (moved) TRVE.press = null; else return; }
-    if (trvP.size === 2) { const t = two(); if (last) { F.dist = clamp(F.dist * last.d / Math.max(10, t.d), 3, 4000); pan(t.x - last.x, t.y - last.y); } last = t; return; }
-    if (p.b === 2 || p.b === 1 || e.shiftKey) pan(dx, dy); else { F.yaw += dx * 0.006; F.pitch = clamp(F.pitch + dy * 0.005, 0.03, 1.52); } });
+    if (p.b === 2 || p.b === 1) turn(dx, dy); else pan(dx, dy); });
   const up = e => { trvP.delete(e.pointerId); last = trvP.size === 2 ? two() : null; if (!DV || !DV.free) return; const rp = TRVE.rp; TRVE.rp = null; if (TRVE.lp && TRVE.lp.id === e.pointerId) TRVE.lp = null;
     if (rp && rp.id === e.pointerId && e.type !== 'pointercancel') { trvCtx(e.clientX, e.clientY); return; }
-    const Dg = TRVE.drag, Pr = TRVE.press; TRVE.drag = TRVE.press = null; if (e.type === 'pointercancel') { if (Dg) Dg.h.m.position.set(Dg.h.x, Dg.h.y + 0.5, Dg.h.z); return; }
+    if (TRVE.mq && TRVE.mq.id === e.pointerId) { TRVE.mq = null; if (e.type === 'pointercancel') cancel(); trvBar(); return; }
+    const Dg = TRVE.drag, Pr = TRVE.press; TRVE.drag = TRVE.press = null; if (e.type === 'pointercancel') { if (Dg) Dg.h.m.position.set(Dg.h.x, Dg.h.y + (Dg.h.dy0 ?? 0.5), Dg.h.z); return; }
     if (Dg && Dg.id === e.pointerId && Dg.h.kind === 'h') { if (Dg.moved) { if (Dg.h.j === 'hgt') trvEdPost({ op: 'hd', k: 'hgt', d: Math.round(-(Dg.dy || 0) * (Dg.mpp || 0.1) * 10) / 10 }); else if (Dg.to) trvEdPost({ op: 'hd', k: Dg.h.j, x: Math.round(Dg.to.x * 10) / 10, z: Math.round(Dg.to.z * 10) / 10 }); } return; }
     if (Dg && Dg.id === e.pointerId) { const K = Dg.h.kind, X = Dg.to && Math.round(Dg.to.x * 10) / 10, Z = Dg.to && Math.round(Dg.to.z * 10) / 10; if (Dg.moved && Dg.to) trvEdPost(K === 'o' ? { op: 'omove', i: Dg.h.j, x: X, z: Z } : K === 'b' ? { op: 'pmove', k: Dg.h.j, x: X, z: Z } : { op: 'move', i: Dg.h.j, x: X, z: Z }); else trvEdPost(K === 'o' ? { op: 'osel', i: Dg.h.j } : K === 'b' ? { op: 'psel', k: Dg.h.j } : { op: 'sel', i: Dg.h.j, add: Dg.add }); return; }
     if (Pr && Pr.id === e.pointerId) trvTap(e); };
@@ -13079,40 +13087,60 @@ function trvPtr() { // mouse and fingers on the 3D view
   el.addEventListener('contextmenu', e => { if (DV && DV.free) e.preventDefault(); });
   el.addEventListener('wheel', e => { if (!DV || !DV.free) return; e.preventDefault(); DV.free.dist = clamp(DV.free.dist * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)), 3, 4000); }, { passive: false });
 }
+function trvMeasTxt() { const M = TRVE.meas; if (!M) return ''; const d = Math.hypot(M.b.x - M.a.x, M.b.z - M.a.z); return d >= 1000 ? (d / 1000).toFixed(2) + ' km' : Math.round(d) + ' m'; }
+function trvMeasDraw() { // the measuring line, like the map's
+  const D = DV; if (TRVE.mg) { TRVE.mg.parent && TRVE.mg.parent.remove(TRVE.mg); TRVE.mg.traverse(x => { if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } if (x.geometry && !x.isSprite) x.geometry.dispose(); }); TRVE.mg = null; TRVE.hs = TRVE.hs.filter(h => h.kind !== 'm'); }
+  const M = TRVE.meas; if (!M || !D || !D.free || TRVE.mode !== 'ruler') return; const tr = D.circ, g = TRVE.mg = new THREE.Group(); D.C.scene.add(g);
+  const yAt = p => { const l = locate(tr, p.x, p.z, 0); return elevAt(tr, l.i, clamp(l.q, -tr.w / 2, tr.w / 2)) + 0.3; }, ya = yAt(M.a), yb = yAt(M.b);
+  const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(M.a.x, ya, M.a.z), new THREE.Vector3(M.b.x, yb, M.b.z)]), new THREE.LineBasicMaterial({ color: 0xf1c40f, depthTest: false, transparent: true })); ln.renderOrder = 1004; g.add(ln);
+  for (const [p, y] of [[M.a, ya], [M.b, yb]]) { const sp = trvDot('#f1c40f', 5, ''); sp.position.set(p.x, y, p.z); g.add(sp); TRVE.hs.push({ m: sp, kind: 'm', x: p.x, y, z: p.z, j: -1 }); }
+  const t = trvTag(trvMeasTxt()); t.position.set((M.a.x + M.b.x) / 2, (ya + yb) / 2 + 0.5, (M.a.z + M.b.z) / 2); g.add(t); TRVE.hs.push({ m: t, kind: 'm', x: 0, y: 0, z: 0, j: -1 });
+  if (D.free && !TRVE.mq) trvBar();
+}
+// flat pictures that always face the camera and keep their size on screen, drawn like the editor's map
+function trvSpr(w, h, cx, drawF) { const S = 2, c = document.createElement('canvas'); c.width = Math.ceil(w * S); c.height = Math.ceil(h * S); const g = c.getContext('2d'); g.scale(S, S); drawF(g);
+  const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, transparent: true }));
+  m.center.set(cx / w, 0.5); m.renderOrder = 1003; m.userData.px = [w, h]; return m; }
+function trvTw(t, bold) { const g = TRVM.mc || (TRVM.mc = document.createElement('canvas').getContext('2d')); g.font = (bold ? 'bold ' : '') + '11px system-ui,sans-serif'; return g.measureText(t).width; }
+function trvDot(col, r, lab, o) { o = o || {}; const tw = lab ? trvTw(lab, o.on) + 8 : 0, R = r + 3, w = 2 * R + (lab ? 4 + tw : 0), h = Math.max(2 * R, 20);
+  return trvSpr(w, h, R, g => { const Y = h / 2; g.beginPath(); if (o.sq) g.rect(R - r, Y - r, 2 * r, 2 * r); else g.arc(R, Y, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = o.lw || 1.5; g.strokeStyle = o.ring || '#0f1722'; g.stroke();
+    if (lab) { g.font = (o.on ? 'bold ' : '') + '11px system-ui,sans-serif'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,16,26,.85)'; g.strokeText(lab, 2 * R + 4, Y + 4); g.fillStyle = '#fff'; g.fillText(lab, 2 * R + 4, Y + 4); } }); }
+function trvTag(t, on) { const w = Math.max(54, trvTw(t, true) + 16), h = 22; return trvSpr(w, h, w / 2, g => { g.fillStyle = on ? '#2f7de1' : 'rgba(16,40,70,.92)'; g.strokeStyle = '#6fb7ff'; g.lineWidth = 1; g.beginPath(); g.roundRect ? g.roundRect(0.5, 1, w - 1, 20, 10) : g.rect(0.5, 1, w - 1, 20); g.fill(); g.stroke();
+  g.font = 'bold 11px system-ui,sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(t, w / 2, 15); }); }
 window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.t !== 'cms-trv-go' || !DV || !DV.free) return; const F = DV.free, m = e.data; if (Number.isFinite(m.x) && Number.isFinite(m.z)) { F.x = m.x; F.z = m.z; if (Number.isFinite(m.dist)) F.dist = m.dist; } });
 // ---- editing in the 3D view (opened from the track editor): the editor keeps the track; here you see it, pick and drag, and the editor sends the track back, rebuilt ----
-const TRVE = { on: false, mode: 'pts', sel: null, g: null, hs: [], ps: [], arm: '', drag: null, press: null, last: '', busy: 0 };
+const TRVE = { on: false, mode: 'pts', sel: null, g: null, hs: [], ps: [], arm: '', drag: null, press: null, last: '', busy: 0, meas: null };
 const TRVM = { sph: null, post: null };
 function trvSAt(tr, u) { const U = tr.u; let lo = 0, hi = tr.n - 1; if (u <= U[0]) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (U[m] <= u) lo = m; else hi = m - 1; } return lo; } // the sample at u (in points)
 function trvEdPost(m) { trPost({ t: 'cms-trv-ed', ...m }); }
 function trvCtx(cx, cy) { const p = trvGround(cx, cy), h = trvHit(cx, cy); trvEdPost({ op: 'ctx', cx, cy, x: p ? Math.round(p.x * 10) / 10 : null, z: p ? Math.round(p.z * 10) / 10 : null, hk: h && h.kind !== 'h' ? h.kind : null, hj: h ? h.j : null }); } // the editor shows the menu over this view
 window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !TRVE.on || !DV || !DV.free) return; const m = e.data; // from the editor: switch what you edit here, or an object dropped in from its bar
-  if (m.t === 'cms-trv-mode' && ['pts', 'walls', 'objs', 'pits', 'look'].includes(m.m)) { TRVE.mode = m.m; TRVE.arm = m.arm === 'oadd' ? 'oadd' : ''; trvMarks(); trvBar(); }
+  if (m.t === 'cms-trv-mode' && ['pts', 'walls', 'objs', 'pits', 'look', 'ruler'].includes(m.m)) { TRVE.mode = m.m; TRVE.arm = m.arm === 'oadd' || m.arm === 'draw' ? m.arm : ''; if (m.m !== 'ruler') TRVE.meas = null; trvMarks(); trvBar(); }
+  if (m.t === 'cms-trv-view' && DV && DV.free) { const F = DV.free; if (m.v === 'zin') F.dist = clamp(F.dist * 0.75, 3, 4000); else if (m.v === 'zout') F.dist = clamp(F.dist / 0.75, 3, 4000); else if (['top', 'start', 'low'].includes(m.v)) trvAct(m.v); }
   if (m.t === 'cms-trv-drop' && Number.isFinite(m.cx) && Number.isFinite(m.cy)) { const p = trvGround(m.cx, m.cy); if (p) trvEdPost({ op: 'drop', x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, ot: String(m.ot || '') }); } });
 function trvMarks() { // the handles (points) and the wall pieces, drawn over the track
-  const D = DV; if (TRVE.g) { TRVE.g.parent && TRVE.g.parent.remove(TRVE.g); TRVE.g.traverse(x => { if (x.material) x.material.dispose(); if (x.geometry && !Object.values(TRVM).includes(x.geometry)) x.geometry.dispose(); }); TRVE.g = null; }
+  const D = DV; if (TRVE.g) { TRVE.g.parent && TRVE.g.parent.remove(TRVE.g); TRVE.g.traverse(x => { if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } if (x.geometry && !x.isSprite && !Object.values(TRVM).includes(x.geometry)) x.geometry.dispose(); }); TRVE.g = null; }
   TRVE.hs = []; TRVE.ps = []; if (!D || !D.free || !TRVE.on) return;
   const tr = D.circ, C = D.C, S = TRVE.sel || {}, g = TRVE.g = new THREE.Group(); C.scene.add(g);
   if (!TRVM.sph) { TRVM.sph = new THREE.SphereGeometry(1, 16, 12); TRVM.post = new THREE.BoxGeometry(0.35, 3.2, 0.35); TRVM.post.translate(0, 1.6, 0); }
   const top = (o, r) => { o.renderOrder = r; o.material.depthTest = false; o.material.transparent = true; return o; };
-  if (TRVE.mode === 'pts' && Array.isArray(S.hp)) { const sel = new Set(S.pts || []);
-    S.hp.forEach((p, j) => { const l = locate(tr, p[0], p[1], 0), y = elevAt(tr, l.i, clamp(l.q, -tr.w / 2, tr.w / 2)), on = sel.has(j);
-      const m = top(new THREE.Mesh(TRVM.sph, new THREE.MeshBasicMaterial({ color: j === 0 ? 0xf1c40f : on ? 0x2f7de1 : 0xe6edf5, opacity: 0.92 })), 1001); m.position.set(p[0], y + 0.5, p[1]); g.add(m);
-      if (on) { const r = top(new THREE.Mesh(new THREE.RingGeometry(1.35, 1.75, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, opacity: 0.95 })), 1002); r.rotation.x = -Math.PI / 2; m.add(r); }
-      TRVE.hs.push({ j, m, y, x: p[0], z: p[1], kind: 'p' }); }); }
+  if (TRVE.mode === 'pts' && Array.isArray(S.hp)) { const sel = new Set(S.pts || []), many = S.hp.length <= 60, line = [];
+    S.hp.forEach((p, j) => { const l = locate(tr, p[0], p[1], 0), y = elevAt(tr, l.i, clamp(l.q, -tr.w / 2, tr.w / 2)), on = sel.has(j), pl = (S.pl || [])[j] || [String(j + 1), j === 0 ? '#f1c40f' : on ? '#2f7de1' : '#e6edf5'];
+      const m = trvDot(pl[1], on ? 8 : 6.5, many || on || j === 0 ? pl[0] : '', { on, ring: on ? '#fff' : '#0f1722', lw: on ? 3 : 1.5 }); m.renderOrder = on ? 1003 : 1001; m.position.set(p[0], y + 0.5, p[1]); g.add(m); line.push(new THREE.Vector3(p[0], y + 0.25, p[1]));
+      TRVE.hs.push({ j, m, y, x: p[0], z: p[1], kind: 'p' }); });
+    if (line.length > 1) { line.push(line[0]); const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(line), new THREE.LineDashedMaterial({ color: 0x6fb7ff, dashSize: 3, gapSize: 4, opacity: 0.55, transparent: true, depthTest: false })); ln.computeLineDistances(); ln.renderOrder = 999; g.add(ln); } } // the dashed line through the points, as on the map
   if (!TRVM.oct) TRVM.oct = new THREE.OctahedronGeometry(1, 0);
   if (TRVE.mode === 'objs' && Array.isArray(S.objs)) S.objs.forEach((p, j) => { const l = locate(tr, p[0], p[1], 0), y = elevAt(tr, l.i, clamp(l.q, -tr.w / 2, tr.w / 2)), on = S.osel === j;
-    const m = top(new THREE.Mesh(TRVM.oct, new THREE.MeshBasicMaterial({ color: on ? 0x2f7de1 : 0xff9f1a, opacity: 0.92 })), 1001); m.position.set(p[0], y + 1.2, p[1]); g.add(m);
-    if (on) { const r = top(new THREE.Mesh(new THREE.RingGeometry(1.35, 1.75, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, opacity: 0.95 })), 1002); r.rotation.x = -Math.PI / 2; m.add(r); }
+    const m = trvDot(on ? '#2f7de1' : '#ff9f1a', on ? 7.5 : 6, on || S.objs.length <= 40 ? String((S.ol || [])[j] || '') : '', { on, sq: true, ring: on ? '#f1c40f' : 'rgba(255,255,255,.85)', lw: on ? 2.5 : 1.2 }); m.renderOrder = on ? 1003 : 1001; m.position.set(p[0], y + 1.2, p[1]); g.add(m);
     TRVE.hs.push({ j, m, y: y + 0.7, x: p[0], z: p[1], kind: 'o' }); });
   if (TRVE.mode === 'pits' && Array.isArray(S.pits)) S.pits.forEach(([k, x, z, col]) => { const l = locate(tr, x, z, 0), y = elevAt(tr, l.i, clamp(l.q, -tr.w / 2 - 12, tr.w / 2 + 12)), on = S.psel === k;
     const m = top(new THREE.Mesh(k === 'in' || k === 'out' ? TRVM.sph : TRVM.oct, new THREE.MeshBasicMaterial({ color: k === 'in' ? 0x2ecc71 : k === 'out' ? 0xe74c3c : (col ?? 0xffffff), opacity: 0.95 })), 1001); m.position.set(x, y + 0.5, z); g.add(m);
     if (on) { const r = top(new THREE.Mesh(new THREE.RingGeometry(1.35, 1.75, 32), new THREE.MeshBasicMaterial({ color: 0xf1c40f, side: THREE.DoubleSide, opacity: 0.95 })), 1002); r.rotation.x = -Math.PI / 2; m.add(r); }
     TRVE.hs.push({ j: k, m, y, x, z, kind: 'b' }); });
   if (!TRVM.cube) { TRVM.cube = new THREE.BoxGeometry(1.5, 1.5, 1.5); TRVM.arr = new THREE.OctahedronGeometry(1, 0); TRVM.arr.scale(0.7, 1.8, 0.7); }
-  if (Array.isArray(S.hd)) for (const [k, x, z, col, sq, md] of S.hd) { if (md !== TRVE.mode || !Number.isFinite(x) || !Number.isFinite(z)) continue; // the handles: turn and size an object; run-off, road width and height at a point
+  if (Array.isArray(S.hd)) for (const [k, x, z, col, sq, md, pill, tip] of S.hd) { if (md !== TRVE.mode || !Number.isFinite(x) || !Number.isFinite(z)) continue; // the handles: turn and size an object; run-off, road width and height at a point
     const l = locate(tr, x, z, 0), hg = k === 'hgt', y = elevAt(tr, l.i, clamp(l.q, -tr.w / 2 - 15, tr.w / 2 + 15)) + (hg ? 3.5 : 0);
-    const m = top(new THREE.Mesh(hg ? TRVM.arr : sq ? TRVM.cube : TRVM.sph, new THREE.MeshBasicMaterial({ color: new THREE.Color(col || '#ffffff'), opacity: 0.95 })), 1003); m.position.set(x, y + 0.5, z); g.add(m);
+    const m = pill ? trvTag(String(pill)) : trvDot(col || '#ffffff', 6.5, '', { sq: !!sq, lw: 2 }); m.renderOrder = 1005; m.position.set(x, y + 0.5, z); g.add(m); m.userData.tip = tip || ''; // the same handles as on the map
     TRVE.hs.push({ j: k, m, y, x, z, kind: 'h' }); }
   if (TRVE.mode === 'walls' && S.cuts && !tr.oval && !tr.city) { const N = S.N || tr.pts.length, edge = (i, sd) => (sd > 0 ? C.limP : C.limN)[i], at = (i, q) => [tr.c[i][0] - tr.tz[i] * q, tr.c[i][1] + tr.tx[i] * q];
     for (const s of ['l', 'r']) { const cuts = S.cuts[s] || [], sd = s === 'r' ? 1 : -1; if (cuts.length < 2) continue;
@@ -13123,18 +13151,22 @@ function trvMarks() { // the handles (points) and the wall pieces, drawn over th
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
       g.add(top(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffd60a, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })), 1000));
       const i = trvSAt(tr, w.u), q = sd * edge(i, sd), p = at(i, q), m = top(new THREE.Mesh(TRVM.post, new THREE.MeshBasicMaterial({ color: 0xffffff, opacity: 0.95 })), 1002); m.position.set(p[0], elevAt(tr, i, q), p[1]); g.add(m); TRVE.ps.push(m); } }
+  trvMeasDraw();
 }
-function trvScale(cam) { for (const h of TRVE.hs) h.m.scale.setScalar(clamp(cam.position.distanceTo(h.m.position) * 0.02, 0.45, 60)); for (const m of TRVE.ps) { const f = clamp(cam.position.distanceTo(m.position) * 0.012, 1, 40); m.scale.set(f, Math.max(1, f * 0.6), f); } }
+function trvScale(cam) { const px = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(200, SC.r.domElement.clientHeight); // sprites keep their size on screen
+  for (const h of TRVE.hs) { const m = h.m; if (m.isSprite) { const f = cam.position.distanceTo(m.position) * px, U = m.userData.px; m.scale.set(U[0] * f, U[1] * f, 1); } else m.scale.setScalar(clamp(cam.position.distanceTo(m.position) * 0.02, 0.45, 60)); } for (const m of TRVE.ps) { const f = clamp(cam.position.distanceTo(m.position) * 0.012, 1, 40); m.scale.set(f, Math.max(1, f * 0.6), f); } }
 function trvRay(cx, cy) { const el = SC.r.domElement, r = el.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1), SC.dcam); return rc.ray; }
 function trvGround(cx, cy, y0) { // where a ray from the screen meets the ground (the track's own heights near it), or a flat level y0
   const D = DV, tr = D.circ, ray = trvRay(cx, cy), o = ray.origin, d = ray.direction; let y = y0 != null ? y0 : D.free.y, p = null, l = null;
   for (let k = 0; k < (y0 != null ? 1 : 4); k++) { if (Math.abs(d.y) < 1e-4) return null; const t = (y - o.y) / d.y; if (t <= 0) return null; p = { x: o.x + d.x * t, z: o.z + d.z * t }; l = locate(tr, p.x, p.z, D.free.hint); if (y0 == null) y = elevAt(tr, l.i, clamp(l.q, -tr.w / 2, tr.w / 2)); }
   return p; }
 function trvHit(cx, cy) { const el = SC.r.domElement, r = el.getBoundingClientRect(), v = new THREE.Vector3(), lim = touchUI() ? 34 : 24; let best = null, bd = lim;
-  for (const h of TRVE.hs) { v.copy(h.m.position).project(SC.dcam); if (v.z > 1) continue; const X = r.left + (v.x + 1) / 2 * r.width, Y = r.top + (1 - v.y) / 2 * r.height, dd = Math.hypot(X - cx, Y - cy); if (dd < bd) { bd = dd; best = h; } } return best; }
+  for (const h of TRVE.hs) { if (h.kind === 'm') continue; v.copy(h.m.position).project(SC.dcam); if (v.z > 1) continue; const X = r.left + (v.x + 1) / 2 * r.width, Y = r.top + (1 - v.y) / 2 * r.height, dd = Math.hypot(X - cx, Y - cy); if (dd < bd) { bd = dd; best = h; } } return best; }
 function trvTap(e) { const p = trvGround(e.clientX, e.clientY); if (!p) return;
   if (TRVE.mode === 'walls') { trvEdPost({ op: 'wsel', x: p.x, z: p.z }); return; }
   if (TRVE.arm === 'add') { TRVE.arm = ''; trvEdPost({ op: 'ins', x: p.x, z: p.z }); trvBar(); return; }
+  if (TRVE.arm === 'draw') { trvEdPost({ op: 'ins', x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10 }); return; } // stays on: tap again for the next point
+  if (TRVE.mode === 'ruler') return;
   if (TRVE.arm === 'oadd') { trvEdPost({ op: 'oadd', x: p.x, z: p.z }); return; } // stays armed: tap again for another one
   if (TRVE.mode === 'objs') { trvEdPost({ op: 'osel', i: -1 }); return; } if (TRVE.mode === 'pits') return;
   trvEdPost({ op: 'sel', i: -1 }); }
@@ -13156,7 +13188,7 @@ function trtStart() {
   let cfg = null; try { cfg = JSON.parse(localStorage.getItem(TRTKEY) || 'null'); } catch (e) { }
   if (!cfg || !cfg.track) { showWin('Track test', '<p>There is no track to test. Open the track editor and press <b>Test drive</b> there.</p>', [{ t: 'Close' }], 'small'); return; }
   const t = trackDef({ ...cfg.track, id: '_test' }); t.fee = 0; t.id = '_test'; TRACKS.push(t);
-  TRT0.cfg = cfg; TRT0.car = cfg.car || 'lift'; TRT0.viewOnly = cfg.mode === 'view'; TRVE.last = JSON.stringify(cfg.track); TRVE.sel = cfg.sel || null; if (cfg.edMode) TRVE.mode = cfg.edMode; if (cfg.wx) G.wx = cfg.wx; if (cfg.tod) G.tod = cfg.tod;
+  TRT0.cfg = cfg; TRT0.car = cfg.car || 'lift'; TRT0.viewOnly = cfg.mode === 'view'; TRVE.last = JSON.stringify(cfg.track); TRVE.sel = cfg.sel || null; if (cfg.edMode) TRVE.mode = cfg.edMode; TRVE.arm = cfg.edArm === 'draw' || cfg.edArm === 'oadd' ? cfg.edArm : ''; if (cfg.wx) G.wx = cfg.wx; if (cfg.tod) G.tod = cfg.tod;
   trtCar(TRT0.car); trtPanel(); trPost({ t: 'cms-trt-ready', len: getTrack('_test').len });
   if (cfg.mode && cfg.mode !== 'none') setTimeout(() => trtGo(cfg.mode), 50);
 }

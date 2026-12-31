@@ -430,7 +430,7 @@ function strip(q0f, q1f, i0, len) { // a ribbon beside the line from q0(i) to q1
 function line(qf, i0, len) { const n = A.n; cx2.beginPath(); for (let k = 0; k <= len; k++) { const i = (i0 + k) % n, p = PQ(A, i, qf(i)); k ? cx2.lineTo(sx(p[0]), sy(p[1])) : cx2.moveTo(sx(p[0]), sy(p[1])); } }
 function runs(fl) { const n = A.n; let f0 = 0; while (f0 < n && fl(f0)) f0++; if (f0 === n) return [[0, n]]; const out = []; let st = -1, len = 0; for (let k = 1; k <= n; k++) { const i = (f0 + k) % n; if (fl(i)) { if (st < 0) { st = i; len = 0; } len++; } else if (st >= 0) { out.push([st, len]); st = -1; } } if (st >= 0) out.push([st, len]); return out; }
 function rect(x, z, a, l0, l1, d0, d1) { const c = Math.cos(a), s = Math.sin(a), P = [[l0, d0], [l1, d0], [l1, d1], [l0, d1]].map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]); cx2.beginPath(); P.forEach((p, j) => j ? cx2.lineTo(sx(p[0]), sy(p[1])) : cx2.moveTo(sx(p[0]), sy(p[1]))); cx2.closePath(); }
-let drawQ = false; function draw() { if (!drawQ) { drawQ = true; requestAnimationFrame(() => { drawQ = false; drawPlan(); drawProf(); }); } }
+let drawQ = false; function draw() { if (!drawQ) { drawQ = true; requestAnimationFrame(() => { drawQ = false; if (!doc) return; drawPlan(); drawProf(); }); } }
 function drawPlan() {
   const g = cx2, D = doc, t = D.t; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   const th = D.kind === 'city' ? 'city' : t.theme, ground = D.kind === 'city' ? '#2b2f36' : '#' + (t.col >>> 0).toString(16).padStart(6, '0');
@@ -526,6 +526,9 @@ function drawObjs() {
 function objName(o) { return o.t === 'ph' ? (o.nm || o.id || 'Model') : o.t === 'tree' ? (TREEK[o.k] || 'Tree') : (OBJ[o.t] || { n: o.t }).n + (o.txt ? ' · ' + o.txt : ''); }
 function rotHandle(o) { const f = objFoot(o), l = f.r ? f.r[1] : 4, a = o.a || 0; return [sx(o.x + Math.cos(a) * (l + 4)), sy(o.z + Math.sin(a) * (l + 4))]; }
 function ptScreen() { return doc.kind === 'city' ? doc.grid.map(p => [p[0] * 100, p[1] * 100]) : doc.kind === 'circuit' ? doc.P.map(p => [p.x, p.z]) : []; }
+function ptLab(j) { let lab = String(j + 1); if (doc.kind === 'circuit') { const q = doc.P[j]; if (q.h) lab += ' · ' + r1(q.h) + ' m'; if (q.b) lab += ' · ' + r1(q.b) + '°'; } return j === 0 ? 'Start · ' + lab : lab; }
+function ptCol(j, hs) { return j === 0 ? '#f1c40f' : UI.sel.has(j) ? '#2f7de1' : hs ? heatCol(doc.P[j].h, hs[0], hs[1]) : '#e6edf5'; }
+function ptHs() { return doc.kind === 'circuit' && doc.P.some(p => p.h) ? [Math.min(...doc.P.map(p => p.h)), Math.max(...doc.P.map(p => p.h))] : null; }
 function drawPts() {
   const g = cx2, P = ptScreen(); if (!P.length) return;
   if (!A) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); P.forEach((p, j) => j ? g.lineTo(sx(p[0]), sy(p[1])) : g.moveTo(sx(p[0]), sy(p[1]))); g.closePath(); g.stroke(); }
@@ -714,7 +717,7 @@ document.addEventListener('keydown', e => {
   if ((k === 'q' || k === 'e') && UI.osel >= 0) { const o = doc.obj[UI.osel]; o.a = r2((o.a || 0) + (k === 'q' ? -1 : 1) * Math.PI / 12); changed(true); }
 });
 document.addEventListener('keyup', e => { if (e.key === ' ') { UI.space = false; cv.style.cursor = 'crosshair'; } });
-function setTool(t) { UI.tool = t; $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); if (t !== 'ruler') UI.meas = null; hint(); draw(); }
+function setTool(t, quiet) { UI.tool = t; if (!quiet && trvDocked() && TOOL3D[t]) vpMode(TOOL3D[t][0], TOOL3D[t][1]); $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); if (t !== 'ruler') UI.meas = null; hint(); draw(); }
 function hint() {
   const H0 = { sel: (touchy() ? 'Long-press anything for a menu' : 'Right-click anything for a menu') + ' · drag points and objects to move them, and their coloured handles to change them · drag objects in from the bar below · Shift-click: several · drag empty ground: move the view',
     draw: doc.kind === 'city' ? 'Click to add a corner on the street grid after the selected one (straight streets only: an L is added if needed)' : 'Click to add a point after the selected one · click on the track to add a point there',
@@ -979,7 +982,7 @@ function act(a, el) {
     case 'undo': return undo(); case 'redo': return redo(); case 'test': return mTest(); case 'download': return download(); case 'import': return $('#file').click(); case 'upload': return mUpload(); case 'help': return mHelp(); case 'mclose': return closeModal();
     case 'ptog': $('#panel').classList.toggle('open'); return;
     case 'full': if (isFull()) { FS.off = true; (document.exitFullscreen || document.webkitExitFullscreen || (() => { })).call(document); } else { FS.off = false; goFull(); } return;
-    case 'fit': return fit(); case 'zin': return zoomAt(1.25); case 'zout': return zoomAt(0.8);
+    case 'fit': if (trvDocked()) return vpView('top'); return fit(); case 'zin': if (trvDocked()) return vpView('zin'); return zoomAt(1.25); case 'zout': if (trvDocked()) return vpView('zout'); return zoomAt(0.8);
     case 'gcol': D.t.col = parseInt((THCOL[D.t.theme] || '#6f8c46').slice(1), 16); return changed(true);
     case 'treesauto': D.t.trees = D.t.trees == null ? THTREES[D.t.theme] || 700 : null; return changed(true);
     case 'reverse': reverse(); UI.sel.clear(); return changed(true);
@@ -1102,7 +1105,7 @@ function mTest() {
 function start3D(at, edMode) { // the real track, in the game, from a camera that flies; it opens beside the panel, and you can edit it there
   if (trvDocked()) { if (at) try { $('#gframe').contentWindow.postMessage({ t: 'cms-trv-go', ...at }, location.origin); } catch (e) { } return; }
   const T = lib.me.test, keep = lib.me.cam3d && lib.me.cam3d.uid === doc.uid ? lib.me.cam3d.cam : null;
-  startDrive({ ...T, mode: 'view' }, at ? { ...(keep || {}), ...at } : keep, { sel: selInfo(), edMode: edMode || ({ walls: 'walls', obj: 'objs', pits: 'pits' }[UI.tab] || 'pts') });
+  const tm = TOOL3D[UI.tool] || ['pts', '']; startDrive({ ...T, mode: 'view' }, at ? { ...(keep || {}), ...at } : keep, { sel: selInfo(), edMode: edMode || (UI.tool === 'sel' ? { walls: 'walls', obj: 'objs', pits: 'pits' }[UI.tab] || 'pts' : tm[0]), edArm: edMode ? '' : tm[1] });
 }
 function startDrive(T, cam, ex) {
   const cfg = { track: toDef(), mode: T.mode, car: T.car, wx: T.wx, tod: T.tod, cam: cam || null, at: Date.now(), ...(ex || {}) };
@@ -1111,15 +1114,17 @@ function startDrive(T, cam, ex) {
 }
 function closeDrive() { libSave(); ctxClose(); const D = $('#drive'); D.hidden = true; D.classList.remove('dock'); $('#gframe').src = 'about:blank'; try { localStorage.removeItem(TRTKEY); } catch (e) { } renderPanel(); draw(); window.focus(); }
 // ---- the 3D view beside the panel: what you do there comes here as edits; every change goes back, and the game builds the track again ----
+const TOOL3D = { sel: ['pts', ''], draw: ['pts', 'draw'], wall: ['walls', ''], obj: ['objs', 'oadd'], pan: ['look', ''], ruler: ['ruler', ''] }; // the map's tools, in the 3D view
 function trvDocked() { const D = $('#drive'); return !!D && !D.hidden && D.classList.contains('dock'); }
 function dockFit() { const D = $('#drive'); if (!D.classList.contains('dock')) { D.style.cssText = ''; return; } const m = $('#mid').getBoundingClientRect(), p = $('#panel'), over = getComputedStyle(p).position === 'fixed';
-  D.style.top = m.top + 'px'; D.style.left = '0px'; D.style.right = (over ? 0 : Math.max(0, innerWidth - p.getBoundingClientRect().left)) + 'px'; D.style.bottom = Math.max(0, innerHeight - m.bottom) + 'px'; }
+  const tl = $('#tools'), tr0 = tl && tl.offsetParent ? tl.getBoundingClientRect().right : 0; D.style.top = m.top + 'px'; D.style.left = Math.max(0, tr0) + 'px'; D.style.right = (over ? 0 : Math.max(0, innerWidth - p.getBoundingClientRect().left)) + 'px'; D.style.bottom = Math.max(0, innerHeight - m.bottom) + 'px'; }
 window.addEventListener('resize', () => { if (trvDocked()) dockFit(); });
 function selInfo() { const w = UI.wsel && doc.kind === 'circuit' ? UI.wsel : null, p = w ? wPiece(w.s, w.u) : null, L = p ? wLen(p) : null;
   return { pts: [...UI.sel], hp: doc.kind === 'event' ? [] : ptScreen(), ev: doc.kind === 'event', city: doc.kind === 'city', walls: doc.kind === 'circuit' && !doc.t.oval, N: doc.kind === 'circuit' ? doc.P.length : 0,
     cuts: doc.W ? { l: doc.W.l, r: doc.W.r } : null, w: p ? { s: w.s, u: w.u, u0: p.u0, u1: p.u1, t: p.t, k: p.k, n: p.n, len: L.len } : null,
     objs: doc.kind === 'event' ? [] : doc.obj.map(o => objPos(o).slice(0, 2).map(v => r1(v))), osel: UI.osel, oname: UI.osel >= 0 && doc.obj[UI.osel] ? objName(doc.obj[UI.osel]) : '', oadd: UI.objType === 'ph' ? (UI.ph ? UI.ph.nm : 'gallery model') : (OBJ[UI.objType] || { n: '' }).n,
-    hd: vpHandles().map(h => [h.k, r1(h.x), r1(h.z), h.col, h.sq ? 1 : 0, h.m]),
+    hd: vpHandles().map(h => [h.k, r1(h.x), r1(h.z), h.col, h.sq ? 1 : 0, h.m, h.pill ? vpTxt(h) : '', vpTxt(h)]),
+    pl: (() => { const hs = ptHs(); return ptScreen().map((p, j) => [ptLab(j), ptCol(j, hs)]); })(), ol: doc.kind === 'event' ? [] : doc.obj.map(o => objName(o)),
     pits: pitSpots().map(([k, x, z]) => [k, r1(x), r1(z), typeof k === 'number' ? doc.t.boxes[k].col : null]), psel: UI.psel, pitsOK: doc.kind === 'circuit' && !doc.t.oval && !!doc.t.pit && !!(A && A.pitRun) }; }
 let trvT = 0;
 function trvQueue(live) { if (!trvDocked()) return; clearTimeout(trvT); trvT = setTimeout(trvSend, live ? 650 : 30); }
@@ -1141,7 +1146,8 @@ function trvEdMsg(m) { // an edit made in the 3D view
     case 'drop': if (Number.isFinite(m.x) && Number.isFinite(m.z) && obOK(m.ot)) { UI.objType = m.ot; placeObj(m.x, m.z); vpMode('objs'); } break;
     case 'wsel': { const w = wPickAt(m.x, m.z); if (w) wSel(w); else toast('Tap nearer to a wall'); break; }
     case 'wset': wSet(+m.v); break; case 'wcut': wCut(); break; case 'wjoin': wJoin(m.d); break;
-    case 'mode': { const t = { pts: 'point', walls: 'walls', objs: 'obj', pits: 'pits' }[m.m]; if (t && UI.tab !== t) { UI.tab = t; renderTabs(); renderPanel(); draw(); } break; }
+    case 'mode': { const tl = m.arm === 'draw' ? 'draw' : m.arm === 'oadd' ? 'obj' : { pts: 'sel', walls: 'wall', objs: 'sel', pits: 'sel', look: 'pan', ruler: 'ruler' }[m.m]; if (tl && UI.tool !== tl) setTool(tl, true);
+      const t = { pts: 'point', walls: 'walls', objs: 'obj', pits: 'pits' }[m.m]; if (t && UI.tab !== t) { UI.tab = t; renderTabs(); renderPanel(); draw(); } break; }
     case 'osel': UI.sel.clear(); UI.wsel = null; UI.osel = m.i >= 0 && doc.obj[m.i] ? m.i : -1; UI.tab = 'obj'; selChanged(); break;
     case 'omove': { const o = doc.obj[m.i]; if (!o || !Number.isFinite(m.x) || !Number.isFinite(m.z)) return; if (o.t === 'bridge') { const nl = nearLine(m.x, m.z); if (nl) o.f = r2(nl.i / A.n * 1000) / 1000; } else { o.x = snapV(m.x); o.z = snapV(m.z); } UI.osel = m.i; UI.sel.clear(); UI.tab = 'obj'; changed(true); selChanged(); break; }
     case 'oadd': if (Number.isFinite(m.x) && Number.isFinite(m.z)) { if (UI.objType === 'ph' && !UI.ph) { toast('Pick a model in the gallery (Objects tab) first.'); break; } placeObj(m.x, m.z); } break;
@@ -1197,7 +1203,7 @@ function mHelp() {
   <p>The <b>object bar</b> at the bottom: drag an object from it onto the map or into the 3D view. Or tap it, then tap where it goes. <b>Gallery…</b> opens the Poly Haven models; the last one you picked is in the bar too.</p>
   <h3>Pits</h3><p>The <b>Pits</b> tab sets the pit lane: its side, where it leaves the track (entry) and joins it again (exit): drag the green and red dots on the map, or type the metres. The <b>speed limit</b> in the lane, and the <b>penalty</b> (seconds added to your race time) for going over it. <b>Pit boxes</b>: add as many as you want, drag each along the lane, and give each a name, a colour and its crew: fuel, new tyres, repairs, how fast they work and what they charge. With boxes, you must stop in one to be served.</p>
   <h3>Decorations and the gallery</h3><p>The <b>Objects</b> tab has trees (oak, birch, poplar, pine, spruce, cypress, palm, bush), woods, hedges, rocks, flags, fences, cones, lamp posts and benches, besides stands, tents and buildings. Below it, the <b>Gallery</b> has hundreds of free, photo-scanned models from Poly Haven (polyhaven.com): pick one, then click the map. The game downloads each model the first time the track is driven.</p>
-  <h3>3D view and editing in 3D</h3><p><b>3D</b> opens your track in the game itself, beside the panel, and lets you fly round it: drag to turn, right-drag (or two fingers) to move, the wheel (or a pinch) to zoom, W A S D to fly. <b>See it in 3D</b> goes straight to the selected point or wall.</p><p>You edit in 3D as on the map. <b>● Points</b>: tap a ball to pick a point (its settings are in the panel), drag it to move it, <b>＋ Add point</b> then tap the road, <b>Delete</b>, <b>▲ ▼</b> for its height. <b>▥ Walls</b>: tap a wall to pick that piece (it glows yellow), choose its type, cut it or join it. After each change the game builds the track again (it takes a moment). <b>↶</b> undoes. <b>⌂ Objects</b>: tap a diamond to pick an object, drag it, turn it (⟲ ⟳), copy or delete it; <b>＋ Add</b> then tap the ground places what is picked in the Objects tab or the gallery. <b>⛽ Pits</b>: drag the pit lane’s entry, exit and boxes. <b>👁 Look</b> only moves the camera.</p>
+  <h3>3D view and editing in 3D</h3><p><b>3D</b> opens your track in the game itself, beside the panel, and lets you fly round it, like moving the map: drag (one finger) to move, right-drag (or two fingers: slide or twist) to turn, the wheel (or a pinch) to zoom, W A S D to fly. The tools on the left work there too: Select, Draw (tap the ground to add points one after another), Walls, Objects, Move view, Measure, and Fit, + and −. Points, handles and labels look the same as on the map. <b>See it in 3D</b> goes straight to the selected point or wall.</p><p>You edit in 3D as on the map. <b>● Points</b>: tap a ball to pick a point (its settings are in the panel), drag it to move it, <b>＋ Add point</b> then tap the road, <b>Delete</b>, <b>▲ ▼</b> for its height. <b>▥ Walls</b>: tap a wall to pick that piece (it glows yellow), choose its type, cut it or join it. After each change the game builds the track again (it takes a moment). <b>↶</b> undoes. <b>⌂ Objects</b>: tap a diamond to pick an object, drag it, turn it (⟲ ⟳), copy or delete it; <b>＋ Add</b> then tap the ground places what is picked in the Objects tab or the gallery. <b>⛽ Pits</b>: drag the pit lane’s entry, exit and boxes. <b>👁 Look</b> only moves the camera.</p>
   <h3>Testing and sending</h3><p><b>▶ Test drive</b> opens the real game with your track, in a practice, a race or a time trial, with your own car or a new one. Your saved game is never changed by a test.</p>
   <p><b>Upload</b> sends the track and gives you a short code. Send the code in the chat to get it put into the game. <b>⬇ File</b> saves it as a file you can keep, share, or open again here (⬆ Open file, or drop it on the page).</p>
   <p>Your tracks are kept in this browser as you work. Download a file to be safe.</p>
@@ -1298,6 +1304,7 @@ function ctxOpen(cx, cy, x, z, hit, in3d) { if (!doc) return;
   else if (hit && hit.b != null) { UI.psel = hit.b; draw(); if (UI.tab === 'pits') renderPanel(); }
   CTX.at = [cx, cy]; CTX.mk = () => ctxItems(x, z, hit, in3d); ctxRender(); }
 const CSW = [0xc63a33, 0xe67e22, 0xf1c40f, 0x2ecc71, 0x1c5499, 0x8e44ad, 0xf2f2ee, 0x333333]; // colours to pick in the menu
+function vpView(v) { if (trvDocked()) try { $('#gframe').contentWindow.postMessage({ t: 'cms-trv-view', v }, location.origin); } catch (e) { } }
 function vpMode(m, arm) { if (trvDocked()) try { $('#gframe').contentWindow.postMessage({ t: 'cms-trv-mode', m, arm: arm || '' }, location.origin); } catch (e) { } }
 function ctxPlace(x, z, in3d) { // the objects you can put on that spot
   const L = Object.entries(OBJ).filter(([, o]) => !o.hide).map(([k, o]) => ({ ic: o.ic, l: OBS[k] || o.n, tip: o.n, f: () => { UI.objType = k; placeObj(x, z); if (in3d) vpMode('objs'); } }));
