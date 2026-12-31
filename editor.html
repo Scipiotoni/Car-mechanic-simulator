@@ -85,16 +85,22 @@ html.fs body{height:100vh;height:100dvh}
 #obghost{position:fixed;z-index:90;pointer-events:none;transform:translate(-50%,-50%);font-size:26px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:rgba(20,32,51,.85);border:2px dashed #ff6b6b;border-radius:50%}#obghost.ok{border-color:#2ecc71}
 @media (max-width:600px){#obar button{min-width:46px;width:46px}#obar button small{max-width:44px}}
 /* a phone held sideways: one thin top row, the panel always beside the map, the profile folded, no status line */
-@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+@media (max-width:600px),(orientation:landscape) and (max-height:500px) and (pointer:coarse){ /* phones, upright and sideways: the map gets the room */
 #top{flex-wrap:nowrap;overflow-x:auto;padding:3px 6px;gap:5px;scrollbar-width:none}#top::-webkit-scrollbar{display:none}
-#top .logo{display:none}#tname{width:120px;flex:none}#top button{padding:4px 8px;font-size:13px;white-space:nowrap;flex:none;min-height:30px}#top .grp{flex:none}#top .grp .wide{display:inline-block}
-#mid{grid-template-columns:auto 1fr 270px}
-#panel{position:static;transform:none;width:auto;top:auto;z-index:auto}#ptog{display:none!important}
-#tools{padding:3px;gap:2px}#tools button{width:38px;height:32px;font-size:15px}#tools hr{margin:2px 0}
-#hint,#legend,#status{display:none}
-#tabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}#tabs::-webkit-scrollbar{display:none}#tabs button{flex:none;font-size:12.5px;padding-left:6px;padding-right:6px}
+#top .logo{display:none}#tname{width:110px;flex:none}#top button{padding:4px 8px;font-size:13px;white-space:nowrap;flex:none;min-height:30px}#top .grp{flex:none;gap:3px}
+#ptog{order:-1;flex:none;background:#2f7de1;border-color:#2f7de1;color:#fff;display:inline-block!important}#top .grp .wide{display:inline-block}
+#tools{padding:3px;gap:2px}#tools button{width:36px;height:31px;font-size:15px}#tools button small{font-size:8px;right:2px}#tools hr{margin:2px 0}
+#hint,#legend,#status{display:none!important}
+#tabs{flex:none;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}#tabs::-webkit-scrollbar{display:none}#tabs button{flex:none;font-size:12.5px;padding-left:7px;padding-right:7px}
 #prof{height:104px}#prof.min{height:28px}#pbar .tip{display:none}
 #obar{padding:3px}#obar button{min-width:44px;width:44px;padding:2px}#obar button b{font-size:15px;line-height:17px}#obar button small{font-size:9px;max-width:42px}#obar .tog{min-width:40px;width:40px}
+#ctx .crow button{min-height:30px}
+}
+@media (max-width:600px){#panel{top:var(--toph,38px)}}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+#mid{grid-template-columns:auto 1fr}#panel{position:static;transform:none;width:auto;top:auto;z-index:auto;display:none}
+#mid.pop{grid-template-columns:auto 1fr 280px}#mid.pop #panel{display:flex}
+#ctx{max-width:min(640px,96vw);columns:2;column-gap:6px}#ctx section{break-inside:avoid}#ctx section+section{margin-top:0}
 }
 </style></head>
 <body>
@@ -980,7 +986,7 @@ function act(a, el) {
     case 'new': return mNew(); case 'open': return mOpen(); case 'dup': { const c = JSON.parse(JSON.stringify(D)); c.uid = uid(); c.t.n = (c.t.n + ' copy').slice(0, 40); if (c.mode !== 'replace') c.t.id = ''; openDoc(c, true); toast('Copied: you are now editing the copy', 'good'); return; }
     case 'view3d': return trvDocked() ? closeDrive() : start3D(); case 'pt3d': { const p = D.P[sl[0]]; if (p) start3D({ x: p.x, z: p.z, dist: 45, pitch: 0.45 }); return; }
     case 'undo': return undo(); case 'redo': return redo(); case 'test': return mTest(); case 'download': return download(); case 'import': return $('#file').click(); case 'upload': return mUpload(); case 'help': return mHelp(); case 'mclose': return closeModal();
-    case 'ptog': $('#panel').classList.toggle('open'); return;
+    case 'ptog': panelShow(!$('#panel').classList.contains('open')); return;
     case 'full': if (isFull()) { FS.off = true; (document.exitFullscreen || document.webkitExitFullscreen || (() => { })).call(document); } else { FS.off = false; goFull(); } return;
     case 'fit': if (trvDocked()) return vpView('top'); return fit(); case 'zin': if (trvDocked()) return vpView('zin'); return zoomAt(1.25); case 'zout': if (trvDocked()) return vpView('zout'); return zoomAt(0.8);
     case 'gcol': D.t.col = parseInt((THCOL[D.t.theme] || '#6f8c46').slice(1), 16); return changed(true);
@@ -1117,7 +1123,7 @@ function closeDrive() { libSave(); ctxClose(); const D = $('#drive'); D.hidden =
 const TOOL3D = { sel: ['pts', ''], draw: ['pts', 'draw'], wall: ['walls', ''], obj: ['objs', 'oadd'], pan: ['look', ''], ruler: ['ruler', ''] }; // the map's tools, in the 3D view
 function trvDocked() { const D = $('#drive'); return !!D && !D.hidden && D.classList.contains('dock'); }
 function dockFit() { const D = $('#drive'); if (!D.classList.contains('dock')) { D.style.cssText = ''; return; } const m = $('#mid').getBoundingClientRect(), p = $('#panel'), over = getComputedStyle(p).position === 'fixed';
-  const tl = $('#tools'), tr0 = tl && tl.offsetParent ? tl.getBoundingClientRect().right : 0; D.style.top = m.top + 'px'; D.style.left = Math.max(0, tr0) + 'px'; D.style.right = (over ? 0 : Math.max(0, innerWidth - p.getBoundingClientRect().left)) + 'px'; D.style.bottom = Math.max(0, innerHeight - m.bottom) + 'px'; }
+  const tl = $('#tools'), tr0 = tl && tl.offsetParent ? tl.getBoundingClientRect().right : 0; D.style.top = m.top + 'px'; D.style.left = Math.max(0, tr0) + 'px'; D.style.right = (over || !p.offsetWidth ? 0 : Math.max(0, innerWidth - p.getBoundingClientRect().left)) + 'px'; D.style.bottom = Math.max(0, innerHeight - m.bottom) + 'px'; }
 window.addEventListener('resize', () => { if (trvDocked()) dockFit(); });
 function selInfo() { const w = UI.wsel && doc.kind === 'circuit' ? UI.wsel : null, p = w ? wPiece(w.s, w.u) : null, L = p ? wLen(p) : null;
   return { pts: [...UI.sel], hp: doc.kind === 'event' ? [] : ptScreen(), ev: doc.kind === 'event', city: doc.kind === 'city', walls: doc.kind === 'circuit' && !doc.t.oval, N: doc.kind === 'circuit' ? doc.P.length : 0,
@@ -1313,7 +1319,7 @@ function ctxPlace(x, z, in3d) { // the objects you can put on that spot
 function ctxItems(x, z, hit, in3d) {
   const D = doc, circ = D.kind === 'circuit', ev = D.kind === 'event', S = [], has = Number.isFinite(x) && Number.isFinite(z);
   const see = has ? { ic: '🎥', l: in3d ? 'Fly the camera here' : 'See it in 3D', f: () => start3D({ x, z, dist: 60, pitch: 0.55 }) } : null;
-  const more = (tab, l) => ({ ic: '⚙', l: l || 'All settings…', f: () => { UI.tab = tab; renderTabs(); renderPanel(); } });
+  const more = (tab, l) => ({ ic: '⚙', l: l || 'All settings…', f: () => { UI.tab = tab; renderTabs(); renderPanel(); panelShow(true); } });
   const hist = { row: [{ l: '↶ Undo', f: undo, keep: 1, dis: H.i <= 0 }, { l: '↷ Redo', f: redo, keep: 1, dis: H.i >= H.a.length - 1 }] };
   if (ev) return [{ h: 'Event', it: [{ note: 'An event runs on a game track’s layout as it is. Open the track itself (Open → Edit layout) to change it.' }, see] }];
   if (hit && hit.p != null && D.P && circ) { const js = [...UI.sel], p0 = D.P[hit.p] || D.P[js[0]], one = js.length === 1;
@@ -1406,8 +1412,12 @@ function obarFit() { const b = $('#obar'); if (!b || b.hidden) return; const dk 
   if (dk && (phone || LANDQ.matches)) { b.style.top = (r.top + 8) + 'px'; b.style.bottom = ''; } else { b.style.top = ''; b.style.bottom = Math.max(4, innerHeight - r.bottom + 8) + 'px'; } }
 window.addEventListener('resize', () => { obarFit(); ctxClose(); });
 // ---- a phone held sideways: the profile starts folded, so the map gets the height ----
-function landFit() { if (LANDQ.matches) $('#prof').classList.add('min'); setTimeout(() => { resize(); obarFit(); if (trvDocked()) dockFit(); draw(); }, 60); }
-if (LANDQ.addEventListener) LANDQ.addEventListener('change', landFit); landFit();
+const PHQ = matchMedia('(max-width:600px),(orientation:landscape) and (max-height:500px) and (pointer:coarse)');
+function landFit() { if (PHQ.matches) $('#prof').classList.add('min'); setTimeout(() => { document.documentElement.style.setProperty('--toph', Math.round($('#top').getBoundingClientRect().bottom) + 'px'); resize(); obarFit(); if (trvDocked()) dockFit(); draw(); }, 60); }
+function panelShow(v) { // the settings panel: beside the map on a computer; on phones it opens with ☰
+  const p = $('#panel'), was = p.classList.contains('open'); if (getComputedStyle($('#ptog')).display === 'none') return; p.classList.toggle('open', !!v); $('#mid').classList.toggle('pop', !!v); $('#ptog').textContent = v ? '✕' : '☰'; $('#ptog').title = v ? 'Hide the settings' : 'Settings';
+  if (was !== !!v && LANDQ.matches) landFit(); }
+for (const q of [LANDQ, PHQ]) if (q.addEventListener) q.addEventListener('change', landFit); landFit();
 </script>
 </body>
 </html>
