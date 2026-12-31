@@ -7048,7 +7048,7 @@ const AU = {
 const SAVEKEY = 'blueprint-garage-3d-v1';
 // BUILD changes with each update of the game. The first time a new build loads a save, it keeps a copy of the save as it
 // was (the spare copy) so a bad update can be undone from How to play; a save that fails to load is kept too.
-const BUILD = '2026-12-31.2', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
+const BUILD = '2026-12-31.3', BAKKEY = SAVEKEY + '-backup', BADKEY = SAVEKEY + '-broken', ATKEY = SAVEKEY + '-at', BIGKEY = SAVEKEY + '-big';
 // Where the garage is kept. A browser has two stores for a website: localStorage, a few MB for the whole web address
 // (every page on the same address shares it, however much room the disk has), and IndexedDB, which gets a share of the
 // disk. The garage is saved in both: IndexedDB every time, and localStorage too while it fits, because a write there is
@@ -12948,7 +12948,7 @@ function trvBar() {
     else if (m === 'walls') eh += w ? `<span class="seg">${WT.map(([k, n]) => `<button data-wt="${k}" class="${+k === w.t ? 'on' : ''}">${n}</button>`).join('')}</span><span class="seg"><button data-e="wcut">✂ Cut here</button><button data-e="wjoinp" ${w.n < 2 ? 'disabled' : ''}>Join ◀</button><button data-e="wjoinn" ${w.n < 2 ? 'disabled' : ''}>Join ▶</button><button data-e="undo">↶</button></span><span class="small">${w.s === 'l' ? 'Left' : 'Right'} wall · ${w.n < 2 ? 'all the way round' : 'piece ' + (w.k + 1) + ' of ' + w.n} · ${Math.round(w.len || 0)} m (yellow) · tap a wall to pick another</span>` : '<span class="small">Tap a wall (left or right of the road) to pick that piece</span>';
     eh += '<span class="brk"></span>'; }
   el.innerHTML = `<b>3D view</b>${eh}<button data-v="start">Start line</button><button data-v="top">From above</button><button data-v="low">Low</button><button data-v="drive">Drive from the grid</button><button data-v="back" class="pri">${TRT0.viewOnly ? 'Close 3D' : 'Done'}</button>
-    <span class="small">${TRVE.busy ? 'Updating… ' : ''}${touchUI() ? 'One finger: turn · two fingers: move and zoom' : 'Drag: turn · right-drag: move · wheel: zoom · W A S D: fly · Q E: turn · R F: closer, further · Shift: faster'}</span>`; el.hidden = false;
+    <span class="small">${TRVE.busy ? 'Updating… ' : ''}${touchUI() ? 'One finger: turn · two fingers: move and zoom' : 'Drag: turn · right-drag: move · right-click (long-press): menu · wheel: zoom · W A S D: fly · Q E: turn · R F: closer, further · Shift: faster'}</span>`; el.hidden = false;
   el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => trvAct(b.dataset.v));
   el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => trvEd(b.dataset.e)); el.querySelectorAll('[data-wt]').forEach(b => b.onclick = () => trvEdPost({ op: 'wset', v: +b.dataset.wt }));
 }
@@ -12989,17 +12989,24 @@ function trvPtr() { // mouse and fingers on the 3D view
   const two = () => { const [a, b] = [...trvP.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   const pan = (dx, dy) => { const F = DV.free, s2 = F.dist / Math.max(300, el.clientHeight) * 1.6, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw); F.x -= (sy * dx + cy * dy) * s2; F.z -= (-cy * dx + sy * dy) * s2; }; // the ground follows the finger
   el.addEventListener('pointerdown', e => { if (!DV || !DV.free) return; el.setPointerCapture(e.pointerId); trvP.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); last = trvP.size === 2 ? two() : null;
-    if (trvP.size > 1) { if (TRVE.drag) { const h = TRVE.drag.h; h.m.position.set(h.x, h.y + 0.5, h.z); } TRVE.drag = TRVE.press = null; return; }
+    if (trvP.size > 1) { if (TRVE.drag) { const h = TRVE.drag.h; h.m.position.set(h.x, h.y + 0.5, h.z); } TRVE.drag = TRVE.press = TRVE.lp = TRVE.rp = null; return; }
+    if (TRVE.on) trvEdPost({ op: 'pdown' });
+    if (TRVE.on && e.button === 2) TRVE.rp = { x: e.clientX, y: e.clientY, id: e.pointerId }; // a right-click: the menu
+    if (TRVE.on && e.pointerType === 'touch') { clearTimeout(TRVE.lpT); const cx = e.clientX, cy = e.clientY, id = e.pointerId; TRVE.lp = { x: cx, y: cy, id }; // a long press: the menu
+      TRVE.lpT = setTimeout(() => { if (!TRVE.lp || TRVE.lp.id !== id) return; TRVE.lp = null; const Dg = TRVE.drag; if (Dg && Dg.moved) return; if (Dg) Dg.h.m.position.set(Dg.h.x, Dg.h.y + 0.5, Dg.h.z); TRVE.drag = TRVE.press = null; trvP.delete(id); trvCtx(cx, cy); }, 550); }
     if (!TRVE.on || TRVE.mode === 'look' || e.button !== 0 || e.shiftKey && TRVE.mode !== 'pts') return; const h = TRVE.mode !== 'walls' && !TRVE.arm ? trvHit(e.clientX, e.clientY) : null;
     TRVE.press = { x: e.clientX, y: e.clientY, id: e.pointerId }; if (h) TRVE.drag = { h, moved: false, id: e.pointerId, add: e.shiftKey }; });
   el.addEventListener('pointermove', e => { if (!DV || !DV.free || !trvP.has(e.pointerId)) return; const p = trvP.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const F = DV.free;
     const Pr = TRVE.press, moved = Pr && Math.hypot(e.clientX - Pr.x, e.clientY - Pr.y) > (touchUI() ? 9 : 5);
-    if (TRVE.drag && TRVE.drag.id === e.pointerId) { const Dg = TRVE.drag; if (moved) Dg.moved = true; if (Dg.moved) { const g = trvGround(e.clientX, e.clientY, Dg.h.y); if (g) { Dg.h.m.position.set(g.x, Dg.h.y + 0.5, g.z); Dg.to = g; } } return; }
+    if (TRVE.rp && TRVE.rp.id === e.pointerId && Math.hypot(e.clientX - TRVE.rp.x, e.clientY - TRVE.rp.y) > 5) TRVE.rp = null; if (TRVE.lp && TRVE.lp.id === e.pointerId && Math.hypot(e.clientX - TRVE.lp.x, e.clientY - TRVE.lp.y) > 9) TRVE.lp = null;
+    if (TRVE.drag && TRVE.drag.id === e.pointerId) { const Dg = TRVE.drag; if (moved) Dg.moved = true; Dg.dy = (Dg.dy || 0) + dy; if (Dg.moved) { if (Dg.h.j === 'hgt') { Dg.mpp = F.dist / Math.max(300, el.clientHeight) * 1.2; Dg.h.m.position.y = Dg.h.y + 0.5 - Dg.dy * Dg.mpp; } else { const g = trvGround(e.clientX, e.clientY, Dg.h.y); if (g) { Dg.h.m.position.set(g.x, Dg.h.y + 0.5, g.z); Dg.to = g; } } } return; }
     if (Pr && Pr.id === e.pointerId) { if (moved) TRVE.press = null; else return; }
     if (trvP.size === 2) { const t = two(); if (last) { F.dist = clamp(F.dist * last.d / Math.max(10, t.d), 3, 4000); pan(t.x - last.x, t.y - last.y); } last = t; return; }
     if (p.b === 2 || p.b === 1 || e.shiftKey) pan(dx, dy); else { F.yaw += dx * 0.006; F.pitch = clamp(F.pitch + dy * 0.005, 0.03, 1.52); } });
-  const up = e => { trvP.delete(e.pointerId); last = trvP.size === 2 ? two() : null; if (!DV || !DV.free) return;
+  const up = e => { trvP.delete(e.pointerId); last = trvP.size === 2 ? two() : null; if (!DV || !DV.free) return; const rp = TRVE.rp; TRVE.rp = null; if (TRVE.lp && TRVE.lp.id === e.pointerId) TRVE.lp = null;
+    if (rp && rp.id === e.pointerId && e.type !== 'pointercancel') { trvCtx(e.clientX, e.clientY); return; }
     const Dg = TRVE.drag, Pr = TRVE.press; TRVE.drag = TRVE.press = null; if (e.type === 'pointercancel') { if (Dg) Dg.h.m.position.set(Dg.h.x, Dg.h.y + 0.5, Dg.h.z); return; }
+    if (Dg && Dg.id === e.pointerId && Dg.h.kind === 'h') { if (Dg.moved) { if (Dg.h.j === 'hgt') trvEdPost({ op: 'hd', k: 'hgt', d: Math.round(-(Dg.dy || 0) * (Dg.mpp || 0.1) * 10) / 10 }); else if (Dg.to) trvEdPost({ op: 'hd', k: Dg.h.j, x: Math.round(Dg.to.x * 10) / 10, z: Math.round(Dg.to.z * 10) / 10 }); } return; }
     if (Dg && Dg.id === e.pointerId) { const K = Dg.h.kind, X = Dg.to && Math.round(Dg.to.x * 10) / 10, Z = Dg.to && Math.round(Dg.to.z * 10) / 10; if (Dg.moved && Dg.to) trvEdPost(K === 'o' ? { op: 'omove', i: Dg.h.j, x: X, z: Z } : K === 'b' ? { op: 'pmove', k: Dg.h.j, x: X, z: Z } : { op: 'move', i: Dg.h.j, x: X, z: Z }); else trvEdPost(K === 'o' ? { op: 'osel', i: Dg.h.j } : K === 'b' ? { op: 'psel', k: Dg.h.j } : { op: 'sel', i: Dg.h.j, add: Dg.add }); return; }
     if (Pr && Pr.id === e.pointerId) trvTap(e); };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
@@ -13012,8 +13019,12 @@ const TRVE = { on: false, mode: 'pts', sel: null, g: null, hs: [], ps: [], arm: 
 const TRVM = { sph: null, post: null };
 function trvSAt(tr, u) { const U = tr.u; let lo = 0, hi = tr.n - 1; if (u <= U[0]) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (U[m] <= u) lo = m; else hi = m - 1; } return lo; } // the sample at u (in points)
 function trvEdPost(m) { trPost({ t: 'cms-trv-ed', ...m }); }
+function trvCtx(cx, cy) { const p = trvGround(cx, cy), h = trvHit(cx, cy); trvEdPost({ op: 'ctx', cx, cy, x: p ? Math.round(p.x * 10) / 10 : null, z: p ? Math.round(p.z * 10) / 10 : null, hk: h && h.kind !== 'h' ? h.kind : null, hj: h ? h.j : null }); } // the editor shows the menu over this view
+window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !TRVE.on || !DV || !DV.free) return; const m = e.data; // from the editor: switch what you edit here, or an object dropped in from its bar
+  if (m.t === 'cms-trv-mode' && ['pts', 'walls', 'objs', 'pits', 'look'].includes(m.m)) { TRVE.mode = m.m; TRVE.arm = m.arm === 'oadd' ? 'oadd' : ''; trvMarks(); trvBar(); }
+  if (m.t === 'cms-trv-drop' && Number.isFinite(m.cx) && Number.isFinite(m.cy)) { const p = trvGround(m.cx, m.cy); if (p) trvEdPost({ op: 'drop', x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, ot: String(m.ot || '') }); } });
 function trvMarks() { // the handles (points) and the wall pieces, drawn over the track
-  const D = DV; if (TRVE.g) { TRVE.g.parent && TRVE.g.parent.remove(TRVE.g); TRVE.g.traverse(x => { if (x.material) x.material.dispose(); if (x.geometry && x.geometry !== TRVM.sph && x.geometry !== TRVM.post) x.geometry.dispose(); }); TRVE.g = null; }
+  const D = DV; if (TRVE.g) { TRVE.g.parent && TRVE.g.parent.remove(TRVE.g); TRVE.g.traverse(x => { if (x.material) x.material.dispose(); if (x.geometry && !Object.values(TRVM).includes(x.geometry)) x.geometry.dispose(); }); TRVE.g = null; }
   TRVE.hs = []; TRVE.ps = []; if (!D || !D.free || !TRVE.on) return;
   const tr = D.circ, C = D.C, S = TRVE.sel || {}, g = TRVE.g = new THREE.Group(); C.scene.add(g);
   if (!TRVM.sph) { TRVM.sph = new THREE.SphereGeometry(1, 16, 12); TRVM.post = new THREE.BoxGeometry(0.35, 3.2, 0.35); TRVM.post.translate(0, 1.6, 0); }
@@ -13032,6 +13043,11 @@ function trvMarks() { // the handles (points) and the wall pieces, drawn over th
     const m = top(new THREE.Mesh(k === 'in' || k === 'out' ? TRVM.sph : TRVM.oct, new THREE.MeshBasicMaterial({ color: k === 'in' ? 0x2ecc71 : k === 'out' ? 0xe74c3c : (col ?? 0xffffff), opacity: 0.95 })), 1001); m.position.set(x, y + 0.5, z); g.add(m);
     if (on) { const r = top(new THREE.Mesh(new THREE.RingGeometry(1.35, 1.75, 32), new THREE.MeshBasicMaterial({ color: 0xf1c40f, side: THREE.DoubleSide, opacity: 0.95 })), 1002); r.rotation.x = -Math.PI / 2; m.add(r); }
     TRVE.hs.push({ j: k, m, y, x, z, kind: 'b' }); });
+  if (!TRVM.cube) { TRVM.cube = new THREE.BoxGeometry(1.5, 1.5, 1.5); TRVM.arr = new THREE.OctahedronGeometry(1, 0); TRVM.arr.scale(0.7, 1.8, 0.7); }
+  if (Array.isArray(S.hd)) for (const [k, x, z, col, sq, md] of S.hd) { if (md !== TRVE.mode || !Number.isFinite(x) || !Number.isFinite(z)) continue; // the handles: turn and size an object; run-off, road width and height at a point
+    const l = locate(tr, x, z, 0), hg = k === 'hgt', y = elevAt(tr, l.i, clamp(l.q, -tr.w / 2 - 15, tr.w / 2 + 15)) + (hg ? 3.5 : 0);
+    const m = top(new THREE.Mesh(hg ? TRVM.arr : sq ? TRVM.cube : TRVM.sph, new THREE.MeshBasicMaterial({ color: new THREE.Color(col || '#ffffff'), opacity: 0.95 })), 1003); m.position.set(x, y + 0.5, z); g.add(m);
+    TRVE.hs.push({ j: k, m, y, x, z, kind: 'h' }); }
   if (TRVE.mode === 'walls' && S.cuts && !tr.oval && !tr.city) { const N = S.N || tr.pts.length, edge = (i, sd) => (sd > 0 ? C.limP : C.limN)[i], at = (i, q) => [tr.c[i][0] - tr.tz[i] * q, tr.c[i][1] + tr.tx[i] * q];
     for (const s of ['l', 'r']) { const cuts = S.cuts[s] || [], sd = s === 'r' ? 1 : -1; if (cuts.length < 2) continue;
       for (const c of cuts) { const i = trvSAt(tr, c[0]), q = sd * edge(i, sd), p = at(i, q), m = top(new THREE.Mesh(TRVM.post, new THREE.MeshBasicMaterial({ color: 0xff3b30, opacity: 0.95 })), 1001); m.position.set(p[0], elevAt(tr, i, q), p[1]); g.add(m); TRVE.ps.push(m); } }

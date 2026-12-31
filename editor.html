@@ -24,7 +24,7 @@ kbd{font:11px ui-monospace,monospace;background:#0b121b;border:1px solid var(--l
 #stage{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 #hint{position:absolute;left:10px;top:8px;background:rgba(10,16,26,.82);border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--dim);font-size:12.5px;pointer-events:none;max-width:70%}
-#legend{position:absolute;right:10px;bottom:8px;background:rgba(10,16,26,.82);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--dim);pointer-events:none}
+#legend{position:absolute;right:10px;bottom:72px;background:rgba(10,16,26,.82);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--dim);pointer-events:none}
 #legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
 #panel{background:var(--bg2);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 #tabs{display:flex;border-bottom:1px solid var(--line)}#tabs button{flex:1;border:0;border-radius:0;background:transparent;padding:8px 2px;color:var(--dim);border-bottom:2px solid transparent}
@@ -70,6 +70,20 @@ table.st{width:100%;border-collapse:collapse;font-size:13px}table.st td{padding:
 html.fs body{height:100vh;height:100dvh}
 @media (max-width:600px){#legend{display:none}#pbar .tip{display:none}#hint{font-size:11px;max-width:calc(100% - 20px)}#top .logo small{display:none}#prof{height:120px}}
 #ptog{display:none}
+#ctx{position:fixed;z-index:80;background:#142033;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 34px rgba(0,0,0,.5);padding:6px;min-width:240px;max-width:min(360px,94vw);max-height:88vh;overflow:auto;font-size:13px}#ctx[hidden]{display:none}
+#ctx section+section{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}#ctx h4{margin:3px 6px 4px;font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+#ctx>section>button{display:flex;width:100%;gap:8px;align-items:center;text-align:left;background:none;border:0;border-radius:6px;padding:6px 8px;color:inherit;min-height:30px}#ctx>section>button:hover{background:rgba(111,183,255,.14)}
+#ctx button b{width:18px;text-align:center;font-weight:normal}#ctx .bad{color:#ff8a80}#ctx .crow{padding:3px 6px}#ctx .crow>span{display:block;font-size:11.5px;color:var(--dim);margin-bottom:3px}#ctx .crow>div{display:flex;flex-wrap:wrap;gap:4px}
+#ctx .crow button{padding:3px 7px;font-size:12px;border-radius:6px;min-height:26px}#ctx .crow button b{width:auto;margin-right:3px}#ctx .crow button.on{background:#2f7de1;border-color:#2f7de1;color:#fff}
+#ctx .crow button.sw{width:24px;height:24px;min-height:0;padding:0;border:2px solid rgba(255,255,255,.25)}#ctx .crow button.sw.on{border-color:#fff;outline:2px solid #2f7de1}
+#ctx .cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:2px 4px}#ctx .cgrid button{display:flex;flex-direction:column;align-items:center;padding:5px 2px;font-size:10.5px;border-radius:6px;gap:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#ctx .cgrid button b{font-size:16px;width:auto}#ctx .note{margin:4px 8px;font-size:12px}
+#obar{position:fixed;z-index:40;display:flex;gap:4px;align-items:stretch;background:rgba(10,16,26,.9);border:1px solid var(--line);border-radius:10px;padding:4px}#obar[hidden]{display:none}
+#obar .obi{display:flex;gap:3px;overflow-x:auto;touch-action:pan-x;scrollbar-width:thin;min-width:0}
+#obar button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;width:54px;padding:4px 2px;gap:1px;border-radius:7px;touch-action:pan-x;cursor:grab;user-select:none;-webkit-user-select:none}
+#obar button b{font-size:18px;line-height:20px;font-weight:normal;pointer-events:none}#obar button small{font-size:9.5px;max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);pointer-events:none}
+#obar button.on{background:#2f7de1;border-color:#2f7de1}#obar button.on small{color:#fff}#obar .tog{cursor:pointer;min-width:46px;width:46px;flex:0 0 auto}
+#obghost{position:fixed;z-index:90;pointer-events:none;transform:translate(-50%,-50%);font-size:26px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:rgba(20,32,51,.85);border:2px dashed #ff6b6b;border-radius:50%}#obghost.ok{border-color:#2ecc71}
+@media (max-width:600px){#obar button{min-width:46px;width:46px}#obar button small{max-width:44px}}
 </style></head>
 <body>
 <div id="app">
@@ -468,7 +482,7 @@ function drawPlan() {
   if (D.kind === 'circuit' && !A.oval) { g.fillStyle = 'rgba(198,58,51,.85)';
     if (t.stand1) { const i = 15, sd = A.outS, rq = (sd > 0 ? A.rP : A.rN)[i] + 3, p = PQ(A, i, sd * rq); rect(p[0], p[1], Math.atan2(A.tz[i], A.tx[i]), -45, 45, 0, sd * 6.3); g.fill(); }
     if (t.stand2) { let im = 0; for (let i = 0; i < n; i++) if (Math.abs(A.ks[i]) > Math.abs(A.ks[im]) && !A.pit.has(i)) im = i; const so = -Math.sign(A.ks[im]), rq = (so > 0 ? A.limP : A.limN)[im] + 4, p = PQ(A, im, so * rq); g.fillStyle = 'rgba(31,95,168,.85)'; rect(p[0], p[1], Math.atan2(A.tz[im], A.tx[im]), -20, 20, 0, so * 6.3); g.fill(); } }
-  drawObjs(); drawPts();
+  drawObjs(); drawPts(); drawHandles();
   // measuring, box selection
   if (UI.meas) { const m = UI.meas; g.strokeStyle = '#f1c40f'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx(m.a[0]), sy(m.a[1])); g.lineTo(sx(m.b[0]), sy(m.b[1])); g.stroke(); const L = Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]); g.fillStyle = '#f1c40f'; g.font = 'bold 13px system-ui'; g.fillText(L.toFixed(1) + ' m', sx(m.b[0]) + 8, sy(m.b[1]) - 8); }
   if (UI.box) { const b = UI.box; g.strokeStyle = '#6fb7ff'; g.setLineDash([4, 3]); g.lineWidth = 1; g.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); g.setLineDash([]); }
@@ -494,7 +508,6 @@ function drawObjs() {
     else if (f.c) { g.beginPath(); g.arc(sx(x), sy(z), Math.max(4, f.c * V.s), 0, 7); g.fillStyle = o.t === 'trees' || o.t === 'tree' ? 'rgba(63,107,53,.7)' : o.t === 'rock' ? 'rgba(139,133,119,.9)' : 'rgba(240,240,240,.8)'; g.fill(); g.stroke(); if (o.t === 'trees' && V.s > 0.3) { g.fillStyle = 'rgba(40,80,40,.9)'; for (let k = 0; k < Math.min(30, o.n || 20); k++) { const aa = k * 2.4, dd = Math.sqrt((k + 0.5) / Math.min(30, o.n || 20)) * f.c; g.beginPath(); g.arc(sx(x + Math.cos(aa) * dd), sy(z + Math.sin(aa) * dd), Math.max(1.5, 2.2 * V.s), 0, 7); g.fill(); } } }
     else { const [l0, l1, d0, d1] = f.r; rect(x, z, a, l0, l1, d0, d1); g.fillStyle = o.t === 'stand' ? (col || '#c63a33') + 'd0' : o.t === 'tent' ? '#f2f2ee' : o.t === 'house' ? (col || '#cccccc') : o.t === 'tyres' ? '#1d1e20' : o.t === 'hedge' ? '#2f4d22' : o.t === 'cones' ? '#ff6a13' : o.t === 'ph' ? 'rgba(155,89,182,.55)' : o.t === 'flags' ? '#d9dce0' : (col || '#1c5499'); g.fill(); g.stroke();
       if (o.t === 'stand' || o.t === 'board') { const c = Math.cos(a), s = Math.sin(a), fx = x + s * 4, fz = z - c * 4; g.strokeStyle = on ? '#f1c40f' : 'rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(sx(x), sy(z)); g.lineTo(sx(fx), sy(fz)); g.stroke(); } }
-    if (on && o.t !== 'bridge' && !f.c) { const h = rotHandle(o); g.fillStyle = '#f1c40f'; g.beginPath(); g.arc(h[0], h[1], 6, 0, 7); g.fill(); }
     if (V.s > 0.4 || on) { g.fillStyle = '#fff'; g.font = '11px system-ui'; g.fillText(objName(o), sx(x) + 8, sy(z) - 8); }
   });
 }
@@ -577,22 +590,23 @@ function hitObj(X, Y) {
 function nearLine(x, z) { if (!A) return null; let bi = -1, bd = 1e18; for (let i = 0; i < A.n; i++) { const p = A.c[i], d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return { i: bi, d: Math.sqrt(bd) }; }
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); PT.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (e.pointerType === 'touch') { clearTimeout(UI.lpT); if (PT.size === 1) { const X = e.offsetX, Y = e.offsetY, cx = e.clientX, cy = e.clientY; UI.lp = [cx, cy]; UI.lpT = setTimeout(() => { if (!UI.lp) return; UI.lp = null; const D = UI.drag; if (D && D.moved) return; UI.drag = null; ctxOpen(cx, cy, wx(X), wz(Y), vpWhat(X, Y)); }, 550); } else UI.lp = null; } // a long press: the menu
   if (PT.size === 2) { const [a, b] = [...PT.values()]; UI.drag = { k: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]), s0: V.s, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], cx: V.cx, cz: V.cz }; return; }
   down(e); });
-cv.addEventListener('pointermove', e => { if (PT.has(e.pointerId)) PT.set(e.pointerId, [e.offsetX, e.offsetY]);
+cv.addEventListener('pointermove', e => { if (PT.has(e.pointerId)) PT.set(e.pointerId, [e.offsetX, e.offsetY]); if (UI.lp && Math.hypot(e.clientX - UI.lp[0], e.clientY - UI.lp[1]) > 9) UI.lp = null;
   if (UI.drag && UI.drag.k === 'pinch' && PT.size >= 2) { const [a, b] = [...PT.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), D = UI.drag; V.s = clamp(D.s0 * d / Math.max(10, D.d0), 0.02, 40); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; V.cx = D.cx - (m[0] - D.m[0]) / V.s; V.cz = D.cz - (m[1] - D.m[1]) / V.s; draw(); return; }
   move(e); });
-const endPtr = e => { PT.delete(e.pointerId); if (UI.drag && UI.drag.k === 'pinch') { if (PT.size === 0) UI.drag = null; return; } up(e); };
+const endPtr = e => { PT.delete(e.pointerId); UI.lp = null; if (UI.drag && UI.drag.k === 'pinch') { if (PT.size === 0) UI.drag = null; return; } up(e); };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.offsetX, e.offsetY); }, { passive: false });
 cv.addEventListener('dblclick', e => { const j = hitPt(e.offsetX, e.offsetY); if (j >= 0) { UI.tab = 'point'; renderTabs(); renderPanel(); } });
 function down(e) {
   const X = e.offsetX, Y = e.offsetY, x = wx(X), z = wz(Y), tool = UI.space || e.button === 1 || e.button === 2 ? 'pan' : UI.tool; UI.drag = null;
-  if (tool === 'pan') { UI.drag = { k: 'pan', X, Y, cx: V.cx, cz: V.cz }; return; }
+  if (tool === 'pan') { UI.drag = { k: 'pan', X, Y, cx: V.cx, cz: V.cz, click: e.button === 2, ctx: e.button === 2 }; return; }
   if (tool === 'ruler') { UI.meas = { a: [x, z], b: [x, z] }; UI.drag = { k: 'meas' }; draw(); return; }
+  if (tool === 'sel' || tool === 'obj' || tool === 'draw') { const vh = vpHit(X, Y); if (vh) { UI.drag = { k: 'hd', h: vh, Y, h0: doc.kind === 'circuit' ? [...UI.sel].map(j => [j, doc.P[j] ? doc.P[j].h : 0]) : [], moved: false }; draw(); return; } } // a handle
   if (tool === 'wall') { const hc = hitCut(X, Y); if (hc) { UI.drag = { k: 'wcut', s: hc.s, c: doc.W[hc.s][hc.k], moved: false }; wSel({ s: hc.s, u: hc.u + 0.0005 }); return; }
     const wp = wPickAt(x, z); if (wp) { wSel(wp); return; } UI.drag = { k: 'pan', X, Y, cx: V.cx, cz: V.cz, click: true }; return; }
-  if (UI.osel >= 0 && doc.obj[UI.osel]) { const o = doc.obj[UI.osel], f = objFoot(o); if (o.t !== 'bridge' && !f.c) { const h = rotHandle(o); if (Math.hypot(h[0] - X, h[1] - Y) < 10) { UI.drag = { k: 'orot', moved: false }; return; } } }
   if (UI.tab === 'pits' && tool === 'sel') { const hk = hitPit(X, Y); if (hk != null) { UI.psel = hk; UI.drag = { k: 'pit', w: hk, moved: false }; draw(); renderPanel(); return; } }
   const hp = tool === 'sel' || tool === 'draw' ? hitPt(X, Y) : -1;
   if (hp >= 0) { if (e.shiftKey) { UI.sel.has(hp) ? UI.sel.delete(hp) : UI.sel.add(hp); } else if (!UI.sel.has(hp)) UI.sel = new Set([hp]); UI.osel = -1;
@@ -606,7 +620,9 @@ function down(e) {
 }
 function move(e) {
   const X = e.offsetX, Y = e.offsetY, x = wx(X), z = wz(Y), D = UI.drag; $('#st-xy').textContent = `x ${Math.round(x)} · z ${Math.round(z)} m`;
-  if (!D) { const hp = hitPt(X, Y), h = hp >= 0 ? { p: hp } : null; if ((h && h.p) !== (UI.hover && UI.hover.p)) { UI.hover = h; draw(); } cv.style.cursor = UI.space || UI.tool === 'pan' ? 'grab' : hp >= 0 || hitObj(X, Y) >= 0 ? 'move' : 'crosshair'; return; }
+  if (!D) { const hp = hitPt(X, Y), h = hp >= 0 ? { p: hp } : null, vh = vpHit(X, Y), hk = vh ? vh.k : null; if ((h && h.p) !== (UI.hover && UI.hover.p) || hk !== UI.hvH) { UI.hover = h; UI.hvH = hk; draw(); } cv.style.cursor = UI.space || UI.tool === 'pan' ? 'grab' : vh ? (vh.k === 'hgt' ? 'ns-resize' : 'grab') : hp >= 0 || hitObj(X, Y) >= 0 ? 'move' : 'crosshair'; return; }
+  if (D.k === 'hd') { if (D.h.k === 'hgt') { const d = Math.round((D.Y - Y) * (e.shiftKey ? 0.02 : 0.1) * 10) / 10; for (const [j, h0] of D.h0) if (doc.P[j]) doc.P[j].h = r1(h0 + d); D.moved = true; changed(false, false, true); if (UI.tab === 'point') livePoint(); return; }
+    if (vpSet(D.h, x, z, e.shiftKey)) { D.moved = true; changed(false, false, true); if (UI.tab === 'point') livePoint(); } return; }
   if (D.k === 'pan') { if (Math.hypot(X - D.X, Y - D.Y) > 3) D.click = false; V.cx = D.cx - (X - D.X) / V.s; V.cz = D.cz - (Y - D.Y) / V.s; draw(); return; }
   if (D.k === 'meas') { UI.meas.b = [x, z]; draw(); return; }
   if (D.k === 'pit') { if (pitDrag(D.w, x, z)) { D.moved = true; changed(false, false, true); } return; }
@@ -621,9 +637,11 @@ function move(e) {
     if (o.t === 'bridge') { const nl = nearLine(x, z); if (nl) o.f = r2(nl.i / A.n * 1000) / 1000; } else { o.x = snapV(D.ox + dx); o.z = snapV(D.oz + dz); } changed(false, false, true); return; }
   if (D.k === 'orot') { const o = doc.obj[UI.osel]; let a = Math.atan2(z - o.z, x - o.x); if (e.shiftKey) a = Math.round(a / (Math.PI / 12)) * Math.PI / 12; o.a = Math.round(a * 1000) / 1000; D.moved = true; changed(false, false, true); }
 }
-function up() {
+function up(e) {
   const D = UI.drag; UI.drag = null; if (!D) return;
+  if (D.k === 'pan' && D.click && D.ctx) { if (e && e.type !== 'pointercancel') ctxOpen(e.clientX, e.clientY, wx(D.X), wz(D.Y), vpWhat(D.X, D.Y)); return; }
   if (D.k === 'pan' && D.click) { if (UI.sel.size || UI.osel >= 0) { UI.sel.clear(); UI.osel = -1; selChanged(); } }
+  if (D.k === 'hd') { if (D.moved) changed(true); else draw(); return; }
   if (D.k === 'box') { const b = UI.box, x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1); ptScreen().forEach((p, j) => { const X = sx(p[0]), Y = sy(p[1]); if (X >= x0 && X <= x1 && Y >= y0 && Y <= y1) UI.sel.add(j); }); UI.box = null; selChanged(); }
   if ((D.k === 'move' || D.k === 'omove' || D.k === 'orot' || D.k === 'wcut' || D.k === 'pit') && D.moved) { if (D.k === 'pit') renderPanel(); changed(true); if (D.k === 'wcut') renderPanel(); }
 }
@@ -686,9 +704,9 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => { if (e.key === ' ') { UI.space = false; cv.style.cursor = 'crosshair'; } });
 function setTool(t) { UI.tool = t; $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); if (t !== 'ruler') UI.meas = null; hint(); draw(); }
 function hint() {
-  const H0 = { sel: 'Drag points or objects to move them · Shift-click: several · Shift-drag: a box · drag empty ground: move the view · wheel: zoom · Delete removes',
+  const H0 = { sel: (touchy() ? 'Long-press anything for a menu' : 'Right-click anything for a menu') + ' · drag points and objects to move them, and their coloured handles to change them · drag objects in from the bar below · Shift-click: several · drag empty ground: move the view',
     draw: doc.kind === 'city' ? 'Click to add a corner on the street grid after the selected one (straight streets only: an L is added if needed)' : 'Click to add a point after the selected one · click on the track to add a point there',
-    obj: 'Click to place: ' + (OBJ[UI.objType] || {}).n + ' · drag to move · the yellow dot turns it (Shift: 15° steps), or Q / E', wall: 'Click a wall to pick that piece (Walls tab: its type, ✂ cut it there) · drag a red cut mark to move it along the track · drag empty ground: move the view', pan: 'Drag to move the view', ruler: 'Drag to measure a distance (good for setting a background picture’s scale)' };
+    obj: 'Click to place: ' + (UI.objType === 'ph' && UI.ph ? UI.ph.nm : (OBJ[UI.objType] || {}).n) + ' · drag to move · the yellow dot turns it (Shift: 15° steps), the green square sizes it · right-click it for more', wall: 'Click a wall to pick that piece (Walls tab: its type, ✂ cut it there) · drag a red cut mark to move it along the track · drag empty ground: move the view', pan: 'Drag to move the view', ruler: 'Drag to measure a distance (good for setting a background picture’s scale)' };
   $('#hint').textContent = H0[UI.tool] || '';
   $('#legend').innerHTML = doc.kind === 'city' ? '<i style="background:#3a3c40"></i>street <i style="background:#4a4f58"></i>buildings' : '<i style="background:#45474b"></i>road <i style="background:#c4b089"></i>gravel <i style="background:#c9302a"></i>kerb <i style="background:#f1c40f"></i>banked · barriers: <i style="background:#b4b9bf"></i>armco <i style="background:#1d1e20;outline:1px solid #777"></i>tyres <i style="background:#e4e6e9"></i>wall <i style="background:#8a9099"></i>wall + fence <i style="background:#1f5fa8"></i>foam';
 }
@@ -716,7 +734,7 @@ const num = (k, v, a, b, st = 1, unit = '') => `<div class="pair"><input type="r
 const row = (l, h, tip) => `<div class="row"${tip ? ` title="${esc(tip)}"` : ''}><label>${l}</label>${h}</div>`;
 const sel = (k, v, opts) => `<select ${k}>${Object.entries(opts).map(([a, b]) => `<option value="${a}" ${String(v) === String(a) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
 const chk = (k, v, l, tip) => `<div class="chk"${tip ? ` title="${esc(tip)}"` : ''}><input type="checkbox" id="c_${k}" data-t="${k}" data-ty="c" ${v ? 'checked' : ''}><label for="c_${k}">${l}</label></div>`;
-function renderPanel() { const b = $('#pbody'), y = b.scrollTop; b.innerHTML = ({ track: pTrack, point: pPoint, walls: pWalls, pits: pPits, obj: pObj, event: pEvent, check: pCheck }[UI.tab] || pTrack)(); b.scrollTop = y; profBar(); hint(); }
+function renderPanel() { obarRender(); const b = $('#pbody'), y = b.scrollTop; b.innerHTML = ({ track: pTrack, point: pPoint, walls: pWalls, pits: pPits, obj: pObj, event: pEvent, check: pCheck }[UI.tab] || pTrack)(); b.scrollTop = y; profBar(); hint(); }
 function pTrack() {
   const t = doc.t, D = doc; let h = '';
   if (D.kind === 'event') { const L = layDef(D.lay); return `<h3>Event on a game track</h3><p class="note">This is a race on the <b>${esc(L ? L.n : D.lay)}</b> layout: you set the race (Event tab). The road and the scenery are that track’s own. To change the track itself, use <b>Open → Edit layout</b> on it.</p>${pTools(true)}`; }
@@ -1077,9 +1095,9 @@ function start3D(at, edMode) { // the real track, in the game, from a camera tha
 function startDrive(T, cam, ex) {
   const cfg = { track: toDef(), mode: T.mode, car: T.car, wx: T.wx, tod: T.tod, cam: cam || null, at: Date.now(), ...(ex || {}) };
   try { localStorage.setItem(TRTKEY, JSON.stringify(cfg)); } catch (e) { toast('No room in this browser’s storage for the test track.', 'bad'); return; }
-  const D = $('#drive'); D.dataset.ready = ''; D.classList.toggle('dock', T.mode === 'view'); D.hidden = false; dockFit(); $('#gframe').src = 'index.html?trtest=1&r=' + Date.now(); $('#gframe').focus();
+  const D = $('#drive'); D.dataset.ready = ''; D.classList.toggle('dock', T.mode === 'view'); D.hidden = false; dockFit(); obarRender(); $('#gframe').src = 'index.html?trtest=1&r=' + Date.now(); $('#gframe').focus();
 }
-function closeDrive() { libSave(); const D = $('#drive'); D.hidden = true; D.classList.remove('dock'); $('#gframe').src = 'about:blank'; try { localStorage.removeItem(TRTKEY); } catch (e) { } renderPanel(); draw(); window.focus(); }
+function closeDrive() { libSave(); ctxClose(); const D = $('#drive'); D.hidden = true; D.classList.remove('dock'); $('#gframe').src = 'about:blank'; try { localStorage.removeItem(TRTKEY); } catch (e) { } renderPanel(); draw(); window.focus(); }
 // ---- the 3D view beside the panel: what you do there comes here as edits; every change goes back, and the game builds the track again ----
 function trvDocked() { const D = $('#drive'); return !!D && !D.hidden && D.classList.contains('dock'); }
 function dockFit() { const D = $('#drive'); if (!D.classList.contains('dock')) { D.style.cssText = ''; return; } const m = $('#mid').getBoundingClientRect(), p = $('#panel'), over = getComputedStyle(p).position === 'fixed';
@@ -1089,6 +1107,7 @@ function selInfo() { const w = UI.wsel && doc.kind === 'circuit' ? UI.wsel : nul
   return { pts: [...UI.sel], hp: doc.kind === 'event' ? [] : ptScreen(), ev: doc.kind === 'event', city: doc.kind === 'city', walls: doc.kind === 'circuit' && !doc.t.oval, N: doc.kind === 'circuit' ? doc.P.length : 0,
     cuts: doc.W ? { l: doc.W.l, r: doc.W.r } : null, w: p ? { s: w.s, u: w.u, u0: p.u0, u1: p.u1, t: p.t, k: p.k, n: p.n, len: L.len } : null,
     objs: doc.kind === 'event' ? [] : doc.obj.map(o => objPos(o).slice(0, 2).map(v => r1(v))), osel: UI.osel, oname: UI.osel >= 0 && doc.obj[UI.osel] ? objName(doc.obj[UI.osel]) : '', oadd: UI.objType === 'ph' ? (UI.ph ? UI.ph.nm : 'gallery model') : (OBJ[UI.objType] || { n: '' }).n,
+    hd: vpHandles().map(h => [h.k, r1(h.x), r1(h.z), h.col, h.sq ? 1 : 0, h.m]),
     pits: pitSpots().map(([k, x, z]) => [k, r1(x), r1(z), typeof k === 'number' ? doc.t.boxes[k].col : null]), psel: UI.psel, pitsOK: doc.kind === 'circuit' && !doc.t.oval && !!doc.t.pit && !!(A && A.pitRun) }; }
 let trvT = 0;
 function trvQueue(live) { if (!trvDocked()) return; clearTimeout(trvT); trvT = setTimeout(trvSend, live ? 650 : 30); }
@@ -1103,6 +1122,11 @@ function trvEdMsg(m) { // an edit made in the 3D view
     case 'del': delSel(); break;
     case 'h': if (doc.kind !== 'circuit' || !UI.sel.size) return; for (const j of UI.sel) doc.P[j].h = r1(doc.P[j].h + (+m.d || 0)); changed(true); renderPanel(); break;
     case 'undo': undo(); break; case 'redo': redo(); break;
+    case 'hd': if (m.k === 'hgt') { if (doc.kind !== 'circuit' || !UI.sel.size || !Number.isFinite(m.d) || !m.d) return; for (const j of UI.sel) if (doc.P[j]) doc.P[j].h = r1(doc.P[j].h + m.d); }
+      else { const h = vpHandles().find(h => h.k === m.k); if (!h || !Number.isFinite(m.x) || !Number.isFinite(m.z) || !vpSet(h, m.x, m.z)) return; } changed(true); break;
+    case 'pdown': ctxClose(); return; // a press in the 3D view closes the menu
+    case 'ctx': { const r = $('#gframe').getBoundingClientRect(), hit = m.hk === 'p' ? { p: m.hj } : m.hk === 'o' ? { o: m.hj } : m.hk === 'b' ? { b: m.hj } : null; ctxOpen(r.left + (+m.cx || 0), r.top + (+m.cy || 0), Number.isFinite(m.x) ? m.x : NaN, Number.isFinite(m.z) ? m.z : NaN, hit, true); return; }
+    case 'drop': if (Number.isFinite(m.x) && Number.isFinite(m.z) && obOK(m.ot)) { UI.objType = m.ot; placeObj(m.x, m.z); vpMode('objs'); } break;
     case 'wsel': { const w = wPickAt(m.x, m.z); if (w) wSel(w); else toast('Tap nearer to a wall'); break; }
     case 'wset': wSet(+m.v); break; case 'wcut': wCut(); break; case 'wjoin': wJoin(m.d); break;
     case 'mode': { const t = { pts: 'point', walls: 'walls', objs: 'obj', pits: 'pits' }[m.m]; if (t && UI.tab !== t) { UI.tab = t; renderTabs(); renderPanel(); draw(); } break; }
@@ -1156,6 +1180,9 @@ function mHelp() {
   <h3>Night street tracks</h3><p>A street track’s corners sit on the city’s 100 m street grid. Streets must run straight across or straight up and down; the editor adds a corner when needed. They join the night street races.</p>
   <h3>Game tracks and events</h3><p><b>Open → Edit layout</b> changes one of the game’s tracks: uploaded, it replaces it (lap records on it start again). <b>New event on it</b> makes a new race on a track as it is: your own laps, level, prizes and rivals. The <b>Event</b> tab sets all that, and where it shows up: career races, time trials, night street races, online races.</p>
   <h3>Walls</h3><p>Each side of the road has its own wall, in <b>pieces</b>. With the <b>Walls</b> tool (W), click a wall to pick a piece; in the <b>Walls</b> tab pick its type (armco, a tyre wall, a concrete wall, a wall with a catch fence, foam blocks, or <b>Auto</b>: tyre walls on the outside of bends, the theme’s barrier elsewhere). <b>✂ Cut here</b> cuts the wall where you clicked, so each part can have its own type; <b>Join</b> puts two pieces back together. Drag a red cut mark to move it along the track. In a crash they work differently too: tyres and foam soak up more of a hit, concrete hardly gives.</p>
+  <h3>Editing straight on the view</h3><p><b>Right-click</b> anything (on a phone: <b>press and hold</b>), on the map or in the 3D view, for a menu of what you can do there: on a point (height, banking, kerbs, gravel, the walls there), on an object (turn, size, kind, colour, copy, delete), on a pit box (what its crew does, how fast, prices), on the track (add a point, the wall type on each side, cut a wall, where the pit lane starts and ends, a pit box) or on empty ground (put an object there).</p>
+  <p><b>Handles</b>: a picked object has a <b>yellow dot</b> in front (drag it to turn the object; it shows where it faces) and a <b>green square</b> (drag it to make it bigger or smaller). A picked point has <b>orange dots</b> at the barriers (drag them for more or less run-off), a <b>white square</b> at the road’s edge (the width of the whole road) and a <b>blue ↕ label</b> above it (drag it up or down for the height).</p>
+  <p>The <b>object bar</b> at the bottom: drag an object from it onto the map or into the 3D view. Or tap it, then tap where it goes. <b>Gallery…</b> opens the Poly Haven models; the last one you picked is in the bar too.</p>
   <h3>Pits</h3><p>The <b>Pits</b> tab sets the pit lane: its side, where it leaves the track (entry) and joins it again (exit): drag the green and red dots on the map, or type the metres. The <b>speed limit</b> in the lane, and the <b>penalty</b> (seconds added to your race time) for going over it. <b>Pit boxes</b>: add as many as you want, drag each along the lane, and give each a name, a colour and its crew: fuel, new tyres, repairs, how fast they work and what they charge. With boxes, you must stop in one to be served.</p>
   <h3>Decorations and the gallery</h3><p>The <b>Objects</b> tab has trees (oak, birch, poplar, pine, spruce, cypress, palm, bush), woods, hedges, rocks, flags, fences, cones, lamp posts and benches, besides stands, tents and buildings. Below it, the <b>Gallery</b> has hundreds of free, photo-scanned models from Poly Haven (polyhaven.com): pick one, then click the map. The game downloads each model the first time the track is driven.</p>
   <h3>3D view and editing in 3D</h3><p><b>3D</b> opens your track in the game itself, beside the panel, and lets you fly round it: drag to turn, right-drag (or two fingers) to move, the wheel (or a pinch) to zoom, W A S D to fly. <b>See it in 3D</b> goes straight to the selected point or wall.</p><p>You edit in 3D as on the map. <b>● Points</b>: tap a ball to pick a point (its settings are in the panel), drag it to move it, <b>＋ Add point</b> then tap the road, <b>Delete</b>, <b>▲ ▼</b> for its height. <b>▥ Walls</b>: tap a wall to pick that piece (it glows yellow), choose its type, cut it or join it. After each change the game builds the track again (it takes a moment). <b>↶</b> undoes. <b>⌂ Objects</b>: tap a diamond to pick an object, drag it, turn it (⟲ ⟳), copy or delete it; <b>＋ Add</b> then tap the ground places what is picked in the Objects tab or the gallery. <b>⛽ Pits</b>: drag the pit lane’s entry, exit and boxes. <b>👁 Look</b> only moves the camera.</p>
@@ -1183,6 +1210,181 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
   window.addEventListener('beforeunload', () => { clearTimeout(saveT); libSave(); });
   if (!lib.me.seen) { lib.me.seen = 1; mHelp(); }
 })();
+// ============ editing straight on the view (map and 3D): handles, the right-click menu, the object bar ============
+// ---- handles: drag them to turn and size objects, and to set a point's run-off, the road width and the height ----
+const OSZ1 = new Set(['board', 'tyres', 'hedge', 'flags', 'cones', 'fence', 'bench']); // these only get longer or shorter
+const OSZ = { // a size handle dragged to (u, v) in the object's own frame
+  stand: (o, u, v) => { o.len = clamp(Math.round(2 * Math.abs(u)), 10, 300); if (v > 0.5) o.rows = clamp(Math.round(v / 0.9), 2, 20); },
+  tent: (o, u, v) => { o.w = clamp(r1(2 * Math.abs(u)), 3, 120); o.d = clamp(r1(2 * Math.abs(v)), 3, 120); },
+  house: (o, u, v) => { o.w = clamp(r1(2 * Math.abs(u)), 3, 120); o.d = clamp(r1(2 * Math.abs(v)), 3, 120); },
+  board: (o, u) => { o.w = clamp(r1(2 * Math.abs(u)), 2, 40); }, tyres: (o, u) => { o.len = clamp(r1(2 * Math.abs(u)), 1, 80); },
+  hedge: (o, u) => { o.len = clamp(r1(2 * Math.abs(u)), 2, 200); }, flags: (o, u) => { o.len = clamp(r1(2 * Math.abs(u)), 1, 200); },
+  cones: (o, u) => { o.len = clamp(r1(2 * Math.abs(u)), 1, 200); }, fence: (o, u) => { o.len = clamp(r1(2 * Math.abs(u)), 2, 300); },
+  bench: (o, u) => { o.len = clamp(half(2 * Math.abs(u)), 1, 20); },
+  ph: (o, u, v) => { const b = Math.hypot((+o.dx || 2) / 2, (+o.dz || 2) / 2); o.s = clamp(Math.round(Math.hypot(u, v) / b * 100) / 100, 0.1, 10); },
+  trees: (o, u, v) => { o.r = clamp(Math.round(Math.hypot(u, v)), 4, 300); }, rock: (o, u, v) => { o.r = clamp(r1(Math.hypot(u, v)), 0.3, 12); },
+  tree: (o, u, v) => { const k = o.k || 'oak', H0 = TREEH[k] || 9, c0 = objFoot({ t: 'tree', k, h: H0 }).c; o.h = clamp(half(Math.hypot(u, v) / c0 * H0), 1, 40); }
+};
+function oSizeAt(o) { const f = objFoot(o); return f.r ? [f.r[1], OSZ1.has(o.t) ? 0 : f.r[3]] : [f.c * Math.SQRT1_2, f.c * Math.SQRT1_2]; } // where its size handle is, in its own frame
+function oFrame(o) { const a = o.a || 0, c = Math.cos(a), s = Math.sin(a); return { W: (u, v) => [o.x + u * c - v * s, o.z + u * s + v * c], L: (x, z) => { const dx = x - o.x, dz = z - o.z; return [dx * c + dz * s, -dx * s + dz * c]; } }; }
+function oSizeTxt(o) { const d = { ...(OBJ[o.t] || { d: {} }).d, ...o }; return o.t === 'ph' ? `× ${r2(d.s || 1)}` : o.t === 'tree' ? `${+d.h || TREEH[d.k] || 9} m tall` : o.t === 'trees' || o.t === 'rock' ? `${d.r} m` : o.t === 'tent' || o.t === 'house' ? `${d.w} × ${d.d} m` : o.t === 'board' ? `${d.w} m` : o.t === 'stand' ? `${d.len} m · ${d.rows} rows` : d.len != null ? `${d.len} m` : ''; }
+function vpHandles() { // [{k, j, x, z, col, sq, m (the 3D mode it shows in), pill}]
+  const H = []; if (!doc || doc.kind === 'event') return H;
+  const o = UI.osel >= 0 ? doc.obj[UI.osel] : null;
+  if (o && o.t !== 'bridge') { const f = objFoot(o), F = oFrame(o);
+    if (f.r) { const p = F.W(0, -(Math.max(Math.abs(f.r[2]), Math.abs(f.r[3])) + 4)); H.push({ k: 'orot', x: p[0], z: p[1], col: '#f1c40f', m: 'objs', ax: [o.x, o.z] }); }
+    if (OSZ[o.t]) { const [u, v] = oSizeAt(o), p = F.W(u, v); H.push({ k: 'osize', x: p[0], z: p[1], col: '#2ecc71', sq: 1, m: 'objs', ax: [o.x, o.z] }); } }
+  if (doc.kind === 'circuit' && A && UI.sel.size && UI.osel < 0) { const sl = [...UI.sel], j = sl[sl.length - 1], P = doc.P[j];
+    if (P) { H.push({ k: 'hgt', j, x: P.x, z: P.z, col: '#6fb7ff', m: 'pts', pill: 1 });
+      if (sl.length === 1) { const i = A.at[j], l = PQ(A, i, -A.rN[i]), r = PQ(A, i, A.rP[i]), e = PQ(A, i, A.W), c = A.c[i];
+        H.push({ k: 'rl', j, x: l[0], z: l[1], col: '#ff9f1a', m: 'pts', ax: c }, { k: 'rr', j, x: r[0], z: r[1], col: '#ff9f1a', m: 'pts', ax: c }, { k: 'wid', j, x: e[0], z: e[1], col: '#ffffff', sq: 1, m: 'pts', ax: c }); } } }
+  return H;
+}
+function vpSet(h, x, z, snap15) { // a handle dragged to (x, z) on the ground; true if something changed
+  if (h.k === 'orot' || h.k === 'osize') { const o = doc.obj[UI.osel]; if (!o || o.t === 'bridge') return false; const b = JSON.stringify(o);
+    if (h.k === 'orot') { let a = Math.atan2(x - o.x, -(z - o.z)); if (snap15) a = Math.round(a / (Math.PI / 12)) * Math.PI / 12; o.a = Math.round(a * 1000) / 1000; }
+    else { const [u, v] = oFrame(o).L(x, z); OSZ[o.t] && OSZ[o.t](o, u, v); }
+    return JSON.stringify(o) !== b; }
+  if (!A || doc.kind !== 'circuit') return false; const p = doc.P[h.j]; if (!p) return false;
+  const i = A.at[h.j], c0 = PQ(A, i, 0), c1 = PQ(A, i, 1), q = (x - c0[0]) * (c1[0] - c0[0]) + (z - c0[1]) * (c1[1] - c0[1]), was = [p.rl, p.rr, doc.t.w];
+  if (h.k === 'rl') p.rl = clamp(r1(-q - A.W), 0, 60); else if (h.k === 'rr') p.rr = clamp(r1(q - A.W), 0, 60); else if (h.k === 'wid') doc.t.w = clamp(half(2 * Math.abs(q)), 7, 24);
+  return was[0] !== p.rl || was[1] !== p.rr || was[2] !== doc.t.w;
+}
+function vpTxt(h) { const o = doc.obj[UI.osel], p = h.j != null ? doc.P[h.j] : null;
+  return h.k === 'orot' ? `turn ${Math.round(((o.a || 0) * 180 / Math.PI + 540) % 360 - 180)}°` : h.k === 'osize' ? oSizeTxt(o) : h.k === 'rl' ? `run-off ${p.rl} m` : h.k === 'rr' ? `run-off ${p.rr} m` : h.k === 'wid' ? `road ${doc.t.w} m (whole track)` : h.k === 'hgt' ? `↕ ${r1(p.h)} m` : ''; }
+function vpPill(h) { return [sx(h.x), sy(h.z) - 30]; } // the height handle sits above its point on the map
+function vpHit(X, Y) { const R = touchy() ? 18 : 10; let best = null, bd = R;
+  for (const h of vpHandles()) { if (h.pill) { const [px, py] = vpPill(h); if (Math.abs(X - px) < 34 && Math.abs(Y - py) < 12) return h; continue; } const d = Math.hypot(sx(h.x) - X, sy(h.z) - Y); if (d < bd) { bd = d; best = h; } }
+  return best; }
+function touchy() { return matchMedia('(pointer: coarse)').matches; }
+function drawHandles() {
+  const g = cx2, D = UI.drag, act = D && D.k === 'hd' ? D.h.k : UI.hvH;
+  for (const h of vpHandles()) { const on = act === h.k;
+    if (h.pill) { const [px, py] = vpPill(h), t = vpTxt(h); g.font = 'bold 11px system-ui'; const w = Math.max(54, g.measureText(t).width + 16);
+      g.strokeStyle = 'rgba(111,183,255,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx(h.x), sy(h.z) - 8); g.lineTo(px, py + 10); g.stroke();
+      g.fillStyle = on ? '#2f7de1' : 'rgba(16,40,70,.92)'; g.strokeStyle = '#6fb7ff'; g.beginPath(); g.roundRect ? g.roundRect(px - w / 2, py - 10, w, 20, 10) : g.rect(px - w / 2, py - 10, w, 20); g.fill(); g.stroke();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(t, px, py + 4); g.textAlign = 'left'; continue; }
+    const X = sx(h.x), Y = sy(h.z), r = on ? 8 : 6.5;
+    if (h.ax) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(sx(h.ax[0]), sy(h.ax[1])); g.lineTo(X, Y); g.stroke(); g.setLineDash([]); }
+    g.fillStyle = h.col; g.strokeStyle = '#0f1722'; g.lineWidth = 2; g.beginPath(); if (h.sq) g.rect(X - r, Y - r, 2 * r, 2 * r); else g.arc(X, Y, r, 0, 7); g.fill(); g.stroke();
+    if (on) { const t = vpTxt(h); g.font = '11px system-ui'; const w = g.measureText(t).width + 10; g.fillStyle = 'rgba(10,16,26,.85)'; g.fillRect(X + 10, Y - 20, w, 17); g.fillStyle = '#fff'; g.fillText(t, X + 15, Y - 8); } }
+}
+// ---- the menu: right-click (or a long press) on the map or in the 3D view ----
+const CTX = { f: [], mk: null, at: [0, 0] };
+function ctxClose() { const c = $('#ctx'); if (c && !c.hidden) { c.hidden = true; CTX.f = []; CTX.mk = null; } }
+function ctxEl() { let c = $('#ctx'); if (c) return c; c = document.createElement('div'); c.id = 'ctx'; c.hidden = true; document.body.appendChild(c);
+  c.addEventListener('click', e => { const b = e.target.closest('[data-ci]'); if (!b || b.disabled) return; const f = CTX.f[+b.dataset.ci], keep = !!b.dataset.keep; if (!keep) ctxClose(); try { f && f(); } catch (er) { console.error(er); } if (keep && CTX.mk) ctxRender(); });
+  c.addEventListener('contextmenu', e => e.preventDefault()); return c; }
+function ctxRender() { const c = ctxEl(), secs = CTX.mk ? CTX.mk() : []; CTX.f = [];
+  const btn = it => { const k = CTX.f.push(it.f) - 1; return `<button data-ci="${k}" class="${it.on ? 'on' : ''}${it.bad ? ' bad' : ''}${it.sw != null ? ' sw' : ''}"${it.keep ? ' data-keep="1"' : ''}${it.dis ? ' disabled' : ''}${it.tip ? ` title="${esc(it.tip)}"` : ''}${it.sw != null ? ` style="background:#${(it.sw >>> 0).toString(16).padStart(6, '0')}"` : ''}>${it.ic ? `<b>${it.ic}</b>` : ''}${esc(it.l || '')}</button>`; };
+  c.innerHTML = secs.filter(Boolean).map(s => `<section>${s.h ? `<h4>${esc(s.h)}</h4>` : ''}${s.it.filter(Boolean).map(it => it.row ? `<div class="crow">${it.lab ? `<span>${esc(it.lab)}</span>` : ''}<div>${it.row.map(btn).join('')}</div></div>` : it.grid ? `<div class="cgrid">${it.grid.map(btn).join('')}</div>` : it.note ? `<p class="note">${esc(it.note)}</p>` : btn(it)).join('')}</section>`).join('');
+  c.hidden = false; const w = c.offsetWidth, h = c.offsetHeight; c.style.left = Math.max(6, Math.min(CTX.at[0], innerWidth - w - 6)) + 'px'; c.style.top = Math.max(6, Math.min(CTX.at[1], innerHeight - h - 6)) + 'px'; }
+function ctxOpen(cx, cy, x, z, hit, in3d) { if (!doc) return;
+  if (hit && hit.p != null) { if (!UI.sel.has(hit.p)) { UI.sel = new Set([hit.p]); UI.osel = -1; UI.wsel = null; selChanged(); } }
+  else if (hit && hit.o != null && doc.obj[hit.o]) { if (UI.osel !== hit.o) { UI.osel = hit.o; UI.sel.clear(); UI.wsel = null; selChanged(); } }
+  else if (hit && hit.b != null) { UI.psel = hit.b; draw(); if (UI.tab === 'pits') renderPanel(); }
+  CTX.at = [cx, cy]; CTX.mk = () => ctxItems(x, z, hit, in3d); ctxRender(); }
+const CSW = [0xc63a33, 0xe67e22, 0xf1c40f, 0x2ecc71, 0x1c5499, 0x8e44ad, 0xf2f2ee, 0x333333]; // colours to pick in the menu
+function vpMode(m, arm) { if (trvDocked()) try { $('#gframe').contentWindow.postMessage({ t: 'cms-trv-mode', m, arm: arm || '' }, location.origin); } catch (e) { } }
+function ctxPlace(x, z, in3d) { // the objects you can put on that spot
+  const L = Object.entries(OBJ).filter(([, o]) => !o.hide).map(([k, o]) => ({ ic: o.ic, l: OBS[k] || o.n, tip: o.n, f: () => { UI.objType = k; placeObj(x, z); if (in3d) vpMode('objs'); } }));
+  if (UI.ph) L.push({ ic: '◈', l: UI.ph.nm.slice(0, 14), tip: UI.ph.nm + ' (from the gallery)', f: () => { UI.objType = 'ph'; placeObj(x, z); if (in3d) vpMode('objs'); } });
+  return { grid: L }; }
+function ctxItems(x, z, hit, in3d) {
+  const D = doc, circ = D.kind === 'circuit', ev = D.kind === 'event', S = [], has = Number.isFinite(x) && Number.isFinite(z);
+  const see = has ? { ic: '🎥', l: in3d ? 'Fly the camera here' : 'See it in 3D', f: () => start3D({ x, z, dist: 60, pitch: 0.55 }) } : null;
+  const more = (tab, l) => ({ ic: '⚙', l: l || 'All settings…', f: () => { UI.tab = tab; renderTabs(); renderPanel(); } });
+  const hist = { row: [{ l: '↶ Undo', f: undo, keep: 1, dis: H.i <= 0 }, { l: '↷ Redo', f: redo, keep: 1, dis: H.i >= H.a.length - 1 }] };
+  if (ev) return [{ h: 'Event', it: [{ note: 'An event runs on a game track’s layout as it is. Open the track itself (Open → Edit layout) to change it.' }, see] }];
+  if (hit && hit.p != null && D.P && circ) { const js = [...UI.sel], p0 = D.P[hit.p] || D.P[js[0]], one = js.length === 1;
+    const all = (f, v) => () => { for (const k of js) D.P[k][f] = v; changed(true); }, addH = d => () => { for (const k of js) D.P[k].h = r1(D.P[k].h + d); changed(true); };
+    const wrow = s => { const p = wPiece(s, hit.p); return { lab: (s === 'l' ? 'Left' : 'Right') + ' wall', row: [0, 1, 2, 3, 4, 5].map(t => ({ ic: WICON[t], l: WSHORT[t], on: p.t === t, keep: 1, f: () => { const w0 = UI.wsel; UI.wsel = { s, u: hit.p }; wSet(t); UI.wsel = w0; } })) }; }; // the points stay picked
+    S.push({ h: one ? `Point ${hit.p + 1}${hit.p === 0 ? ' · the start line' : ''}` : `${js.length} points`, it: [
+      { lab: `Height ${one ? r1(p0.h) + ' m' : ''}`, row: [-1, -0.5, 0.5, 1].map(d => ({ l: (d > 0 ? '+' : '−') + Math.abs(d), keep: 1, f: addH(d) })) },
+      { lab: `Banking ${one ? r1(p0.b) + '°' : ''}`, row: [[-10, '−10°'], [0, 'Flat'], [10, '+10°'], [20, '+20°']].map(([v, l]) => ({ l, on: js.every(k => D.P[k].b === v), keep: 1, f: all('b', v) })).concat({ l: 'By the bend', keep: 1, f: () => act('autobank1') }) },
+      { lab: 'Kerbs', row: [[0, 'In tight bends'], [1, 'Never'], [2, 'Always']].map(([v, l]) => ({ l, on: js.every(k => (D.P[k].k || 0) === v), keep: 1, f: all('k', v) })) },
+      { lab: 'Gravel', row: [[0, 'Outside bends'], [1, 'None'], [2, 'Left'], [3, 'Right']].map(([v, l]) => ({ l, on: js.every(k => (D.P[k].g || 0) === v), keep: 1, f: all('g', v) })) },
+      one && !D.t.oval ? wrow('l') : null, one && !D.t.oval ? wrow('r') : null,
+      one ? { ic: '＋', l: 'Add a point after it', f: () => act('ptins') } : null, one && hit.p ? { ic: '⚑', l: 'Make it the start line', f: () => act('ptstart') } : null,
+      { ic: '〰', l: 'Smooth the heights', f: () => act('smoothh') }, in3d ? null : see, more('point'), { ic: '✕', l: js.length > 1 ? 'Delete these points' : 'Delete the point', bad: 1, f: delSel }] });
+    return S.concat({ it: [hist] }); }
+  if (hit && hit.p != null && D.kind === 'city') { S.push({ h: `Corner ${hit.p + 1}`, it: [UI.sel.size === 1 && hit.p ? { ic: '⚑', l: 'Make it the start line', f: () => act('ptstart') } : null, in3d ? null : see, more('point'), { ic: '✕', l: 'Delete', bad: 1, f: delSel }] }); return S.concat({ it: [hist] }); }
+  if (hit && hit.o != null && D.obj[hit.o]) { const o = D.obj[hit.o], f = objFoot(o), d = OBJ[o.t] ? OBJ[o.t].d : {};
+    const scale = k => () => { const [u, v] = oSizeAt(o); OSZ[o.t](o, u * k, v * k); changed(true); };
+    const set = (k, v) => () => { o[k] = v; changed(true); };
+    const face = () => { const nl = nearLine(o.x, o.z); if (!nl) return; const p = A.c[nl.i], dx = p[0] - o.x, dz = p[1] - o.z; o.a = r2(Math.atan2(dx, -dz)); changed(true); };
+    const { mix, ...K } = TREEK; void mix;
+    S.push({ h: objName(o), it: [
+      o.t !== 'bridge' && f.r ? { lab: `Turn ${Math.round(((o.a || 0) * 180 / Math.PI + 540) % 360 - 180)}°`, row: [{ l: '⟲ 15°', keep: 1, f: () => { o.a = r2((o.a || 0) - Math.PI / 12); changed(true); } }, { l: '⟳ 15°', keep: 1, f: () => { o.a = r2((o.a || 0) + Math.PI / 12); changed(true); } }, { l: '90°', keep: 1, f: () => { o.a = r2((o.a || 0) + Math.PI / 2); changed(true); } }, A ? { l: 'Face the track', keep: 1, f: face } : null].filter(Boolean) } : null,
+      OSZ[o.t] ? { lab: 'Size ' + oSizeTxt(o), row: [{ l: 'Smaller', keep: 1, f: scale(0.8) }, { l: 'Bigger', keep: 1, f: scale(1.25) }] } : null,
+      o.t === 'tree' ? { lab: 'Kind', row: Object.entries(K).map(([k, l]) => ({ l, on: (o.k || 'oak') === k, keep: 1, f: () => { o.k = k; o.h = 0; changed(true); } })) } : null,
+      o.t === 'trees' ? { lab: 'Trees', row: Object.entries({ ...TREEK, cone: 'Simple' }).map(([k, l]) => ({ l, on: (o.k || 'cone') === k, keep: 1, f: set('k', k) })) } : null,
+      o.t === 'fence' ? { lab: 'Kind', row: [['wood', 'Wooden'], ['steel', 'Steel']].map(([k, l]) => ({ l, on: (o.k || 'wood') === k, keep: 1, f: set('k', k) })) } : null,
+      d.col != null ? { lab: 'Colour', row: CSW.map(c => ({ sw: c, on: (o.col ?? d.col) === c, tip: '#' + c.toString(16).padStart(6, '0'), keep: 1, f: set('col', c) })) } : null,
+      { ic: '⧉', l: 'Copy it', f: () => act('odup') }, in3d ? null : { ic: '🎥', l: 'See it in 3D', f: () => act('o3d') }, more('obj'), { ic: '✕', l: 'Delete it', bad: 1, f: delSel }] });
+    return S.concat({ it: [hist] }); }
+  if (hit && hit.b != null && circ) { const k = hit.b, b = D.t.boxes[k];
+    if (b) { const tog = f => () => { b[f] = f === 'f' ? (b.f === 0 ? 1 : 0) : (b[f] ? 0 : 1); changed(true); };
+      S.push({ h: `Pit box ${k + 1}${b.n ? ' · ' + b.n : ''}`, it: [
+        { lab: 'Crew does', row: [{ l: '⛽ Fuel', on: b.f !== 0, keep: 1, f: tog('f') }, { l: '◎ Tyres', on: !!b.t, keep: 1, f: tog('t') }, { l: '🔧 Repairs', on: !!b.r, keep: 1, f: tog('r') }] },
+        { lab: 'Crew speed', row: [[0.5, 'Slow'], [1, 'Normal'], [1.6, 'Fast'], [2.5, 'Very fast']].map(([v, l]) => ({ l, on: (b.sp ?? 1) === v, keep: 1, f: () => { b.sp = v; changed(true); } })) },
+        { lab: 'Prices', row: [[0, 'Free'], [0.5, 'Half'], [1, 'Normal'], [2, 'Double']].map(([v, l]) => ({ l, on: (b.pr ?? 1) === v, keep: 1, f: () => { b.pr = v; changed(true); } })) },
+        { lab: 'Colour', row: CSW.map(c => ({ sw: c, on: b.col === c, keep: 1, f: () => { b.col = c; changed(true); } })) },
+        more('pits'), { ic: '✕', l: 'Delete this box', bad: 1, f: () => { D.t.boxes.splice(k, 1); UI.psel = null; changed(true); } }] });
+      return S.concat({ it: [hist] }); }
+    S.push({ h: k === 'in' ? 'Where the pit lane starts' : 'Where the pit lane ends', it: [{ note: 'Drag it along the track to move it.' }, { ic: '↺', l: 'Put both ends back where they were', f: () => act('pitauto') }, more('pits')] }); return S.concat({ it: [hist] }); }
+  if (!has) return [{ h: 'Here', it: [{ note: 'Point at the ground for more.' }, hist] }];
+  const nl = A ? nearLine(x, z) : null, onT = circ && nl && nl.d < A.W + 4;
+  if (onT) { const u = A.U[nl.i], dm = A.ll[nl.i], L = A.len, pit = !!D.t.pit && !D.t.oval, inPit = pit && A.pit && A.pit.has(nl.i);
+    const wrow = s => { const p = wPiece(s, u); return { lab: (s === 'l' ? 'Left' : 'Right') + ' wall here', row: [0, 1, 2, 3, 4, 5].map(t => ({ ic: WICON[t], l: WSHORT[t], on: p.t === t, keep: 1, tip: 'The whole wall piece this spot is in', f: () => { wSel({ s, u }); wSet(t); } })).concat({ ic: '✂', l: 'Cut here', keep: 1, tip: 'Cut the wall here, so the pieces before and after can have different types', f: () => { wSel({ s, u: Math.floor(u * 1000) / 1000 }); wCut(); } }) }; }; // the cut goes just before the spot, so the spot is in the piece after it
+    S.push({ h: `The track · ${fmtL(dm)} from the start`, it: [
+      { ic: '✎', l: 'Add a point here', f: () => { addPointAt(x, z); if (in3d) vpMode('pts'); } },
+      D.t.oval ? null : wrow('l'), D.t.oval ? null : wrow('r'),
+      D.t.oval ? null : !pit ? { ic: '⛽', l: 'Add a pit lane', f: () => { D.t.pit = 1; changed(true); toast('Pit lane added: drag its ends (green and red) in the Pits tab, or right-click the track again.'); } } :
+        { lab: 'Pit lane', row: [{ l: 'Starts here', f: () => { if (pitDrag('in', x, z)) changed(true); else toast('The pit lane starts before the start line: pick a spot on the last part of the lap.'); } }, { l: 'Ends here', f: () => { if (pitDrag('out', x, z)) changed(true); else toast('The pit lane ends after the start line: pick a spot on the first part of the lap.'); } }, { l: 'A box here', dis: !inPit, tip: inPit ? '' : 'Only along the pit lane', f: () => { boxAdd(Math.round(dm > L / 2 ? dm - L : dm)); UI.tab = 'pits'; renderTabs(); renderPanel(); if (in3d) vpMode('pits'); } }] }] });
+  } else if (D.kind === 'city' || circ) S.push({ h: 'Here', it: [{ ic: '✎', l: D.kind === 'city' ? 'Add a corner here' : 'Add a track point here', tip: 'After the selected point', f: () => { addPointAt(x, z); if (in3d) vpMode('pts'); } }] });
+  S.push({ h: 'Put here', it: [ctxPlace(x, z, in3d)] });
+  S.push({ it: [see, in3d ? null : { ic: '⤢', l: 'Show the whole track', f: fit }, hist] });
+  return S; }
+function vpWhat(X, Y) { // what is under a spot on the map
+  const k = hitPit(X, Y); if (k != null && (typeof k === 'number' || UI.tab === 'pits')) return { b: k };
+  const p = hitPt(X, Y); if (p >= 0) return { p }; const o = hitObj(X, Y); if (o >= 0) return { o }; return null; }
+document.addEventListener('pointerdown', e => { const c = $('#ctx'); if (c && !c.hidden && !c.contains(e.target)) ctxClose(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ctxClose(); }, true);
+cv.addEventListener('wheel', ctxClose, { passive: true });
+// ---- the object bar: drag an object onto the map or into the 3D view; or tap it, then tap where it goes ----
+const OBS = { trees: 'Woods', tyres: 'Tyres', lamp: 'Lamp', tower: 'Tower', bridge: 'Bridge', stand: 'Stand', board: 'Billboard', house: 'Building' };
+const OB = { d: null, min: false };
+function obarEl() { let b = $('#obar'); if (b) return b; b = document.createElement('div'); b.id = 'obar'; document.body.appendChild(b);
+  b.addEventListener('pointerdown', e => { const t = e.target.closest('[data-ob]'); if (!t) return; OB.d = { k: t.dataset.ob, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, ic: t.querySelector('b').textContent }; try { t.setPointerCapture(e.pointerId); } catch (er) { } });
+  b.addEventListener('pointermove', e => { const d = OB.d; if (!d || d.id !== e.pointerId) return; if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 7) return;
+    if (!d.moved) { d.moved = true; const g = document.createElement('div'); g.id = 'obghost'; g.textContent = d.ic; document.body.appendChild(g); $('#gframe').style.pointerEvents = 'none'; }
+    const g = $('#obghost'); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; g.classList.toggle('ok', !!obDropAt(e.clientX, e.clientY)); });
+  const end = e => { const d = OB.d; if (!d || d.id !== e.pointerId) return; OB.d = null; const g = $('#obghost'); if (g) g.remove(); $('#gframe').style.pointerEvents = '';
+    if (e.type === 'pointercancel') return;
+    if (d.k === 'gal') { UI.tab = 'obj'; renderTabs(); renderPanel(); setTimeout(() => { const el = $('#pbody .gal'); if (el) el.scrollIntoView({ block: 'start' }); }, 30); return; }
+    if (d.k === 'min') { OB.min = !OB.min; obarRender(); return; }
+    if (!obOK(d.k)) return;
+    if (!d.moved) { UI.objType = d.k; if (trvDocked()) { trvSend(); vpMode('objs', 'oadd'); toast('Tap the ground in the 3D view to place: ' + (d.k === 'ph' ? UI.ph.nm : OBJ[d.k].n)); } else { setTool('obj'); UI.tab = 'obj'; renderTabs(); renderPanel(); toast('Click the map to place: ' + (d.k === 'ph' ? UI.ph.nm : OBJ[d.k].n)); } obarRender(); return; }
+    const w = obDropAt(e.clientX, e.clientY); if (!w) return; UI.objType = d.k;
+    if (w.k === 'map') { placeObj(wx(w.x), wz(w.y)); return; }
+    try { $('#gframe').contentWindow.postMessage({ t: 'cms-trv-drop', cx: w.x, cy: w.y, ot: d.k }, location.origin); } catch (er) { } };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('contextmenu', e => e.preventDefault());
+  return b; }
+function obOK(k) { if (!doc || doc.kind === 'event') return false; if (k === 'ph' && !UI.ph) return false; return !!OBJ[k]; }
+function obDropAt(X, Y) { // where a dragged object would land: on the map (canvas spot) or in the 3D view (its own spot)
+  if (trvDocked()) { const r = $('#gframe').getBoundingClientRect(); if (X >= r.left && X <= r.right && Y >= r.top && Y <= r.bottom && !$('#obar').contains(document.elementFromPoint(X, Y))) return { k: '3d', x: X - r.left, y: Y - r.top }; return null; }
+  const r = cv.getBoundingClientRect(), el = document.elementFromPoint(X, Y); if (el !== cv) return null; return { k: 'map', x: X - r.left, y: Y - r.top }; }
+function obarRender() { const b = obarEl(); if (!doc || doc.kind === 'event') { b.hidden = true; return; } b.hidden = false;
+  const items = Object.entries(OBJ).filter(([, o]) => !o.hide).map(([k, o]) => `<button data-ob="${k}" class="${UI.objType === k && (UI.tool === 'obj' || trvDocked()) ? 'on' : ''}" title="${esc(o.n)}: drag it onto the track, or tap it and then tap where it goes"><b>${o.ic}</b><small>${esc(OBS[k] || o.n)}</small></button>`);
+  if (UI.ph) items.push(`<button data-ob="ph" class="${UI.objType === 'ph' ? 'on' : ''}" title="${esc(UI.ph.nm)} (from the gallery)"><b>◈</b><small>${esc(UI.ph.nm)}</small></button>`);
+  b.classList.toggle('min', OB.min);
+  b.innerHTML = `<button data-ob="min" class="tog" title="${OB.min ? 'Show the objects' : 'Hide the objects'}"><b>${OB.min ? '⌂' : '▾'}</b><small>${OB.min ? 'Objects' : 'Hide'}</small></button>` + (OB.min ? '' : `<div class="obi">${items.join('')}<button data-ob="gal" title="Hundreds of free models from Poly Haven"><b>🖼</b><small>Gallery…</small></button></div>`);
+  obarFit(); }
+function obarFit() { const b = $('#obar'); if (!b || b.hidden) return; const dk = trvDocked(), r = (dk ? $('#drive') : $('#stage')).getBoundingClientRect(), phone = innerWidth <= 640;
+  b.style.left = (r.left + 8) + 'px'; b.style.maxWidth = Math.max(120, r.width - (dk ? 16 : 150)) + 'px';
+  if (dk && phone) { b.style.top = (r.top + 8) + 'px'; b.style.bottom = ''; } else { b.style.top = ''; b.style.bottom = Math.max(4, innerHeight - r.bottom + 8) + 'px'; } }
+window.addEventListener('resize', () => { obarFit(); ctxClose(); });
 </script>
 </body>
 </html>
